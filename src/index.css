@@ -925,6 +925,10 @@ body {
   padding: 1.25rem 1.5rem;
   display: flex;
   flex-direction: column;
+}
+
+.waneye-card.highlights-card,
+.waneye-card.headlines-card {
   height: 380px;
 }
 
