@@ -1,40 +1,58 @@
 import pandas as pd
+import numpy as np
 from macro_fetcher import fetch_ticker_news_sentiment
 
 # =========================================================
-# ASX 板块分组 (龙头股，已扩容以减少样本偏差)
+# ASX 板块分组 (龙头股 + 热门赛道，已扩容以减少样本偏差)
 # =========================================================
 SECTORS = {
     "金融银行 Banking": [
-        "CBA.AX", "NAB.AX", "WBC.AX", "ANZ.AX", "MQG.AX", 
+        "CBA.AX", "NAB.AX", "WBC.AX", "ANZ.AX", "MQG.AX",
         "BEN.AX", "BOQ.AX", "SUN.AX"
     ],
     "矿业资源 Mining": [
-        "BHP.AX", "RIO.AX", "FMG.AX", "S32.AX", "MIN.AX", 
-        "NST.AX", "EVN.AX", "SFR.AX"
+        "BHP.AX", "RIO.AX", "FMG.AX", "S32.AX", "MIN.AX",
+        "SFR.AX", "OZL.AX", "29M.AX"
+    ],
+    "黄金 Gold": [
+        "NST.AX", "EVN.AX", "NEM.AX", "GMD.AX",
+        "RRL.AX", "DEG.AX", "GOR.AX"
     ],
     "新能源/锂矿 Lithium": [
-        "PLS.AX", "LTR.AX", "IGO.AX", "LYC.AX", "WC8.AX"
+        "PLS.AX", "LTR.AX", "IGO.AX", "LYC.AX", "WC8.AX",
+        "AKE.AX", "CXO.AX"
+    ],
+    "铀矿 Uranium": [
+        "BOE.AX", "PDN.AX", "LOT.AX", "BMN.AX",
+        "PEN.AX", "DYL.AX"
     ],
     "科技/软件 Technology": [
-        "XRO.AX", "WTC.AX", "TLX.AX", "AD8.AX", "APX.AX", 
+        "XRO.AX", "WTC.AX", "TLX.AX", "AD8.AX", "APX.AX",
         "TNE.AX", "NXT.AX", "DDR.AX"
     ],
+    "AI基建 AI Infra": [
+        "NXT.AX", "MP1.AX", "DTC.AX", "ALC.AX",
+        "TNE.AX", "BRN.AX"
+    ],
     "医疗健康 Healthcare": [
-        "CSL.AX", "RMD.AX", "COH.AX", "SHL.AX", 
+        "CSL.AX", "RMD.AX", "COH.AX", "SHL.AX",
         "FPH.AX", "ANN.AX", "SIG.AX"
     ],
     "消费/零售 Consumer": [
-        "WES.AX", "WOW.AX", "COL.AX", "JBH.AX", 
+        "WES.AX", "WOW.AX", "COL.AX", "JBH.AX",
         "MTS.AX", "TWE.AX", "SUL.AX"
     ],
     "地产/基建 Real Estate": [
-        "GMG.AX", "SCG.AX", "SGP.AX", "GPT.AX", 
+        "GMG.AX", "SCG.AX", "SGP.AX", "GPT.AX",
         "CHC.AX", "DXS.AX", "VCX.AX"
     ],
     "能源 Energy": [
-        "WDS.AX", "STO.AX", "BPT.AX", "WHC.AX", 
+        "WDS.AX", "STO.AX", "BPT.AX", "WHC.AX",
         "YAL.AX", "NHC.AX", "ORG.AX"
+    ],
+    "旅游博彩 Travel": [
+        "FLT.AX", "ALL.AX", "TAH.AX", "WEB.AX",
+        "QAN.AX", "SYD.AX"
     ],
 }
 
@@ -64,6 +82,14 @@ def analyze_stock(symbol, df, index_df=None, sentiment_data=None, waneye_sector_
         df["MA10"] = close.rolling(10).mean()
         df["MA20"] = close.rolling(20).mean()
         df["MA60"] = close.rolling(60).mean() if len(df) >= 60 else df["MA20"]
+
+        # ---- RSI (14) ----
+        delta = close.diff()
+        gain = delta.where(delta > 0, 0.0).rolling(14).mean()
+        loss = (-delta.where(delta < 0, 0.0)).rolling(14).mean()
+        rs = gain / loss.replace(0, np.nan)
+        df["RSI"] = 100 - (100 / (1 + rs))
+        rsi_val = float(df["RSI"].iloc[-1]) if not pd.isna(df["RSI"].iloc[-1]) else 50.0
 
         latest  = df.iloc[-1]
         prev    = df.iloc[-2]
@@ -101,12 +127,17 @@ def analyze_stock(symbol, df, index_df=None, sentiment_data=None, waneye_sector_
             and latest["Close"] > latest["MA5"]
         )
 
-        # ---- 突破颈线 ----
-        high_20 = df["High"].iloc[-21:-1].max()
+        # ---- 突破颈线 (带数据长度保护) ----
+        lookback = min(21, len(df) - 1)
+        high_20 = df["High"].iloc[-lookback-1:-1].max() if lookback >= 5 else latest["High"]
         breakout = latest["Close"] > high_20
 
-        # ---- 放量判断 ----
-        was_below_ma20 = prev["Close"] < prev["MA20"]
+        # ---- 近期跌破 MA20 检测 (10天窗口，替代单日判断) ----
+        recently_below_ma20 = any(
+            df.iloc[-i]["Close"] < df.iloc[-i]["MA20"]
+            for i in range(2, min(11, len(df)))
+            if not pd.isna(df.iloc[-i]["MA20"])
+        )
 
         # ---- 3.2 低风险模式：提高信号阈值 ----
         vol_spike_threshold = 1.3 if trading_state == "low_risk" else 1.0
@@ -160,15 +191,34 @@ def analyze_stock(symbol, df, index_df=None, sentiment_data=None, waneye_sector_
         
         signal = "观望"
         zone = "neutral"
-        
-        # 信号判定 (完全正常计算，不进行任何风控冻结或强行覆盖)
-        is_momentum = ma_bullish and breakout and breakout_vol_spike and is_strong
-        is_accum = was_below_ma20 and accum_vol_spike and chg_pct > 0 and rs_ratio_5d > 1.01
 
-        if is_momentum:
+        # 信号判定 — 放宽主升浪为 3/4 条件 (原来需 4/4 全部满足)
+        momentum_conditions = [ma_bullish, breakout, breakout_vol_spike, is_strong]
+        is_momentum = sum(momentum_conditions) >= 3
+
+        # 潜伏区 — 使用 10 天窗口检测近期跌破 MA20 (替代单日判断)
+        is_accum = recently_below_ma20 and accum_vol_spike and chg_pct > 0 and rs_ratio_5d > 1.01
+
+        # V 型反转检测 — 前期深跌后突然放量大涨收复均线
+        is_v_reversal = (
+            chg_pct > 3.0 and
+            chg_5d < -5.0 and
+            vol_ratio > 2.0 and
+            latest["Close"] > latest["MA20"]
+        )
+
+        # RSI 超买警告 (RSI > 75 时在信号上附加风险提示)
+        rsi_overbought = rsi_val > 75
+
+        if is_v_reversal and not has_bad_news:
+            signal = "V型反转 ⚡"
+            zone = "momentum"
+        elif is_momentum:
             if not has_bad_news:
                 signal = "主升浪 ▶"
                 zone = "momentum"
+                if rsi_overbought:
+                    signal = "主升浪(超买) ▶"
             else:
                 signal = "形态突破(利空降级)"
                 zone = "watch"
@@ -183,7 +233,7 @@ def analyze_stock(symbol, df, index_df=None, sentiment_data=None, waneye_sector_
             signal = "多头排列"
             zone = "watch"
 
-        ai_insight = generate_ai_insight(symbol, chg_pct, chg_5d, vol_ratio, zone, ma_bullish, breakout, rs_ratio_5d, sentiment_val, latest_headline, trading_state)
+        ai_insight = generate_ai_insight(symbol, chg_pct, chg_5d, vol_ratio, zone, ma_bullish, breakout, rs_ratio_5d, sentiment_val, latest_headline, trading_state, rsi_val)
 
         return {
             "symbol":           symbol.replace(".AX", ""),
@@ -195,6 +245,7 @@ def analyze_stock(symbol, df, index_df=None, sentiment_data=None, waneye_sector_
             "turnover":         turnover,
             "rs_ratio_5d":      round(rs_ratio_5d, 3),
             "rs_ratio_20d":     round(rs_ratio_20d, 3),
+            "rsi":              round(rsi_val, 1),
             "news_sentiment":   round(sentiment_val, 2),
             "sentiment_value":  round(sentiment_val, 2),
             "sentiment_source": sentiment_source,
@@ -210,12 +261,10 @@ def analyze_stock(symbol, df, index_df=None, sentiment_data=None, waneye_sector_
         print(f"  Error analyzing {symbol}: {e}")
         return None
 
-def generate_ai_insight(symbol, chg, chg_5d, vol_ratio, zone, ma_bullish, breakout, rs_ratio_5d, news_sentiment=0.0, latest_headline="", trading_state="active"):
+def generate_ai_insight(symbol, chg, chg_5d, vol_ratio, zone, ma_bullish, breakout, rs_ratio_5d, news_sentiment=0.0, latest_headline="", trading_state="active", rsi=50.0):
     """根据量化指标及消息面倾向生成规则式AI点评"""
     sym = symbol.replace(".AX", "")
     insights = []
-
-
 
     # 相对大盘表现前缀
     rs_desc = ""
@@ -223,6 +272,13 @@ def generate_ai_insight(symbol, chg, chg_5d, vol_ratio, zone, ma_bullish, breako
         rs_desc = "大幅跑赢大盘，"
     elif rs_ratio_5d > 1.01:
         rs_desc = "走势强于大盘，"
+
+    # RSI 描述
+    rsi_desc = ""
+    if rsi > 75:
+        rsi_desc = f"RSI({rsi:.0f})进入超买区间，追高需谨慎。"
+    elif rsi < 30:
+        rsi_desc = f"RSI({rsi:.0f})进入超卖区间，反弹概率较大。"
 
     # 新闻面共振描述
     news_desc = ""
@@ -238,18 +294,18 @@ def generate_ai_insight(symbol, chg, chg_5d, vol_ratio, zone, ma_bullish, breako
     low_risk_prefix = "⚠️ [低风险提示：建议轻仓] " if trading_state == "low_risk" else ""
 
     if zone == "momentum":
-        insights.append(f"{low_risk_prefix}🚀 {sym} 技术面突破，成交量放大至 {vol_ratio:.1f}倍。{rs_desc}{news_desc}量价与消息面产生多头共振，短线爆发动能极强。")
+        insights.append(f"{low_risk_prefix}🚀 {sym} 技术面突破，成交量放大至 {vol_ratio:.1f}倍。{rs_desc}{news_desc}量价与消息面产生多头共振，短线爆发动能极强。{rsi_desc}")
     elif zone == "accumulation":
-        insights.append(f"{low_risk_prefix}📡 {sym} 底部异常放量。{rs_desc}{news_desc}疑似主力资金借利好配合悄然建仓，突破拐点临近。")
+        insights.append(f"{low_risk_prefix}📡 {sym} 底部异常放量。{rs_desc}{news_desc}疑似主力资金借利好配合悄然建仓，突破拐点临近。{rsi_desc}")
     elif zone == "watch":
         sent_val = news_sentiment or 0.0
         if sent_val < -0.15:
             insights.append(f"⚠️ {sym} 虽符合多头或突破形态，但最新消息面偏向利空（{sent_val}分），可能遭遇获利回吐，雷达已自动降级预警。")
         else:
-            insights.append(f"📊 {sym} 均线多头排列维持，相对大盘强度为 {rs_ratio_5d:.2f}。消息面情绪得分 {sent_val:.1f}，持平偏多，等待资金信号。")
+            insights.append(f"📊 {sym} 均线多头排列维持，相对大盘强度为 {rs_ratio_5d:.2f}。消息面情绪得分 {sent_val:.1f}，持平偏多，等待资金信号。{rsi_desc}")
     else:
         if chg < -2:
-            insights.append(f"⚠️ {sym} 今日下跌 {abs(chg):.1f}%，量价背离，暂时观望为主。")
+            insights.append(f"⚠️ {sym} 今日下跌 {abs(chg):.1f}%，量价背离，暂时观望为主。{rsi_desc}")
         else:
             insights.append(f"🔵 {sym} 当前无明显异动信号，持续跟踪中。")
 
@@ -306,12 +362,16 @@ def calc_sector_stats(sector_name, symbols, all_results, macro_data=None, waneye
         y_trend = macro_data.get("yield_trend", 0.0)
         aud_trend = macro_data.get("aud_trend", 0.0)
         
-        if "Technology" in sector_name or "Real Estate" in sector_name:
-            macro_bonus -= y_trend * 35  
+        if "Technology" in sector_name or "Real Estate" in sector_name or "AI Infra" in sector_name:
+            macro_bonus -= y_trend * 35
         elif "Banking" in sector_name:
             macro_bonus += y_trend * 20
-        elif "Mining" in sector_name or "Lithium" in sector_name or "Energy" in sector_name:
-            macro_bonus += aud_trend * 5 
+        elif "Mining" in sector_name or "Lithium" in sector_name or "Energy" in sector_name or "Uranium" in sector_name:
+            macro_bonus += aud_trend * 5
+        elif "Gold" in sector_name:
+            macro_bonus -= y_trend * 25  # 黄金是避险资产，利率上升利空
+        elif "Travel" in sector_name:
+            macro_bonus += aud_trend * 3  # 旅游受澳元走强轻微利好
 
     # 新闻舆情分调节
     sent_bonus = avg_sent * 15

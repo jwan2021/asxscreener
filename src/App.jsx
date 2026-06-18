@@ -159,6 +159,8 @@ const TRANSLATIONS = {
 const SIGNAL_MAP = {
   zh: {
     "主升浪 ▶": "主升浪 ▶",
+    "主升浪(超买) ▶": "主升浪(超买⚠) ▶",
+    "V型反转 ⚡": "V型反转 ⚡",
     "潜伏区 ◉": "潜伏区 ◉",
     "多头排列": "多头排列",
     "观望": "观望",
@@ -178,6 +180,8 @@ const SIGNAL_MAP = {
   },
   en: {
     "主升浪 ▶": "Momentum ▶",
+    "主升浪(超买) ▶": "Momentum (Overbought⚠) ▶",
+    "V型反转 ⚡": "V-Reversal ⚡",
     "潜伏区 ◉": "Accumulation ◉",
     "多头排列": "Bullish",
     "观望": "Neutral",
@@ -330,6 +334,9 @@ const translateInsight = (text, lang) => {
   en = en.replace(/’），/g, "'), ");
   en = en.replace(/'），/g, "'), ");
   en = en.replace(/低风险提示：建议轻仓/g, "Low Risk: Light position advised");
+  // RSI 翻译
+  en = en.replace(/RSI\((\d+)\)进入超买区间，追高需谨慎。/g, "RSI($1) overbought zone, chasing highs is risky.");
+  en = en.replace(/RSI\((\d+)\)进入超卖区间，反弹概率较大。/g, "RSI($1) oversold zone, bounce probability is high.");
   return en;
 };
 

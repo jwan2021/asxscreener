@@ -1,5 +1,6 @@
 import json
 import os
+import time
 from datetime import datetime, timezone
 
 # =========================================================
@@ -194,16 +195,16 @@ def main():
     else:
         global_threat_score = 0.0
         
-    # 3.1 确定风控级别 (根据新的归一化威胁指数)
-    # 单个最极端风险（Impact High + Likelihood High = 10点）会触发 halted (阈值 >= 10.0)
-    # 单个偏高风险（8点）会触发 medium_risk (7.5 <= 阈值 < 10.0)
-    # 单个中度风险（5点）会触发 low_risk (5.0 <= 阈值 < 7.5)
+    # 3.1 确定风控级别 (根据归一化威胁指数 — 已提高阈值避免过度敏感)
+    # 单个最极端风险（Impact High + Likelihood High = 10点）+ 大量累积才触发 high_risk (阈值 >= 12.0)
+    # 单个偏高风险（8点）+ 中等累积触发 medium_risk (9.0 <= 阈值 < 12.0)
+    # 单个中度风险（5点）+ 轻微累积触发 low_risk (7.0 <= 阈值 < 9.0)
     trading_state = "active"
-    if MANUAL_HALT_SIGNALS or (waneye_score < 30) or (global_threat_score >= 10.0):
+    if MANUAL_HALT_SIGNALS or (waneye_score < 30) or (global_threat_score >= 12.0):
         trading_state = "high_risk"
-    elif (30 <= waneye_score < 45) or (7.5 <= global_threat_score < 10.0):
+    elif (30 <= waneye_score < 40) or (9.0 <= global_threat_score < 12.0):
         trading_state = "medium_risk"
-    elif (45 <= waneye_score < 55) or (5.0 <= global_threat_score < 7.5):
+    elif (40 <= waneye_score < 50) or (7.0 <= global_threat_score < 9.0):
         trading_state = "low_risk"
 
     if MANUAL_HALT_SIGNALS:
@@ -223,7 +224,9 @@ def main():
     if not use_mock:
         print("\n[4/7] 正在抓取个股突发消息与财经舆情...")
         sentiment_data = {}
-        for symbol in ALL_SYMBOLS:
+        for i, symbol in enumerate(ALL_SYMBOLS):
+            if i > 0 and i % 10 == 0:
+                time.sleep(2)  # 速率限制：每 10 只股票暂停 2 秒，避免被 yfinance 封禁
             sentiment_data[symbol] = fetch_ticker_news_sentiment(symbol)
 
         print(f"\n[5/7] 正在拉取股票历史数据并分析 {len(ALL_SYMBOLS)} 只龙头股...")
@@ -231,7 +234,9 @@ def main():
         stock_dfs = {}
         failed_count = 0
         
-        for symbol in ALL_SYMBOLS:
+        for i, symbol in enumerate(ALL_SYMBOLS):
+            if i > 0 and i % 10 == 0:
+                time.sleep(2)  # 速率限制
             df = fetch_ticker(symbol, period="3mo")
             if df is not None and not df.empty and len(df) >= 30:
                 stock_dfs[symbol] = df

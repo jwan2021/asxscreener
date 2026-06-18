@@ -3,23 +3,42 @@ import urllib.request
 from bs4 import BeautifulSoup
 
 # =========================================================
-# 金融情感极性词库 (简单情感打分工具)
+# 金融情感极性词库 (扩充版 80+ 词，包含多词短语优先匹配)
 # =========================================================
 FINANCIAL_POLARITY = {
-    # 极正面关键词 (权重 1.0)
-    "record high": 1.0, "breakthrough": 1.0, "surge": 0.8, "profit jumps": 1.0,
-    "upgrade": 0.7, "outperform": 0.7, "exceeds": 0.8, "beat estimate": 0.8,
+    # 极正面关键词 (权重 0.7-1.0)
+    "record high": 1.0, "all-time high": 1.0, "breakthrough": 1.0, "surge": 0.8,
+    "profit jumps": 1.0, "earnings beat": 0.9, "beat estimate": 0.8, "beat expectations": 0.8,
+    "exceeds estimate": 0.8, "guidance raised": 0.9, "upgrades guidance": 0.9,
+    "upgrade": 0.7, "outperform": 0.7, "exceeds": 0.8,
     "buy": 0.5, "bullish": 0.8, "soars": 0.8, "acquisition": 0.6,
-    # 正面关键词 (权重 0.5)
-    "rise": 0.4, "grow": 0.4, "expand": 0.4, "boost": 0.5, "gain": 0.3,
-    "recover": 0.4, "partnership": 0.5, "positive": 0.5, "demand": 0.3,
-    # 负面关键词 (权重 -0.5)
-    "fall": -0.4, "drop": -0.4, "cut": -0.5, "warn": -0.5, "risk": -0.4,
-    "sink": -0.6, "shrink": -0.5, "weak": -0.4, "concern": -0.4, "slip": -0.3,
-    # 极负面关键词 (权重 -1.0)
-    "loss": -0.8, "slashed": -0.9, "downgrade": -0.8, "miss estimate": -0.8,
+    "share buyback": 0.7, "dividend increase": 0.7, "raises dividend": 0.7,
+    "margin expansion": 0.7, "strong demand": 0.7, "robust demand": 0.7,
+    "record profit": 1.0, "record revenue": 0.9, "beats forecast": 0.8,
+    "new contract": 0.6, "major contract": 0.7, "strategic partnership": 0.6,
+    "accelerates": 0.5, "doubles": 0.6, "triples": 0.7, "skyrocket": 0.9,
+    # 正面关键词 (权重 0.3-0.5)
+    "rise": 0.4, "rises": 0.4, "rally": 0.5, "rallies": 0.5, "rebound": 0.5,
+    "grow": 0.4, "growth": 0.3, "expand": 0.4, "boost": 0.5, "gain": 0.3,
+    "recover": 0.4, "recovery": 0.4, "partnership": 0.5, "positive": 0.5,
+    "demand": 0.3, "upside": 0.4, "strength": 0.3, "innovation": 0.3,
+    "breakout": 0.5, "outpace": 0.4, "momentum": 0.3,
+    # 负面关键词 (权重 -0.3 至 -0.6)
+    "fall": -0.4, "falls": -0.4, "drop": -0.4, "drops": -0.4,
+    "cut": -0.5, "cuts": -0.5, "warn": -0.5, "warning": -0.5,
+    "risk": -0.4, "sink": -0.6, "sinks": -0.6, "shrink": -0.5,
+    "weak": -0.4, "weakness": -0.4, "concern": -0.4, "slip": -0.3, "slips": -0.3,
+    "decline": -0.4, "declines": -0.4, "pressure": -0.3, "headwind": -0.4,
+    "delay": -0.4, "delays": -0.4, "disappoints": -0.5, "miss": -0.5,
+    "margin compression": -0.6, "supply chain disruption": -0.6,
+    # 极负面关键词 (权重 -0.7 至 -1.0)
+    "loss": -0.8, "losses": -0.8, "slashed": -0.9, "downgrade": -0.8,
+    "miss estimate": -0.8, "misses estimate": -0.8, "guidance cut": -0.9,
     "underperform": -0.8, "bearish": -0.8, "collapse": -1.0, "crash": -1.0,
-    "probe": -0.7, "lawsuit": -0.6
+    "probe": -0.7, "lawsuit": -0.6, "fraud": -0.9, "investigation": -0.7,
+    "recall": -0.6, "default": -0.9, "bankruptcy": -1.0, "suspension": -0.8,
+    "writedown": -0.7, "impairment": -0.7, "plunge": -0.8, "plunges": -0.8,
+    "tumble": -0.7, "tumbles": -0.7, "sell-off": -0.7,
 }
 
 # =========================================================
@@ -27,40 +46,59 @@ FINANCIAL_POLARITY = {
 # =========================================================
 SECTOR_KEYWORDS = {
     "金融银行 Banking": [
-        'fed', 'fomc', 'inflation', 'yield', 'rate', 'bond', 'central bank', 
-        'debt', 'finance', 'banking', 'bank', 'interest', 'reserve bank', 'rba', 
-        'rate-hike', 'loans', 'credit'
+        'fed', 'fomc', 'inflation', 'yield', 'rate', 'bond', 'central bank',
+        'debt', 'finance', 'banking', 'bank', 'interest', 'reserve bank', 'rba',
+        'rate-hike', 'loans', 'credit', 'apra', 'mortgage', 'housing loan',
+        'net interest margin'
     ],
     "矿业资源 Mining": [
-        'copper', 'nickel', 'iron', 'mining', 'commodity', 'gold', 'steel', 
-        'metals', 'drilling', 'limestone', 'bhp', 'rio', 'fortescue'
+        'copper', 'nickel', 'iron', 'mining', 'commodity', 'steel',
+        'metals', 'drilling', 'bhp', 'rio', 'fortescue', 'pilbara',
+        'alumina', 'zinc', 'ore'
+    ],
+    "黄金 Gold": [
+        'gold', 'bullion', 'gold price', 'gold miner', 'precious metals',
+        'safe haven', 'gold etf', 'gold reserve'
     ],
     "新能源/锂矿 Lithium": [
-        'lithium', 'rare earth', 'spodumene', 'cobalt', 'nickel', 'battery', 
-        'ev', 'tesla', 'clean energy'
+        'lithium', 'rare earth', 'spodumene', 'cobalt', 'battery',
+        'ev', 'tesla', 'clean energy', 'electric vehicle'
+    ],
+    "铀矿 Uranium": [
+        'uranium', 'nuclear', 'nuclear power', 'reactor', 'yellowcake',
+        'enrichment', 'nuclear energy', 'small modular reactor', 'smr'
     ],
     "科技/软件 Technology": [
-        'ai', 'nvidia', 'tech', 'software', 'chip', 'asml', 'microsoft', 
-        'saas', 'cybersecurity', 'roblox', 'telecom', 'computer', 'apple', 
-        'google', 'meta', 'amazon', 'cloud', 'semiconductor', 'grok', 'xai', 
-        'spacex'
+        'ai', 'nvidia', 'tech', 'software', 'chip', 'asml', 'microsoft',
+        'saas', 'cybersecurity', 'telecom', 'computer', 'apple',
+        'google', 'meta', 'amazon', 'cloud', 'semiconductor', 'grok', 'xai'
+    ],
+    "AI基建 AI Infra": [
+        'data center', 'data centre', 'ai infrastructure', 'cloud computing',
+        'hyperscaler', 'gpu', 'hpc', 'high performance computing',
+        'edge computing', 'colocation'
     ],
     "医疗健康 Healthcare": [
-        'fda', 'moderna', 'cancer', 'drug', 'healthcare', 'obesity', 'pharma', 
-        'clinical', 'medical', 'biotech', 'hospital'
+        'fda', 'moderna', 'cancer', 'drug', 'healthcare', 'obesity', 'pharma',
+        'clinical', 'medical', 'biotech', 'hospital', 'clinical trial',
+        'therapeutic', 'vaccine'
     ],
     "消费/零售 Consumer": [
-        'retail', 'consumer', 'sales', 'travel', 'spending', 'shop', 'grocery', 
-        'supermarket', 'fast food', 'vacation', 'delivery', 'brands', 'restaurant', 
-        'pizza'
+        'retail', 'consumer', 'sales', 'travel', 'spending', 'shop', 'grocery',
+        'supermarket', 'fast food', 'delivery', 'brands', 'restaurant',
+        'pizza', 'ecommerce'
     ],
     "地产/基建 Real Estate": [
-        'property', 'office', 'residential', 'housing', 'realty', 'infrastructure', 
-        'mall', 'leases', 'construction'
+        'property', 'office', 'residential', 'housing', 'realty', 'infrastructure',
+        'mall', 'leases', 'construction', 'reit', 'logistics property'
     ],
     "能源 Energy": [
-        'oil', 'crude', 'energy', 'gas', 'coal', 'drilling', 'fuel', 'petroleum', 
-        'uranium', 'nuclear', 'hormuz'
+        'oil', 'crude', 'energy', 'gas', 'coal', 'drilling', 'fuel', 'petroleum',
+        'hormuz', 'lng', 'woodside', 'santos', 'hydrogen', 'pipeline'
+    ],
+    "旅游博彩 Travel": [
+        'tourism', 'travel', 'airline', 'airport', 'hotel', 'casino',
+        'gaming', 'vacation', 'booking', 'flight', 'passenger'
     ],
 }
 
@@ -129,7 +167,7 @@ def fetch_waneye_data():
             html = response.read().decode('utf-8')
             
         soup = BeautifulSoup(html, "html.parser")
-        
+
         # 1. 抓取市场综合得分 Market Score
         score_widget = soup.find(class_="briefing-score-widget")
         if score_widget:
@@ -139,10 +177,18 @@ def fetch_waneye_data():
                     data["score"] = int(score_text.get_text(strip=True))
                 except ValueError:
                     pass
-            # 找到包含情绪类别的 pill
+            # 找到包含情绪类别的 pill (多级 fallback 选择器)
             pill = score_widget.find(class_=lambda x: x and "bg-" in x)
             if pill:
                 data["sentiment"] = pill.get_text(strip=True)
+            # Fallback: 如果 pill 选择器失效，根据分数推断情绪
+            if not data["sentiment"]:
+                if data["score"] >= 65:
+                    data["sentiment"] = "Positive"
+                elif data["score"] >= 45:
+                    data["sentiment"] = "Neutral"
+                else:
+                    data["sentiment"] = "Negative"
                 
         # 2. 抓取 Executive Summary 亮点
         exec_summary = soup.find(id="exec-summary")
