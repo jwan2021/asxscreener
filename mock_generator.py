@@ -1,0 +1,317 @@
+import random
+from datetime import datetime, timedelta
+from stock_analyzer import SECTORS, generate_ai_insight
+from waneye_scraper import match_text_to_sectors
+
+def generate_mock_data(warnings_list, halt_signals):
+    """网络请求失败时的保底模拟数据生成器"""
+    print("  ⚠️ 触发保底模拟数据生成器 (Mock Mode)...")
+    
+    macro_data = {
+        "yield_trend": -0.18, 
+        "aud_trend": 1.45,    
+        "summary": "澳洲10年期国债收益率微降，同时澳元表现强势，利好大宗商品及估值端科技成长板块。"
+    }
+
+    # Mock Headlines from Waneye
+    mock_waneye = {
+        "score": 45,
+        "sentiment": "Negative",
+        "highlights": [
+            "Fed holds rates steady under new Chair Warsh, but hawkish signals roil markets.",
+            "Oil prices tumble 4% to three-month lows on hopes of Hormuz reopening.",
+            "SpaceX shares fall for first time since debut; retail frenzy continues."
+        ],
+        "headlines": [
+            {"title": "ASML CEO Sees Musk’s Terafab as Test for Supply Lines", "url": "#"},
+            {"title": "JP Morgan extends DCM dominance; Goldman and Morgan Stanley climb rankings", "url": "#"},
+            {"title": "Interest rates expected to be held by Bank of England", "url": "#"},
+            {"title": "Fmr. Fed Vice Chair Blinder on FOMC Decision, Inflation", "url": "#"},
+            {"title": "Hyperscaler’s Multiyear Commitment with Western Digital (WDC) Highlights Robust Demand", "url": "#"}
+        ],
+        "risks": [
+            {
+                "title": "Hawkish Fed Policy Error",
+                "impact": "High",
+                "likelihood": "Medium",
+                "mitigation": "Diversify into short-duration bonds, defensive sectors (utilities, healthcare), and cash."
+            },
+            {
+                "title": "Oil Supply Disruption / Geopolitical Escalation",
+                "impact": "High",
+                "likelihood": "Medium",
+                "mitigation": "Hedge with energy sector exposure and commodities."
+            }
+        ],
+        "opportunities": [
+            {
+                "title": "Buy Micron Technology (MU) on AI memory demand",
+                "timeframe": "medium-term",
+                "description": "Explosive demand for high-bandwidth memory driven by AI infrastructure buildout. MU"
+            }
+        ],
+        "defensive": [
+            {
+                "title": "Increase cash allocation and short-duration Treasuries",
+                "timeframe": "short-term",
+                "description": "Hawkish Fed and potential rate hike by October warrant caution. SHY BIL"
+            }
+        ]
+    }
+
+    # Pre-calculate mock risk/opportunity/defensive mapping
+    sector_risk_penalties = {s: 0 for s in SECTORS}
+    sector_opportunity_boosts = {s: 0 for s in SECTORS}
+    sector_defensive_boosts = {s: 0 for s in SECTORS}
+    
+    sector_matched_risks = {s: [] for s in SECTORS}
+    sector_matched_opportunities = {s: [] for s in SECTORS}
+    sector_matched_defensive = {s: [] for s in SECTORS}
+    
+    for r in mock_waneye.get("risks", []):
+        impact = r.get("impact", "").strip().lower()
+        title = r.get("title", "")
+        mitigation = r.get("mitigation", "")
+        
+        matched_sec = []
+        matched_sec.extend(match_text_to_sectors(title))
+        matched_sec.extend(match_text_to_sectors(mitigation))
+        for s in SECTORS:
+            s_clean = s.lower()
+            if any(part in title.lower() or part in mitigation.lower() for part in s_clean.replace('/', ' ').split()):
+                matched_sec.append(s)
+        
+        matched_sec = list(set(matched_sec))
+        penalty = 15 if impact == "high" else (8 if impact == "medium" else 3)
+        for s in matched_sec:
+            sector_risk_penalties[s] += penalty
+            sector_matched_risks[s].append(r)
+            
+    for o in mock_waneye.get("opportunities", []):
+        title = o.get("title", "")
+        desc = o.get("description", "")
+        matched_sec = []
+        matched_sec.extend(match_text_to_sectors(title))
+        matched_sec.extend(match_text_to_sectors(desc))
+        for s in SECTORS:
+            s_clean = s.lower()
+            if any(part in title.lower() or part in desc.lower() for part in s_clean.replace('/', ' ').split()):
+                matched_sec.append(s)
+        
+        matched_sec = list(set(matched_sec))
+        for s in matched_sec:
+            sector_opportunity_boosts[s] += 10
+            sector_matched_opportunities[s].append(o)
+            
+    for d in mock_waneye.get("defensive", []):
+        title = d.get("title", "")
+        desc = d.get("description", "")
+        matched_sec = []
+        matched_sec.extend(match_text_to_sectors(title))
+        matched_sec.extend(match_text_to_sectors(desc))
+        for s in SECTORS:
+            s_clean = s.lower()
+            if any(part in title.lower() or part in desc.lower() for part in s_clean.replace('/', ' ').split()):
+                matched_sec.append(s)
+        
+        matched_sec = list(set(matched_sec))
+        for s in matched_sec:
+            sector_defensive_boosts[s] += 8
+            sector_matched_defensive[s].append(d)
+
+    mock_headlines = {
+        "CBA": ("CBA reports record half-year profit, announces share buyback", 0.9),
+        "NAB": ("NAB upgraded to buy at Macquarie on strong net interest margin", 0.6),
+        "WBC": ("Westpac earnings slide as mortgage war drags margins", -0.4),
+        "ANZ": ("ANZ partnership with international payment firm approved", 0.5),
+        "MQG": ("Macquarie group profit slips 10%, raises dividend slightly", 0.1),
+        "BHP": ("BHP copper production guidance raised on AI grid expansion", 0.8),
+        "RIO": ("Rio Tinto to acquire Lithium project in Western Australia", 0.7),
+        "FMG": ("Fortescue green iron pilot project achieves breakthrough", 0.9),
+        "S32": ("South32 logs first-half loss on commodity price decline", -0.5),
+        "MIN": ("Mineral Resources debt concerns rise, downgraded at S&P", -0.8),
+        "XRO": ("Xero subscribers exceed estimate in European expansion", 0.8),
+        "WTC": ("WiseTech Global logistics revenue surges on US demand", 0.8),
+        "AD8": ("Audinate reports surging export demand for Dante audio systems", 0.7),
+        "APX": ("Appen secures major cloud model tuning contract", 0.7),
+        "PLS": ("Pilbara Minerals cash flow hit by low spodumene price", -0.5),
+        "LTR": ("Liontown Resources lithium project delayed due to weather", -0.4),
+        "IGO": ("IGO nickel asset writedown leads to full-year net loss", -0.8),
+        "LYC": ("Lynas rare earths production recovers, faces low price headwind", -0.1),
+        "CSL": ("CSL Behring plasma collection returns to pre-COVID levels", 0.5),
+        "RMD": ("ResMed shares gain as sleep apnea demand stays strong", 0.4),
+        "COH": ("Cochlear earnings beat estimates, upgrades full year guidance", 0.8),
+        "SHL": ("Sonic Healthcare profit slips on lower clinical fees", -0.3),
+        "WES": ("Wesfarmers retail sales grow 4%, Bunnings offset inflation", 0.4),
+        "WOW": ("Woolworths profit margin slips as supply chain cost rises", -0.3),
+        "COL": ("Coles sales rise on grocery value push, margin holds flat", 0.2),
+        "JBH": ("JB Hi-Fi sales beat estimates, consumer spending stays resilient", 0.6),
+        "GMG": ("Goodman Group logistics property demand hits record high", 0.9),
+        "SCG": ("Scentre group mall traffic recovers, leases upgraded", 0.3),
+        "SGP": ("Stockland residential sales slow down on high rates", -0.3),
+        "GPT": ("GPT Group office occupancy concerns remain, slips 2%", -0.4),
+        "WDS": ("Woodside energy logs higher gas output, profit beats estimate", 0.6),
+        "STO": ("Santos gas project gets key environmental approval", 0.7),
+        "BPT": ("Beach Energy drill results miss targets in Cooper basin", -0.5),
+        "WHC": ("Whitehaven coal upgraded on thermal coal price recovery", 0.6),
+    }
+
+    mock_sectors = []
+    mock_stocks = []
+    
+    sector_meta = {
+        "金融银行 Banking": ("hot", "🔥 热点爆发", 85, 1.25, 0.8, ["CBA", "NAB", "WBC", "ANZ", "MQG"]),
+        "矿业资源 Mining": ("warming", "📡 资金潜入", 65, 1.15, 0.2, ["BHP", "RIO", "FMG", "S32", "MIN"]),
+        "新能源/锂矿 Lithium": ("cold", "❄️ 冷淡", 15, 0.65, -1.8, ["PLS", "LTR", "IGO", "LYC"]),
+        "科技/软件 Technology": ("mild", "📈 温和上涨", 78, 1.45, 1.5, ["XRO", "WTC", "TLX", "AD8", "APX"]),
+        "医疗健康 Healthcare": ("lagging", "🔶 跑输大盘", 45, 0.95, 0.1, ["CSL", "RMD", "COH", "SHL"]),
+        "消费/零售 Consumer": ("mild", "📈 温和上涨", 58, 1.05, 0.4, ["WES", "WOW", "COL", "JBH"]),
+        "地产/基建 Real Estate": ("cold", "❄️ 冷淡", 30, 0.82, -0.3, ["GMG", "SCG", "SGP", "GPT"]),
+        "能源 Energy": ("warming", "📡 资金潜入", 60, 1.30, 0.9, ["WDS", "STO", "BPT", "WHC"]),
+    }
+    
+    for name, (zone, signal, score, avg_vol, avg_chg, stocks) in sector_meta.items():
+        sector_stocks = []
+        for sym in stocks:
+            chg = round(avg_chg + random.uniform(-1.5, 1.5), 2)
+            chg_5d = round(chg * 3 + random.uniform(-2, 2), 2)
+            vol_ratio = round(avg_vol + random.uniform(-0.3, 0.4), 2)
+            price = round(random.uniform(5.0, 150.0), 2)
+            
+            headline, news_sentiment = mock_headlines.get(sym, ("No recent news catalyst found", 0.0))
+            
+            is_strong = chg_5d > 2.0
+            ma_bullish = chg > -0.5
+            breakout = vol_ratio > 1.25 and chg > 1.0
+            volume_spike = vol_ratio > 1.2
+            was_below_ma20 = chg_5d < 0
+            
+            has_bad_news = news_sentiment < -0.15
+            
+            s_zone = "neutral"
+            s_signal = "观望"
+            
+            if halt_signals:
+                s_signal = "信号已拦截"
+                s_zone = "neutral"
+            else:
+                if ma_bullish and breakout and volume_spike and is_strong:
+                    if not has_bad_news:
+                        s_zone = "momentum"
+                        s_signal = "主升浪 ▶"
+                    else:
+                        s_zone = "watch"
+                        s_signal = "形态突破(利空降级)"
+                elif was_below_ma20 and volume_spike and chg > 0:
+                    if not has_bad_news:
+                        s_zone = "accumulation"
+                        s_signal = "潜伏区 ◉"
+                    else:
+                        s_zone = "watch"
+                        s_signal = "底部放量(利空降级)"
+                elif ma_bullish:
+                    s_zone = "watch"
+                    s_signal = "多头排列"
+
+            ai_desc = generate_ai_insight(sym, chg, chg_5d, vol_ratio, s_zone, ma_bullish, breakout, 1.0 + chg_5d/100, news_sentiment, headline, halt_signals)
+                
+            stock_data = {
+                "symbol": sym,
+                "price": price,
+                "chg_pct": chg,
+                "chg_5d": chg_5d,
+                "volume": f"{random.uniform(0.5, 8.0):.1f}M",
+                "vol_ratio": vol_ratio,
+                "turnover": price * random.uniform(50000, 5000000),
+                "rs_ratio_5d": round(1.0 + (chg_5d / 100.0), 3),
+                "rs_ratio_20d": round(1.0 + (chg_5d * 2 / 100.0), 3),
+                "news_sentiment": news_sentiment,
+                "latest_headline": headline,
+                "signal": s_signal,
+                "zone": s_zone,
+                "ma_bullish": ma_bullish,
+                "breakout": breakout,
+                "ai_insight": ai_desc
+            }
+            sector_stocks.append(stock_data)
+            mock_stocks.append(stock_data)
+            
+        up_count = sum(1 for s in sector_stocks if s["chg_pct"] > 0)
+        total_turnover = sum(s["turnover"] for s in sector_stocks)
+        avg_sent = sum(s["news_sentiment"] * (s["turnover"] / total_turnover) for s in sector_stocks)
+
+        macro_bonus = 0.0
+        y_trend = macro_data["yield_trend"]
+        aud_trend = macro_data["aud_trend"]
+        if "Technology" in name or "Real Estate" in name:
+            macro_bonus -= y_trend * 35
+        elif "Banking" in name:
+            macro_bonus += y_trend * 20
+        elif "Mining" in name or "Lithium" in name or "Energy" in name:
+            macro_bonus += aud_trend * 5
+        sent_bonus = avg_sent * 15
+        
+        # Apply Waneye risk/rec modifiers
+        penalty = sector_risk_penalties.get(name, 0)
+        opt_boost = sector_opportunity_boosts.get(name, 0)
+        def_boost = sector_defensive_boosts.get(name, 0)
+        
+        final_score = min(100, max(0, int(score + macro_bonus + sent_bonus - penalty + opt_boost + def_boost)))
+
+        mock_sectors.append({
+            "name": name,
+            "up_count": up_count,
+            "down_count": len(sector_stocks) - up_count,
+            "avg_chg": round(avg_chg, 2),
+            "avg_vol_ratio": round(avg_vol, 2),
+            "avg_rs_5d": round(1.0 + (avg_chg * 2 / 100), 3),
+            "avg_sentiment": round(avg_sent, 2),
+            "heat_score": final_score,
+            "signal": "信号已拦截" if halt_signals else signal,
+            "zone": "cold" if halt_signals else zone,
+            "stocks": sector_stocks,
+            "matched_risks": sector_matched_risks.get(name, []),
+            "matched_opportunities": sector_matched_opportunities.get(name, []),
+            "matched_defensive": sector_matched_defensive.get(name, []),
+        })
+        
+    dates = []
+    today = datetime.now()
+    current = today - timedelta(days=45)
+    while len(dates) < 30:
+        if current.weekday() < 5:
+            dates.append(current.strftime("%Y-%m-%d"))
+        current += timedelta(days=1)
+        
+    trends = {
+        "dates": dates,
+        "series": []
+    }
+    
+    market_vals = [100.0]
+    for i in range(1, 30):
+        daily_ret = random.uniform(-0.008, 0.01)
+        market_vals.append(round(market_vals[-1] * (1.0 + daily_ret), 2))
+    trends["series"].append({
+        "name": "ASX All Ordinaries",
+        "data": market_vals,
+        "is_benchmark": True
+    })
+    
+    for s_name, (zone, _, _, _, avg_chg, _) in sector_meta.items():
+        s_vals = [100.0]
+        bias = avg_chg / 100.0
+        volatility = 0.012 if "Lithium" in s_name or "Technology" in s_name else 0.007
+        
+        for i in range(1, 30):
+            m_ret = (market_vals[i] - market_vals[i-1]) / market_vals[i-1]
+            daily_ret = m_ret + bias * 0.2 + random.uniform(-volatility, volatility)
+            s_vals.append(round(s_vals[-1] * (1.0 + daily_ret), 2))
+            
+        trends["series"].append({
+            "name": s_name,
+            "data": s_vals,
+            "is_benchmark": False
+        })
+        
+    return mock_sectors, mock_stocks, trends, macro_data, mock_waneye

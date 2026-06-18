@@ -707,3 +707,324 @@ body {
 .lang-toggle-icon {
   font-size: 0.95rem;
 }
+
+/* ============================================================
+   STATUS BAR & LINEAGE STYLES
+   ============================================================ */
+.status-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 1rem 1.5rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  margin-bottom: 1.5rem;
+  backdrop-filter: blur(20px);
+}
+
+.status-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.status-label {
+  font-size: 0.72rem;
+  color: var(--text-2);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 0.25rem 0.65rem;
+  border-radius: 6px;
+  border: 1px solid transparent;
+}
+
+/* Lineage color classes */
+.lineage-real {
+  background: rgba(34, 217, 138, 0.08);
+  color: var(--green);
+  border-color: var(--green-glow);
+  box-shadow: 0 0 12px rgba(34, 217, 138, 0.1);
+}
+
+.lineage-degraded {
+  background: rgba(246, 201, 14, 0.08);
+  color: var(--gold);
+  border-color: rgba(246, 201, 14, 0.3);
+  box-shadow: 0 0 12px rgba(246, 201, 14, 0.1);
+}
+
+.lineage-mock {
+  background: rgba(255, 92, 114, 0.08);
+  color: var(--red);
+  border-color: rgba(255, 92, 114, 0.3);
+  box-shadow: 0 0 12px rgba(255, 92, 114, 0.1);
+  animation: pulse-border 2s infinite alternate;
+}
+
+/* Valve status classes */
+.valve-active {
+  background: rgba(34, 217, 138, 0.08);
+  color: var(--green);
+  border-color: var(--green-glow);
+}
+
+.valve-halted {
+  background: rgba(255, 92, 114, 0.08);
+  color: var(--red);
+  border-color: rgba(255, 92, 114, 0.3);
+  box-shadow: 0 0 12px rgba(255, 92, 114, 0.1);
+}
+
+.score-item {
+  margin-left: auto;
+  font-size: 0.82rem;
+}
+
+.sentiment-indicator {
+  font-size: 0.72rem;
+}
+
+.sentiment-indicator.pos { color: var(--green); }
+.sentiment-indicator.neg { color: var(--red); }
+
+@keyframes pulse-border {
+  0% { border-color: rgba(255, 92, 114, 0.2); }
+  100% { border-color: rgba(255, 92, 114, 0.5); }
+}
+
+/* ============================================================
+   WARNING DIAGNOSTICS PANEL
+   ============================================================ */
+.warnings-panel {
+  background: rgba(255, 92, 114, 0.03);
+  border: 1px dashed rgba(255, 92, 114, 0.3);
+  border-radius: var(--radius-md);
+  padding: 1.1rem 1.4rem;
+  margin-bottom: 2rem;
+}
+
+.warnings-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+
+.warning-icon {
+  font-size: 1.1rem;
+}
+
+.warning-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--red);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.warnings-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.warning-item {
+  font-size: 0.8rem;
+  color: var(--text-2);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.warning-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--red);
+}
+
+/* ============================================================
+   HALT BANNER IN RADAR
+   ============================================================ */
+.radar-halted-banner {
+  background: var(--bg-card);
+  border: 1px solid rgba(255, 92, 114, 0.25);
+  border-radius: var(--radius-md);
+  padding: 2rem;
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  box-shadow: 0 0 30px rgba(255, 92, 114, 0.05);
+}
+
+.halted-icon {
+  font-size: 2.2rem;
+  animation: shake 2.5s infinite ease-in-out;
+}
+
+.halted-text h4 {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--red);
+  margin-bottom: 0.3rem;
+}
+
+.halted-text p {
+  font-size: 0.8rem;
+  color: var(--text-2);
+}
+
+@keyframes shake {
+  0%, 100% { transform: rotate(0deg); }
+  10%, 30%, 50%, 70%, 90% { transform: rotate(-3deg); }
+  20%, 40%, 60%, 80% { transform: rotate(3deg); }
+}
+
+/* ============================================================
+   WANEYE NEWS CENTER
+   ============================================================ */
+.waneye-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+}
+
+@media (max-width: 900px) {
+  .waneye-grid { grid-template-columns: 1fr; }
+}
+
+.waneye-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.waneye-section-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-1);
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.5rem;
+}
+
+.title-icon {
+  font-size: 0.95rem;
+}
+
+.waneye-highlights-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.waneye-highlight-item {
+  display: flex;
+  align-items: start;
+  gap: 0.6rem;
+}
+
+.highlight-bullet {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--cyan);
+  margin-top: 0.45rem;
+  flex-shrink: 0;
+  box-shadow: 0 0 6px var(--cyan);
+}
+
+.highlight-text {
+  font-size: 0.8rem;
+  color: var(--text-2);
+  line-height: 1.5;
+}
+
+.waneye-headlines-scroll {
+  max-height: 230px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding-right: 0.5rem;
+}
+
+.waneye-headlines-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+.waneye-headlines-scroll::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 99px;
+}
+
+.waneye-headline-item {
+  display: flex;
+  align-items: start;
+  gap: 0.6rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+}
+
+.waneye-headline-item:last-child {
+  border-bottom: none;
+}
+
+.headline-number {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--cyan);
+  background: rgba(99, 179, 237, 0.08);
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  min-width: 20px;
+  text-align: center;
+}
+
+.headline-link {
+  font-size: 0.8rem;
+  color: var(--text-2);
+  text-decoration: none;
+  line-height: 1.4;
+  transition: color 0.15s ease;
+}
+
+.headline-link:hover {
+  color: var(--cyan);
+  text-decoration: underline;
+}
+
+.headline-text-only {
+  font-size: 0.8rem;
+  color: var(--text-2);
+  line-height: 1.4;
+}
+
+@media (max-width: 640px) {
+  .status-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+  .score-item {
+    margin-left: 0;
+  }
+}
+

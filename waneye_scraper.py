@@ -1,0 +1,245 @@
+import re
+import urllib.request
+from bs4 import BeautifulSoup
+
+# =========================================================
+# 金融情感极性词库 (简单情感打分工具)
+# =========================================================
+FINANCIAL_POLARITY = {
+    # 极正面关键词 (权重 1.0)
+    "record high": 1.0, "breakthrough": 1.0, "surge": 0.8, "profit jumps": 1.0,
+    "upgrade": 0.7, "outperform": 0.7, "exceeds": 0.8, "beat estimate": 0.8,
+    "buy": 0.5, "bullish": 0.8, "soars": 0.8, "acquisition": 0.6,
+    # 正面关键词 (权重 0.5)
+    "rise": 0.4, "grow": 0.4, "expand": 0.4, "boost": 0.5, "gain": 0.3,
+    "recover": 0.4, "partnership": 0.5, "positive": 0.5, "demand": 0.3,
+    # 负面关键词 (权重 -0.5)
+    "fall": -0.4, "drop": -0.4, "cut": -0.5, "warn": -0.5, "risk": -0.4,
+    "sink": -0.6, "shrink": -0.5, "weak": -0.4, "concern": -0.4, "slip": -0.3,
+    # 极负面关键词 (权重 -1.0)
+    "loss": -0.8, "slashed": -0.9, "downgrade": -0.8, "miss estimate": -0.8,
+    "underperform": -0.8, "bearish": -0.8, "collapse": -1.0, "crash": -1.0,
+    "probe": -0.7, "lawsuit": -0.6
+}
+
+# =========================================================
+# Waneye.com 舆情抓取与板块映射关键字
+# =========================================================
+SECTOR_KEYWORDS = {
+    "金融银行 Banking": [
+        'fed', 'fomc', 'inflation', 'yield', 'rate', 'bond', 'central bank', 
+        'debt', 'finance', 'banking', 'bank', 'interest', 'reserve bank', 'rba', 
+        'rate-hike', 'loans', 'credit'
+    ],
+    "矿业资源 Mining": [
+        'copper', 'nickel', 'iron', 'mining', 'commodity', 'gold', 'steel', 
+        'metals', 'drilling', 'limestone', 'bhp', 'rio', 'fortescue'
+    ],
+    "新能源/锂矿 Lithium": [
+        'lithium', 'rare earth', 'spodumene', 'cobalt', 'nickel', 'battery', 
+        'ev', 'tesla', 'clean energy'
+    ],
+    "科技/软件 Technology": [
+        'ai', 'nvidia', 'tech', 'software', 'chip', 'asml', 'microsoft', 
+        'saas', 'cybersecurity', 'roblox', 'telecom', 'computer', 'apple', 
+        'google', 'meta', 'amazon', 'cloud', 'semiconductor', 'grok', 'xai', 
+        'spacex'
+    ],
+    "医疗健康 Healthcare": [
+        'fda', 'moderna', 'cancer', 'drug', 'healthcare', 'obesity', 'pharma', 
+        'clinical', 'medical', 'biotech', 'hospital'
+    ],
+    "消费/零售 Consumer": [
+        'retail', 'consumer', 'sales', 'travel', 'spending', 'shop', 'grocery', 
+        'supermarket', 'fast food', 'vacation', 'delivery', 'brands', 'restaurant', 
+        'pizza'
+    ],
+    "地产/基建 Real Estate": [
+        'property', 'office', 'residential', 'housing', 'realty', 'infrastructure', 
+        'mall', 'leases', 'construction'
+    ],
+    "能源 Energy": [
+        'oil', 'crude', 'energy', 'gas', 'coal', 'drilling', 'fuel', 'petroleum', 
+        'uranium', 'nuclear', 'hormuz'
+    ],
+}
+
+def match_text_to_sectors(text):
+    """根据新闻、风险或建议内容里的关键字，匹配并返回所包含的板块列表"""
+    if not text:
+        return []
+    text_lower = text.lower()
+    matched = []
+    for sector_name, keywords in SECTOR_KEYWORDS.items():
+        if any(kw in text_lower for kw in keywords):
+            matched.append(sector_name)
+    return matched
+
+def fetch_waneye_data():
+    """
+    抓取 waneye.com 全球宏观舆情与头条新闻
+    """
+    url = "https://www.waneye.com/"
+    data = {
+        "score": 50,
+        "sentiment": "Neutral",
+        "highlights": [],
+        "headlines": [],
+        "risks": [],
+        "opportunities": [],
+        "defensive": []
+    }
+    
+    print("  Fetching macro intelligence from Waneye.com...")
+    try:
+        headers = {'User-Agent': 'Mozilla/5.0'}
+        req = urllib.request.Request(url, headers=headers)
+        with urllib.request.urlopen(req, timeout=12) as response:
+            html = response.read().decode('utf-8')
+            
+        soup = BeautifulSoup(html, "html.parser")
+        
+        # 1. 抓取市场综合得分 Market Score
+        score_widget = soup.find(class_="briefing-score-widget")
+        if score_widget:
+            score_text = score_widget.find(class_="text-6xl")
+            if score_text:
+                try:
+                    data["score"] = int(score_text.get_text(strip=True))
+                except ValueError:
+                    pass
+            # 找到包含情绪类别的 pill
+            pill = score_widget.find(class_=lambda x: x and "bg-" in x)
+            if pill:
+                data["sentiment"] = pill.get_text(strip=True)
+                
+        # 2. 抓取 Executive Summary 亮点
+        exec_summary = soup.find(id="exec-summary")
+        if exec_summary:
+            for li in exec_summary.find_all("li"):
+                data["highlights"].append(li.get_text(strip=True))
+                
+        # 3. 抓取 Headlines Panel 的新闻
+        panel = soup.find(attrs={"x-ref": "headlinesPanel"})
+        if panel:
+            for a in panel.find_all("a"):
+                text = a.get_text(" ", strip=True)
+                href = a.get("href", "")
+                
+                # 清理开头的数字
+                text_clean = re.sub(r'^\d+\s*', '', text)
+                # 清理结尾的来源媒体名称
+                text_clean = re.sub(
+                    r'\s+(Bloomberg|Yahoo Finance|CNBC|Associated Press|'
+                    r'The Wall Street Journal|GNews|MarketAux|Ars Technica|'
+                    r'Associated Press News|Reuters|Financial Times|'
+                    r'Business Insider|Investor\'s Business Daily|USA Today)$', 
+                    '', text_clean
+                )
+                
+                data["headlines"].append({
+                    "title": text_clean.strip(),
+                    "url": href
+                })
+
+        # 4. 抓取 Risk Assessment 风险影响与规避
+        risk_section = soup.find(id="risk-assessment")
+        if risk_section:
+            for row in risk_section.find_all(class_=lambda x: x and "risk-row" in x):
+                badge = row.find(class_="risk-badge")
+                impact = badge.get_text(strip=True) if badge else ""
+                
+                like = row.find(class_="risk-likelihood")
+                likelihood = like.get_text(strip=True) if like else ""
+                
+                title_elem = row.find(["h3", "h4"])
+                title = title_elem.get_text(strip=True) if title_elem else "Unknown Risk"
+                
+                mitigation = ""
+                text_content = row.get_text(" ", strip=True)
+                if "mitigation:" in text_content.lower():
+                    parts = text_content.split("Mitigation:")
+                    mitigation = parts[-1].split("Sources:")[0].strip()
+                    
+                data["risks"].append({
+                    "title": title,
+                    "impact": impact,
+                    "likelihood": likelihood,
+                    "mitigation": mitigation
+                })
+
+        # 5. 抓取 Strategic Recommendations (投资机会与防御策略)
+        rec_section = soup.find(id="recommendations")
+        if rec_section:
+            # Opportunities
+            for card in rec_section.find_all(class_=lambda x: x and "rec-opportunity" in x):
+                title = card.find(["h3", "h4"])
+                title_text = title.get_text(strip=True) if title else ""
+                timeframe_elem = card.find(class_="timeframe-badge")
+                timeframe = timeframe_elem.get_text(strip=True) if timeframe_elem else ""
+                
+                desc_text = card.get_text(" ", strip=True)
+                desc_text = desc_text.replace(title_text, "").replace(timeframe, "").strip()
+                desc_text = " ".join(desc_text.split()).split("Sources:")[0].strip()
+                
+                data["opportunities"].append({
+                    "title": title_text,
+                    "timeframe": timeframe,
+                    "description": desc_text
+                })
+                
+            # Defensive
+            for card in rec_section.find_all(class_=lambda x: x and "rec-defensive" in x):
+                title = card.find(["h3", "h4"])
+                title_text = title.get_text(strip=True) if title else ""
+                timeframe_elem = card.find(class_="timeframe-badge")
+                timeframe = timeframe_elem.get_text(strip=True) if timeframe_elem else ""
+                
+                desc_text = card.get_text(" ", strip=True)
+                desc_text = desc_text.replace(title_text, "").replace(timeframe, "").strip()
+                desc_text = " ".join(desc_text.split()).split("Sources:")[0].strip()
+                
+                data["defensive"].append({
+                    "title": title_text,
+                    "timeframe": timeframe,
+                    "description": desc_text
+                })
+
+        print(f"  ✓ Waneye fetched successfully (Score: {data['score']}, Headlines: {len(data['headlines'])}, Risks: {len(data['risks'])})")
+    except Exception as e:
+        print(f"  ⚠️ Fetching waneye.com failed: {e}")
+    return data
+
+def analyze_waneye_sentiment(headlines):
+    """
+    根据 scraped Headlines 匹配分类并计算各板块平均舆情情绪分
+    """
+    sector_sentiment_lists = {s: [] for s in SECTOR_KEYWORDS}
+    
+    for h in headlines:
+        title = h["title"]
+        title_lower = title.lower()
+        
+        # 情绪极性评分
+        score = 0.0
+        matches = 0
+        for word, val in FINANCIAL_POLARITY.items():
+            if word in title_lower:
+                score += val
+                matches += 1
+        sentiment_score = score / matches if matches > 0 else 0.0
+        
+        # 根据关键字分配到各大板块 (多板块映射)
+        for sector_name, keywords in SECTOR_KEYWORDS.items():
+            if any(kw in title_lower for kw in keywords):
+                sector_sentiment_lists[sector_name].append(sentiment_score)
+                
+    # 汇总计算各板块平均舆情分
+    aggregated_sentiment = {}
+    for sector_name, scores in sector_sentiment_lists.items():
+        if scores:
+            aggregated_sentiment[sector_name] = round(sum(scores) / len(scores), 2)
+        else:
+            aggregated_sentiment[sector_name] = 0.0
+            
+    return aggregated_sentiment

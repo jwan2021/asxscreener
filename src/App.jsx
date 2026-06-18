@@ -44,7 +44,35 @@ const TRANSLATIONS = {
     trendDesc: "各大板块最近 30 个交易日的成交额加权归一化收益对比，包含 ASX All Ordinaries 大盘基准",
     updateAt: "更新于",
     eodBadge: "EOD Data",
-    langName: "English"
+    langName: "English",
+    
+    // 新增字段的中文翻译
+    lineageTitle: "数据可信度",
+    lineageReal: "真实数据 (REAL)",
+    lineageDegraded: "数据降级 (DEGRADED)",
+    lineageMock: "全仿真模式 (MOCK)",
+    valveTitle: "信号下发阀门",
+    valveActive: "正常运行 (ACTIVE)",
+    valveHalted: "信号已熔断 (HALTED)",
+    waneyeTitle: "Waneye 全球舆情中心",
+    waneyeDesc: "实时抓取自 Waneye.com 全球金融情报终端的最新舆情数据与头条新闻",
+    waneyeScore: "全球市场舆情分",
+    waneyeSentiment: "市场舆情态度",
+    headlinesList: "实时金融资讯头条",
+    highlightsList: "全球宏观核心摘要",
+    warningsTitle: "系统运行诊断与警告",
+    waneyeSentimentPos: "多头共振 (Positive)",
+    waneyeSentimentNeg: "空头警惕 (Negative)",
+    waneyeSentimentNeu: "中性观望 (Neutral)",
+    
+    // Risks and Recs
+    risksSectionTitle: "全球风险监测与规避评估",
+    oppsSectionTitle: "战术配置机会 (Opportunities)",
+    defSectionTitle: "防御与风险规避 (Defensive)",
+    impactLabel: "影响级别",
+    likelihoodLabel: "发生概率",
+    mitigationLabel: "规避方案",
+    timeframeLabel: "投资周期"
   },
   en: {
     title: "ASX Trader Expert Terminal",
@@ -85,7 +113,35 @@ const TRANSLATIONS = {
     trendDesc: "30-day normalized index of sector performance using turnover-weighting against ^AORD benchmark.",
     updateAt: "Updated at",
     eodBadge: "EOD Data",
-    langName: "中文"
+    langName: "中文",
+    
+    // 新增字段的英文翻译
+    lineageTitle: "Data Lineage",
+    lineageReal: "Real yfinance Data",
+    lineageDegraded: "Degraded Data",
+    lineageMock: "Simulation Mode (Mock)",
+    valveTitle: "Signal Valve",
+    valveActive: "Signals Active (On)",
+    valveHalted: "Signals Halted (Off)",
+    waneyeTitle: "Waneye News Hub",
+    waneyeDesc: "Live headlines and macro sentiment scores scraped from Waneye.com global financial intelligence.",
+    waneyeScore: "Global Market Score",
+    waneyeSentiment: "Global Sentiment",
+    headlinesList: "Live Financial Headlines",
+    highlightsList: "Global Macro Highlights",
+    warningsTitle: "System Diagnostics & Alerts",
+    waneyeSentimentPos: "Positive",
+    waneyeSentimentNeg: "Negative",
+    waneyeSentimentNeu: "Neutral",
+    
+    // Risks and Recs
+    risksSectionTitle: "Global Financial Risks & Assessment",
+    oppsSectionTitle: "Tactical Opportunities",
+    defSectionTitle: "Defensive Strategies",
+    impactLabel: "Impact",
+    likelihoodLabel: "Likelihood",
+    mitigationLabel: "Mitigation",
+    timeframeLabel: "Timeframe"
   }
 };
 
@@ -102,7 +158,8 @@ const SIGNAL_MAP = {
     "📡 资金潜入": "📡 资金潜入",
     "📈 温和上涨": "📈 温和上涨",
     "🔶 跑输大盘": "🔶 跑输大盘",
-    "❄️ 冷淡": "❄️ 冷淡"
+    "❄️ 冷淡": "❄️ 冷淡",
+    "信号已拦截": "⚠️ 信号已拦截"
   },
   en: {
     "主升浪 ▶": "Momentum ▶",
@@ -116,7 +173,8 @@ const SIGNAL_MAP = {
     "📡 资金潜入": "📡 Warming Up",
     "📈 温和上涨": "📈 Mild Rise",
     "🔶 跑输大盘": "🔶 Lagging",
-    "❄️ 冷淡": "❄️ Cold"
+    "❄️ 冷淡": "❄️ Cold",
+    "信号已拦截": "⚠️ Halted"
   }
 };
 
@@ -148,6 +206,8 @@ const translateSummary = (summary, lang) => {
 const translateInsight = (text, lang) => {
   if (lang === 'zh') return text;
   let en = text;
+  en = en.replace(/鉴于当前系统触发交易阀门拦截或全真数据失效，/g, "Due to system signal valve halting or data lineage fallback, ");
+  en = en.replace(/的交易信号已被自动拦截锁定，请保持观望。/g, " trading signals have been automatically locked and halted. Stay neutral.");
   en = en.replace(/技术面突破，成交量放大至/g, "technical breakout, volume expanded to");
   en = en.replace(/倍/g, "x");
   en = en.replace(/量价与消息面产生多头共振，短线爆发动能极强。/g, "price-volume and news sentiment in resonance, strong short-term momentum.");
@@ -177,9 +237,85 @@ const translateInsight = (text, lang) => {
    ============================================================ */
 
 /* ============================================================
+   STATUS BAR (DATA LINEAGE & VALVE CONTROL STATUS)
+   ============================================================ */
+function LineageStatusBar({ lineage, haltSignals, waneye, lang }) {
+  const t = getT(lang);
+
+  // Lineage configurations
+  const lineageConf = {
+    real: { text: t('lineageReal'), class: 'lineage-real', icon: '🟢' },
+    degraded: { text: t('lineageDegraded'), class: 'lineage-degraded', icon: '🟡' },
+    mock: { text: t('lineageMock'), class: 'lineage-mock', icon: '🔴' }
+  };
+  const currentLineage = lineageConf[lineage] || lineageConf['mock'];
+
+  // Sentiment maps
+  const getSentText = (sentiment) => {
+    const s = (sentiment || "").toLowerCase();
+    if (s.includes('pos')) return t('waneyeSentimentPos');
+    if (s.includes('neg')) return t('waneyeSentimentNeg');
+    return t('waneyeSentimentNeu');
+  };
+
+  return (
+    <div className="status-bar">
+      <div className="status-item">
+        <span className="status-label">{t('lineageTitle')}</span>
+        <span className={`status-badge ${currentLineage.class}`}>
+          <span className="badge-dot"></span>
+          {currentLineage.icon} {currentLineage.text}
+        </span>
+      </div>
+
+      <div className="status-item">
+        <span className="status-label">{t('valveTitle')}</span>
+        <span className={`status-badge ${haltSignals ? 'valve-halted' : 'valve-active'}`}>
+          <span className="badge-dot"></span>
+          {haltSignals ? '🛑 ' + t('valveHalted') : '⚡ ' + t('valveActive')}
+        </span>
+      </div>
+
+      {waneye && (
+        <div className="status-item score-item">
+          <span className="status-label">{t('waneyeScore')}</span>
+          <span className="status-val font-mono">{waneye.score}/100</span>
+          <span className={`sentiment-indicator ${waneye.score >= 50 ? 'pos' : 'neg'}`}>
+            ({getSentText(waneye.sentiment)})
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ============================================================
+   WARNINGS PANEL
+   ============================================================ */
+function WarningsPanel({ warnings, lang }) {
+  const t = getT(lang);
+  if (!warnings || warnings.length === 0) return null;
+
+  return (
+    <div className="warnings-panel">
+      <div className="warnings-header">
+        <span className="warning-icon">⚠️</span>
+        <span className="warning-title">{t('warningsTitle')}</span>
+      </div>
+      <ul className="warnings-list">
+        {warnings.map((warn, i) => (
+          <li key={i} className="warning-item">
+            <span className="warning-dot"></span> {warn}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/* ============================================================
    HELPER: MACRO PANEL
    ============================================================ */
-
 function MacroPanel({ macro, lang }) {
   if (!macro) return null;
   const t = getT(lang);
@@ -247,9 +383,13 @@ function Header({ updatedAt, lang, setLang }) {
 /* ============================================================
    MODULE 1: SECTOR HEATMAP
    ============================================================ */
-
 function SectorHeatmap({ sectors, lang }) {
+  const [selectedSector, setSelectedSector] = useState(null);
   const t = getT(lang);
+
+  // Default to selecting the first sector to populate the Bloomberg-style panel on load
+  const activeSector = selectedSector || sectors[0];
+
   return (
     <section className="module">
       <div className="section-header">
@@ -260,18 +400,40 @@ function SectorHeatmap({ sectors, lang }) {
         </div>
       </div>
 
-      <div className="heatmap-grid">
-        {sectors.map(sector => (
-          <SectorCard key={sector.name} sector={sector} lang={lang} />
-        ))}
+      <div className="heatmap-container" style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', alignItems: 'stretch' }}>
+        {/* Left side: Heatmap cards grid */}
+        <div className="heatmap-main" style={{ flex: '3 1 600px', minWidth: '320px' }}>
+          <div className="heatmap-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '1rem' }}>
+            {sectors.map(sector => (
+              <SectorCard 
+                key={sector.name} 
+                sector={sector} 
+                lang={lang} 
+                isSelected={activeSector && activeSector.name === sector.name}
+                onClick={() => setSelectedSector(sector)}
+              />
+            ))}
+          </div>
+        </div>
+
+        {/* Right side: Bloomberg-style analysis detail panel */}
+        {activeSector && (
+          <div className="heatmap-sidebar" style={{ flex: '1 1 350px', minWidth: '320px' }}>
+            <SectorDetailPanel 
+              sector={activeSector} 
+              lang={lang} 
+              onClose={() => setSelectedSector(null)} 
+            />
+          </div>
+        )}
       </div>
     </section>
   );
 }
 
-function SectorCard({ sector, lang }) {
+function SectorCard({ sector, lang, isSelected, onClick }) {
   const t = getT(lang);
-  // Translate News Sentiment Indicator
+  
   let sentIcon = t('resonanceNeutral');
   let sentClass = "neutral";
   if (sector.avg_sentiment > 0.15) {
@@ -282,12 +444,43 @@ function SectorCard({ sector, lang }) {
     sentClass = "neg";
   }
 
-  // Translate sector signals
   const translatedSignal = SIGNAL_MAP[lang]?.[sector.signal] || sector.signal;
 
+  // Count catalysts to show a count pill instead of full lists
+  const riskCount = sector.matched_risks?.length || 0;
+  const oppCount = sector.matched_opportunities?.length || 0;
+  const defCount = sector.matched_defensive?.length || 0;
+  const totalCatalysts = riskCount + oppCount + defCount;
+
   return (
-    <div className={`sector-card ${sector.zone}`}>
-      <div className="sector-name">{formatSectorName(sector.name, lang)}</div>
+    <div 
+      className={`sector-card ${sector.zone} ${isSelected ? 'selected' : ''}`}
+      onClick={onClick}
+      style={{ 
+        cursor: 'pointer', 
+        borderColor: isSelected ? 'var(--cyan)' : 'var(--border)', 
+        boxShadow: isSelected ? '0 0 15px rgba(99, 179, 237, 0.25)' : '',
+        transform: isSelected ? 'translateY(-2px)' : 'none'
+      }}
+    >
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <div className="sector-name" style={{ marginRight: '0.4rem' }}>{formatSectorName(sector.name, lang)}</div>
+        {totalCatalysts > 0 && (
+          <span style={{ 
+            fontSize: '0.62rem', 
+            padding: '0.05rem 0.3rem', 
+            borderRadius: '10px', 
+            background: riskCount > 0 ? 'rgba(249, 115, 22, 0.15)' : 'rgba(34, 217, 138, 0.15)',
+            color: riskCount > 0 ? 'var(--orange)' : 'var(--green)',
+            fontWeight: 700,
+            border: '1px solid rgba(255,255,255,0.05)',
+            flexShrink: 0
+          }} title={`${totalCatalysts} Catalysts matched`}>
+            {totalCatalysts}
+          </span>
+        )}
+      </div>
+
       <div className="sector-card-sub">
         <span className={`sector-signal ${sector.zone}`}>{translatedSignal}</span>
         <span className={`sector-sent-badge ${sentClass}`}>{sentIcon}</span>
@@ -328,11 +521,213 @@ function SectorCard({ sector, lang }) {
   );
 }
 
-/* ============================================================
+function SectorDetailPanel({ sector, lang, onClose }) {
+  const t = getT(lang);
+  const translatedSignal = SIGNAL_MAP[lang]?.[sector.signal] || sector.signal;
+  
+  return (
+    <div className="sector-detail-panel" style={{
+      background: 'var(--bg-card)',
+      border: '1px solid var(--border)',
+      borderRadius: 'var(--radius-md)',
+      padding: '1.25rem',
+      position: 'relative',
+      boxShadow: '0 8px 32px rgba(0,0,0,0.3)',
+      height: '100%',
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '1rem',
+      borderLeft: '4px solid var(--cyan)'
+    }}>
+      {/* Header */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <div>
+          <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-1)', margin: 0 }}>
+            {formatSectorName(sector.name, lang)}
+          </h3>
+          <span className={`sector-signal ${sector.zone}`} style={{ fontSize: '0.75rem', marginTop: '0.2rem', display: 'inline-block', marginBottom: 0 }}>
+            {translatedSignal}
+          </span>
+        </div>
+        <button 
+          onClick={onClose}
+          style={{
+            background: 'rgba(255,255,255,0.05)',
+            border: 'none',
+            color: 'var(--text-2)',
+            borderRadius: '50%',
+            width: '24px',
+            height: '24px',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: '0.75rem'
+          }}
+          title={lang === 'zh' ? '关闭' : 'Close'}
+        >
+          ✕
+        </button>
+      </div>
+
+      {/* Progress Score */}
+      <div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: 'var(--text-2)', marginBottom: '0.35rem' }}>
+          <span>{t('heatScore')}</span>
+          <span className="font-mono" style={{ fontWeight: 700, color: 'var(--text-1)' }}>{sector.heat_score}/100</span>
+        </div>
+        <div className="sector-heat-bar" style={{ marginBottom: 0 }}>
+          <div
+            className={`sector-heat-fill ${sector.zone}`}
+            style={{ width: `${sector.heat_score}%` }}
+          />
+        </div>
+      </div>
+
+      {/* Detailed Sector Metrics */}
+      <div className="sector-detail-stats" style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(3, 1fr)',
+        gap: '0.5rem',
+        background: 'rgba(255,255,255,0.02)',
+        border: '1px solid rgba(255,255,255,0.04)',
+        borderRadius: 'var(--radius-sm)',
+        padding: '0.5rem',
+        textAlign: 'center'
+      }}>
+        <div>
+          <div style={{ fontSize: '0.62rem', color: 'var(--text-2)', marginBottom: '0.15rem' }}>{t('avgChg')}</div>
+          <div className={`stat-val ${sector.avg_chg >= 0 ? 'pos' : 'neg'}`} style={{ fontSize: '0.8rem' }}>
+            {sector.avg_chg >= 0 ? '+' : ''}{sector.avg_chg.toFixed(2)}%
+          </div>
+        </div>
+        <div>
+          <div style={{ fontSize: '0.62rem', color: 'var(--text-2)', marginBottom: '0.15rem' }}>{t('volRatioAvg')}</div>
+          <div className="stat-val" style={{ fontSize: '0.8rem', color: 'var(--text-1)' }}>
+            {sector.avg_vol_ratio.toFixed(2)}x
+          </div>
+        </div>
+        <div>
+          <div style={{ fontSize: '0.62rem', color: 'var(--text-2)', marginBottom: '0.15rem' }}>5D RS</div>
+          <div className="stat-val" style={{ fontSize: '0.8rem', color: sector.avg_rs_5d >= 1.0 ? 'var(--green)' : 'var(--text-2)' }}>
+            {sector.avg_rs_5d.toFixed(3)}
+          </div>
+        </div>
+      </div>
+
+      {/* Matched Risks & Strategic Recommendations */}
+      <div className="sector-detail-recs" style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.8rem', maxHeight: '360px', paddingRight: '0.3rem' }}>
+        
+        {/* Risks */}
+        {sector.matched_risks && sector.matched_risks.length > 0 && (
+          <div>
+            <h4 style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--orange)', borderBottom: '1px solid rgba(249, 115, 22, 0.15)', paddingBottom: '0.2rem', marginBottom: '0.4rem' }}>
+              ⚠️ {t('risksSectionTitle')}
+            </h4>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+              {sector.matched_risks.map((risk, idx) => (
+                <div key={idx} style={{ background: 'rgba(249, 115, 22, 0.03)', border: '1px solid rgba(249, 115, 22, 0.08)', borderRadius: '4px', padding: '0.45rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.2rem' }}>
+                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-1)' }}>{risk.title}</span>
+                    <span className="risk-detail-badge" style={{ fontSize: '0.55rem', padding: '0.05rem 0.2rem', borderRadius: '3px', background: 'rgba(249, 115, 22, 0.12)', color: 'var(--orange)' }}>
+                      {risk.impact}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: '0.68rem', color: 'var(--text-2)', lineHeight: 1.3 }}>
+                    <strong style={{ color: 'var(--cyan)' }}>{t('mitigationLabel')}:</strong> {risk.mitigation}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Opportunities */}
+        {sector.matched_opportunities && sector.matched_opportunities.length > 0 && (
+          <div>
+            <h4 style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--green)', borderBottom: '1px solid rgba(34, 217, 138, 0.15)', paddingBottom: '0.2rem', marginBottom: '0.4rem' }}>
+              📈 {t('oppsSectionTitle')}
+            </h4>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+              {sector.matched_opportunities.map((opp, idx) => (
+                <div key={idx} style={{ background: 'rgba(34, 217, 138, 0.03)', border: '1px solid rgba(34, 217, 138, 0.08)', borderRadius: '4px', padding: '0.45rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.2rem' }}>
+                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-1)' }}>{opp.title}</span>
+                    {opp.timeframe && (
+                      <span style={{ fontSize: '0.55rem', padding: '0.05rem 0.2rem', borderRadius: '3px', background: 'rgba(34, 217, 138, 0.08)', color: 'var(--green)' }}>{opp.timeframe}</span>
+                    )}
+                  </div>
+                  <div style={{ fontSize: '0.68rem', color: 'var(--text-2)', lineHeight: 1.3 }}>
+                    {opp.description}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Defensive */}
+        {sector.matched_defensive && sector.matched_defensive.length > 0 && (
+          <div>
+            <h4 style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--cyan)', borderBottom: '1px solid rgba(99, 179, 237, 0.15)', paddingBottom: '0.2rem', marginBottom: '0.4rem' }}>
+              🛡️ {t('defSectionTitle')}
+            </h4>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+              {sector.matched_defensive.map((def, idx) => (
+                <div key={idx} style={{ background: 'rgba(99, 179, 237, 0.03)', border: '1px solid rgba(99, 179, 237, 0.08)', borderRadius: '4px', padding: '0.45rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.2rem' }}>
+                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-1)' }}>{def.title}</span>
+                    {def.timeframe && (
+                      <span style={{ fontSize: '0.55rem', padding: '0.05rem 0.2rem', borderRadius: '3px', background: 'rgba(99, 179, 237, 0.08)', color: 'var(--cyan)' }}>{def.timeframe}</span>
+                    )}
+                  </div>
+                  <div style={{ fontSize: '0.68rem', color: 'var(--text-2)', lineHeight: 1.3 }}>
+                    {def.description}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Constituent Stocks */}
+        {sector.stocks && sector.stocks.length > 0 && (
+          <div>
+            <h4 style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-1)', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', paddingBottom: '0.2rem', marginBottom: '0.4rem' }}>
+              📋 {lang === 'zh' ? '成分股详情' : 'Constituents'}
+            </h4>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+              {sector.stocks.map((stock, idx) => {
+                const s_signal = SIGNAL_MAP[lang]?.[stock.signal] || stock.signal;
+                return (
+                  <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.7rem', padding: '0.25rem 0.4rem', background: 'rgba(255,255,255,0.01)', borderBottom: '1px solid rgba(255,255,255,0.02)' }}>
+                    <span className="font-mono" style={{ fontWeight: 600, color: 'var(--cyan)' }}>{stock.symbol}</span>
+                    <span style={{ color: 'var(--text-2)' }}>${stock.price}</span>
+                    <span className={stock.chg_pct >= 0 ? 'pos' : 'neg'} style={{ fontWeight: 600 }}>
+                      {stock.chg_pct >= 0 ? '+' : ''}{stock.chg_pct}%
+                    </span>
+                    <span style={{ 
+                      fontSize: '0.6rem',
+                      padding: '0.02rem 0.2rem', 
+                      borderRadius: '3px', 
+                      background: stock.zone === 'momentum' ? 'var(--green-soft)' : (stock.zone === 'accumulation' ? 'var(--gold-soft)' : 'rgba(255,255,255,0.03)'),
+                      color: stock.zone === 'momentum' ? 'var(--green)' : (stock.zone === 'accumulation' ? 'var(--gold)' : 'var(--text-2)')
+                    }}>
+                      {s_signal}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}/* ============================================================
    MODULE 2: TAKE-OFF RADAR
    ============================================================ */
-
-function TakeoffRadar({ radar, lang }) {
+function TakeoffRadar({ radar, lang, haltSignals }) {
   const t = getT(lang);
   return (
     <section className="module">
@@ -344,46 +739,55 @@ function TakeoffRadar({ radar, lang }) {
         </div>
       </div>
 
-      <div className="radar-grid">
-        {/* 主升浪区 */}
-        <div className="radar-zone">
-          <div className="radar-zone-header">
-            <span className="zone-badge momentum">{t('momentumBadge')}</span>
-            <span className="radar-zone-title">{t('momentumZone')}</span>
-            <span className="radar-zone-sub">{(radar.momentum ?? []).length} {t('stocksUnit')}</span>
-          </div>
-          <div className="radar-list">
-            {(radar.momentum ?? []).length === 0 ? (
-              <div className="empty-state">{t('emptyMomentum')}<br /><span style={{fontSize:'0.72rem'}}>{t('emptyMomentumSub')}</span></div>
-            ) : (
-              radar.momentum.map(stock => <RadarRow key={stock.symbol} stock={stock} lang={lang} />)
-            )}
+      {haltSignals ? (
+        <div className="radar-halted-banner">
+          <div className="halted-icon">🛑</div>
+          <div className="halted-text">
+            <h4>{lang === 'zh' ? '交易下发信号已阻断' : 'Signal Transmission Halted'}</h4>
+            <p>{lang === 'zh' ? '检测到数据血缘异常或外部预警，系统已锁定下发信号以保资金安全。' : 'Data anomalies or macro risk detected. Signals locked for risk management.'}</p>
           </div>
         </div>
+      ) : (
+        <div className="radar-grid">
+          {/* 主升浪区 */}
+          <div className="radar-zone">
+            <div className="radar-zone-header">
+              <span className="zone-badge momentum">{t('momentumBadge')}</span>
+              <span className="radar-zone-title">{t('momentumZone')}</span>
+              <span className="radar-zone-sub">{(radar.momentum ?? []).length} {t('stocksUnit')}</span>
+            </div>
+            <div className="radar-list">
+              {(radar.momentum ?? []).length === 0 ? (
+                <div className="empty-state">{t('emptyMomentum')}<br /><span style={{fontSize:'0.72rem'}}>{t('emptyMomentumSub')}</span></div>
+              ) : (
+                radar.momentum.map(stock => <RadarRow key={stock.symbol} stock={stock} lang={lang} />)
+              )}
+            </div>
+          </div>
 
-        {/* 潜伏区 */}
-        <div className="radar-zone">
-          <div className="radar-zone-header">
-            <span className="zone-badge accumulation">{t('accumBadge')}</span>
-            <span className="radar-zone-title">{t('accumZone')}</span>
-            <span className="radar-zone-sub">{(radar.accumulation ?? []).length} {t('stocksUnit')}</span>
-          </div>
-          <div className="radar-list">
-            {(radar.accumulation ?? []).length === 0 ? (
-              <div className="empty-state">{t('emptyAccum')}<br /><span style={{fontSize:'0.72rem'}}>{t('emptyAccumSub')}</span></div>
-            ) : (
-              radar.accumulation.map(stock => <RadarRow key={stock.symbol} stock={stock} lang={lang} />)
-            )}
+          {/* 潜伏区 */}
+          <div className="radar-zone">
+            <div className="radar-zone-header">
+              <span className="zone-badge accumulation">{t('accumBadge')}</span>
+              <span className="radar-zone-title">{t('accumZone')}</span>
+              <span className="radar-zone-sub">{(radar.accumulation ?? []).length} {t('stocksUnit')}</span>
+            </div>
+            <div className="radar-list">
+              {(radar.accumulation ?? []).length === 0 ? (
+                <div className="empty-state">{t('emptyAccum')}<br /><span style={{fontSize:'0.72rem'}}>{t('emptyAccumSub')}</span></div>
+              ) : (
+                radar.accumulation.map(stock => <RadarRow key={stock.symbol} stock={stock} lang={lang} />)
+              )}
+            </div>
           </div>
         </div>
-      </div>
+      )}
     </section>
   );
 }
 
 function RadarRow({ stock, lang }) {
   const t = getT(lang);
-  // Determine news confirmation badge
   let resonanceBadge = null;
   if (stock.news_sentiment > 0.15) {
     resonanceBadge = <span className="radar-res-badge pos" title={t('resonancePos')}>{t('resonancePos')}</span>;
@@ -418,10 +822,8 @@ function RadarRow({ stock, lang }) {
 /* ============================================================
    MODULE 3: AI INSIGHTS
    ============================================================ */
-
 function AiInsights({ stocks, lang }) {
   const t = getT(lang);
-  // Only show stocks with interesting signals
   const notable = stocks.filter(s => s.zone !== 'neutral').slice(0, 10);
 
   return (
@@ -455,11 +857,147 @@ function AiInsights({ stocks, lang }) {
   );
 }
 
+/* ============================================================
+   MODULE 4: WANEYE GLOBAL NEWS AND MACRO INTEGRATION
+   ============================================================ */
+function WaneyePanel({ waneye, lang }) {
+  const t = getT(lang);
+  if (!waneye) return null;
+
+  return (
+    <section className="module">
+      <div className="section-header">
+        <div className="section-icon" style={{ background: 'rgba(168, 85, 247, 0.12)', border: '1px solid rgba(168, 85, 247, 0.2)' }}>📰</div>
+        <div>
+          <div className="section-title">{t('waneyeTitle')}</div>
+          <div className="section-desc">{t('waneyeDesc')}</div>
+        </div>
+      </div>
+
+      <div className="waneye-grid">
+        {/* Core Highlights */}
+        {waneye.highlights && waneye.highlights.length > 0 && (
+          <div className="waneye-card highlights-card">
+            <h3 className="waneye-section-title">
+              <span className="title-icon">🌟</span> {t('highlightsList')}
+            </h3>
+            <ul className="waneye-highlights-list">
+              {waneye.highlights.map((item, idx) => (
+                <li key={idx} className="waneye-highlight-item">
+                  <div className="highlight-bullet"></div>
+                  <div className="highlight-text">{item}</div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {/* Live Headlines */}
+        {waneye.headlines && waneye.headlines.length > 0 && (
+          <div className="waneye-card headlines-card">
+            <h3 className="waneye-section-title">
+              <span className="title-icon">⚡</span> {t('headlinesList')}
+            </h3>
+            <div className="waneye-headlines-scroll">
+              {waneye.headlines.map((headline, idx) => (
+                <div key={idx} className="waneye-headline-item">
+                  <span className="headline-number">{idx + 1}</span>
+                  {headline.url && headline.url !== '#' ? (
+                    <a href={headline.url} target="_blank" rel="noopener noreferrer" className="headline-link">
+                      {headline.title}
+                    </a>
+                  ) : (
+                    <span className="headline-text-only">{headline.title}</span>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Risks and Recommendations Grid */}
+      <div className="waneye-grid-details" style={{ marginTop: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+        {/* Risks */}
+        {waneye.risks && waneye.risks.length > 0 && (
+          <div className="waneye-card risks-detail-card">
+            <h3 className="waneye-section-title">
+              <span className="title-icon">⚠️</span> {t('risksSectionTitle')}
+            </h3>
+            <div className="waneye-risks-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1rem' }}>
+              {waneye.risks.map((risk, idx) => (
+                <div key={idx} className="waneye-risk-detail-row" style={{ background: 'rgba(255, 255, 255, 0.02)', border: '1px solid var(--border)', borderRadius: 'var(--radius-sm)', padding: '1rem' }}>
+                  <div className="risk-detail-header" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', alignItems: 'center', marginBottom: '0.6rem' }}>
+                    <span className="risk-detail-title" style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-1)', marginRight: 'auto' }}>{risk.title}</span>
+                    <span className={`risk-detail-badge impact-${risk.impact.toLowerCase()}`} style={{ fontSize: '0.65rem', padding: '0.1rem 0.35rem', borderRadius: '4px', background: risk.impact.toLowerCase() === 'high' ? 'rgba(255, 92, 114, 0.15)' : 'rgba(249, 115, 22, 0.15)', color: risk.impact.toLowerCase() === 'high' ? 'var(--red)' : 'var(--orange)' }}>
+                      {t('impactLabel')}: {risk.impact}
+                    </span>
+                    <span className="risk-detail-badge" style={{ fontSize: '0.65rem', padding: '0.1rem 0.35rem', borderRadius: '4px', background: 'rgba(255, 255, 255, 0.05)', color: 'var(--text-2)' }}>
+                      {t('likelihoodLabel')}: {risk.likelihood}
+                    </span>
+                  </div>
+                  <div className="risk-detail-mitigation" style={{ fontSize: '0.76rem', color: 'var(--text-2)', lineHeight: 1.4 }}>
+                    <strong style={{ color: 'var(--cyan)' }}>{t('mitigationLabel')}:</strong> {risk.mitigation}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="waneye-recs-subgrid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.5rem' }}>
+          {/* Opportunities */}
+          {waneye.opportunities && waneye.opportunities.length > 0 && (
+            <div className="waneye-card opportunities-card" style={{ borderLeft: '3px solid var(--green)' }}>
+              <h3 className="waneye-section-title" style={{ borderBottomColor: 'rgba(34, 217, 138, 0.15)' }}>
+                <span className="title-icon">📈</span> {t('oppsSectionTitle')}
+              </h3>
+              <div className="waneye-recommendations-list" style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
+                {waneye.opportunities.map((item, idx) => (
+                  <div key={idx} className="rec-detail-item opp-border" style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.02)', paddingBottom: '0.6rem' }}>
+                    <div className="rec-detail-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
+                      <span className="rec-detail-title" style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-1)' }}>{item.title}</span>
+                      {item.timeframe && (
+                        <span className="rec-detail-timeframe" style={{ fontSize: '0.65rem', padding: '0.05rem 0.3rem', borderRadius: '4px', background: 'rgba(34, 217, 138, 0.1)', color: 'var(--green)' }}>{item.timeframe}</span>
+                      )}
+                    </div>
+                    <p className="rec-detail-desc" style={{ fontSize: '0.76rem', color: 'var(--text-2)', lineHeight: 1.4 }}>{item.description}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Defensive */}
+          {waneye.defensive && waneye.defensive.length > 0 && (
+            <div className="waneye-card defensive-card" style={{ borderLeft: '3px solid var(--cyan)' }}>
+              <h3 className="waneye-section-title" style={{ borderBottomColor: 'rgba(99, 179, 237, 0.15)' }}>
+                <span className="title-icon">🛡️</span> {t('defSectionTitle')}
+              </h3>
+              <div className="waneye-recommendations-list" style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
+                {waneye.defensive.map((item, idx) => (
+                  <div key={idx} className="rec-detail-item def-border" style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.02)', paddingBottom: '0.6rem' }}>
+                    <div className="rec-detail-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
+                      <span className="rec-detail-title" style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-1)' }}>{item.title}</span>
+                      {item.timeframe && (
+                        <span className="rec-detail-timeframe" style={{ fontSize: '0.65rem', padding: '0.05rem 0.3rem', borderRadius: '4px', background: 'rgba(99, 179, 237, 0.1)', color: 'var(--cyan)' }}>{item.timeframe}</span>
+                      )}
+                    </div>
+                    <p className="rec-detail-desc" style={{ fontSize: '0.76rem', color: 'var(--text-2)', lineHeight: 1.4 }}>{item.description}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
 
 /* ============================================================
    MODULE 1.5: SECTOR TREND CHART (SVG Based)
    ============================================================ */
-
 function SectorTrendChart({ trends, lang }) {
   if (!trends || !trends.dates || !trends.series) return null;
 
@@ -606,7 +1144,7 @@ function SectorTrendChart({ trends, lang }) {
                   </filter>
                 );
               })}
-            </defs>
+            </defs> club
 
             {/* Grid Lines */}
             {gridLines.map((line, i) => (
@@ -734,7 +1272,6 @@ function SectorTrendChart({ trends, lang }) {
 /* ============================================================
    ROOT APP
    ============================================================ */
-
 export default function App() {
   const [data, setData]       = useState(null);
   const [loading, setLoading] = useState(true);
@@ -785,12 +1322,39 @@ export default function App() {
   return (
     <div className="app">
       <Header updatedAt={data.generated_at} lang={lang} setLang={setLang} />
+      
+      {/* 1. Data Lineage Status Bar */}
+      <LineageStatusBar 
+        lineage={data.data_lineage ?? 'real'} 
+        haltSignals={data.halt_signals ?? false} 
+        waneye={data.waneye} 
+        lang={lang} 
+      />
+
+      {/* 2. Warning Diagnostics Panel */}
+      <WarningsPanel warnings={data.warnings ?? []} lang={lang} />
+      
+      {/* 3. Global Macro Factors */}
       <MacroPanel macro={data.macro} lang={lang} />
+      
+      {/* 4. Sector Heatmap grid */}
       <SectorHeatmap sectors={data.sectors ?? []} lang={lang} />
+      
+      {/* 5. Sector Performance Trends */}
       <SectorTrendChart trends={data.trends} lang={lang} />
-      <TakeoffRadar   radar={data.radar ?? {}} lang={lang} />
-      <AiInsights     stocks={data.stocks ?? []} lang={lang} />
+      
+      {/* 6. Take-off Radar alerts */}
+      <TakeoffRadar 
+        radar={data.radar ?? {}} 
+        lang={lang} 
+        haltSignals={data.halt_signals ?? false} 
+      />
+
+      {/* 7. Waneye Headlines and Highlights center */}
+      <WaneyePanel waneye={data.waneye} lang={lang} />
+
+      {/* 8. AI Analysis Insights list */}
+      <AiInsights stocks={data.stocks ?? []} lang={lang} />
     </div>
   );
 }
-
