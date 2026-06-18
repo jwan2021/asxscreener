@@ -1,6 +1,6 @@
 import json
 import os
-from datetime import datetime
+from datetime import datetime, timezone
 
 # =========================================================
 # 清除沙盒环境中可能阻断外网的局部代理环境变量，确保直连拉取真实数据
@@ -343,7 +343,7 @@ def main():
     # 输出 JSON
     print("\n正在输出数据文件...")
     output = {
-        "generated_at": datetime.now().isoformat(),
+        "generated_at": datetime.now(timezone.utc).isoformat(),
         "data_lineage": data_lineage,
         "trading_state": trading_state,
         "warnings":     warnings_list,
