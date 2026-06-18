@@ -222,6 +222,8 @@ const WANEYE_TRANSLATIONS = {
   // Opportunities
   "Buy Micron Technology (MU) on AI memory demand": "因人工智能内存需求买入美光科技 (MU)",
   "medium-term": "中期",
+  "long-term": "长期",
+  "longlong-term": "超长期",
   "Explosive demand for high-bandwidth memory driven by AI infrastructure buildout. MU": "人工智能基础设施建设推动了对高带宽内存的爆发性需求。美光科技 (MU)",
 
   // Defensive
@@ -309,7 +311,8 @@ const translateInsight = (text, lang) => {
   en = en.replace(/底部异常放量。/g, "abnormal volume spike at bottom.");
   en = en.replace(/疑似主力资金借利好配合悄然建仓，突破拐点临近。/g, "suspected institutional accumulation, breakout point approaching.");
   en = en.replace(/虽符合多头或突破形态，但最新消息面偏向利空/g, "shows bullish/breakout pattern, but latest news is bearish");
-  en = en.replace(/分/g, "pts");
+  en = en.replace(/（([\d.-]+)分）/g, " ($1 pts)");
+  en = en.replace(/\(([\d.-]+)分\)/g, " ($1 pts)");
   en = en.replace(/可能遭遇获利回吐，雷达已自动降级预警。/g, "risk of profit-taking, downgraded by radar.");
   en = en.replace(/均线多头排列维持/g, "bullish MA alignment maintained");
   en = en.replace(/相对大盘强度为/g, "relative strength vs index is");
