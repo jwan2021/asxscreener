@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from stock_analyzer import SECTORS, generate_ai_insight
 from waneye_scraper import match_text_to_sectors
 
-def generate_mock_data(warnings_list, halt_signals):
+def generate_mock_data(warnings_list, trading_state="active"):
     """网络请求失败时的保底模拟数据生成器"""
     print("  ⚠️ 触发保底模拟数据生成器 (Mock Mode)...")
     
@@ -73,19 +73,31 @@ def generate_mock_data(warnings_list, halt_signals):
         title = r.get("title", "")
         mitigation = r.get("mitigation", "")
         
+        # Simulating keyword match check with high/low confidence
         matched_sec = []
         matched_sec.extend(match_text_to_sectors(title))
         matched_sec.extend(match_text_to_sectors(mitigation))
         for s in SECTORS:
             s_clean = s.lower()
             if any(part in title.lower() or part in mitigation.lower() for part in s_clean.replace('/', ' ').split()):
-                matched_sec.append(s)
+                if not any(x["sector"] == s for x in matched_sec):
+                    matched_sec.append({"sector": s, "confidence": "high"})
         
-        matched_sec = list(set(matched_sec))
+        sec_dict = {}
+        for x in matched_sec:
+            sec = x["sector"]
+            conf = x["confidence"]
+            if sec not in sec_dict or (sec_dict[sec] == "low" and conf == "high"):
+                sec_dict[sec] = conf
+        
         penalty = 15 if impact == "high" else (8 if impact == "medium" else 3)
-        for s in matched_sec:
-            sector_risk_penalties[s] += penalty
-            sector_matched_risks[s].append(r)
+        for s, conf in sec_dict.items():
+            if conf == "high":
+                sector_risk_penalties[s] += penalty
+            
+            r_with_conf = r.copy()
+            r_with_conf["match_confidence"] = conf
+            sector_matched_risks[s].append(r_with_conf)
             
     for o in mock_waneye.get("opportunities", []):
         title = o.get("title", "")
@@ -96,12 +108,23 @@ def generate_mock_data(warnings_list, halt_signals):
         for s in SECTORS:
             s_clean = s.lower()
             if any(part in title.lower() or part in desc.lower() for part in s_clean.replace('/', ' ').split()):
-                matched_sec.append(s)
+                if not any(x["sector"] == s for x in matched_sec):
+                    matched_sec.append({"sector": s, "confidence": "high"})
         
-        matched_sec = list(set(matched_sec))
-        for s in matched_sec:
-            sector_opportunity_boosts[s] += 10
-            sector_matched_opportunities[s].append(o)
+        sec_dict = {}
+        for x in matched_sec:
+            sec = x["sector"]
+            conf = x["confidence"]
+            if sec not in sec_dict or (sec_dict[sec] == "low" and conf == "high"):
+                sec_dict[sec] = conf
+        
+        for s, conf in sec_dict.items():
+            if conf == "high":
+                sector_opportunity_boosts[s] += 10
+            
+            o_with_conf = o.copy()
+            o_with_conf["match_confidence"] = conf
+            sector_matched_opportunities[s].append(o_with_conf)
             
     for d in mock_waneye.get("defensive", []):
         title = d.get("title", "")
@@ -112,12 +135,23 @@ def generate_mock_data(warnings_list, halt_signals):
         for s in SECTORS:
             s_clean = s.lower()
             if any(part in title.lower() or part in desc.lower() for part in s_clean.replace('/', ' ').split()):
-                matched_sec.append(s)
+                if not any(x["sector"] == s for x in matched_sec):
+                    matched_sec.append({"sector": s, "confidence": "high"})
         
-        matched_sec = list(set(matched_sec))
-        for s in matched_sec:
-            sector_defensive_boosts[s] += 8
-            sector_matched_defensive[s].append(d)
+        sec_dict = {}
+        for x in matched_sec:
+            sec = x["sector"]
+            conf = x["confidence"]
+            if sec not in sec_dict or (sec_dict[sec] == "low" and conf == "high"):
+                sec_dict[sec] = conf
+        
+        for s, conf in sec_dict.items():
+            if conf == "high":
+                sector_defensive_boosts[s] += 8
+            
+            d_with_conf = d.copy()
+            d_with_conf["match_confidence"] = conf
+            sector_matched_defensive[s].append(d_with_conf)
 
     mock_headlines = {
         "CBA": ("CBA reports record half-year profit, announces share buyback", 0.9),
@@ -180,58 +214,74 @@ def generate_mock_data(warnings_list, halt_signals):
             
             headline, news_sentiment = mock_headlines.get(sym, ("No recent news catalyst found", 0.0))
             
+            # Simulated indicators
             is_strong = chg_5d > 2.0
             ma_bullish = chg > -0.5
             breakout = vol_ratio > 1.25 and chg > 1.0
             volume_spike = vol_ratio > 1.2
             was_below_ma20 = chg_5d < 0
-            
             has_bad_news = news_sentiment < -0.15
             
             s_zone = "neutral"
             s_signal = "观望"
             
-            if halt_signals:
-                s_signal = "信号已拦截"
-                s_zone = "neutral"
-            else:
-                if ma_bullish and breakout and volume_spike and is_strong:
-                    if not has_bad_news:
-                        s_zone = "momentum"
-                        s_signal = "主升浪 ▶"
-                    else:
-                        s_zone = "watch"
-                        s_signal = "形态突破(利空降级)"
-                elif was_below_ma20 and volume_spike and chg > 0:
-                    if not has_bad_news:
-                        s_zone = "accumulation"
-                        s_signal = "潜伏区 ◉"
-                    else:
-                        s_zone = "watch"
-                        s_signal = "底部放量(利空降级)"
-                elif ma_bullish:
+            is_momentum = ma_bullish and breakout and volume_spike and is_strong
+            is_accum = was_below_ma20 and volume_spike and chg > 0
+            
+            if trading_state in ["medium_risk", "high_risk"]:
+                # Exit trigger simulation: low price or high bad news or deep fall
+                is_derisk = price < 50.0 or news_sentiment < -0.3 or chg < -3.0
+                if is_derisk:
+                    s_signal = "减仓避险"
                     s_zone = "watch"
+                elif is_momentum or is_accum:
+                    s_signal = "冻结新增 (风控)"
+                    s_zone = "momentum" if is_momentum else "accumulation"
+                elif ma_bullish:
                     s_signal = "多头排列"
+                    s_zone = "watch"
+                else:
+                    signal_suffix = " (轻仓)" if trading_state == "low_risk" else ""
+                    if is_momentum:
+                        if not has_bad_news:
+                            s_zone = "momentum"
+                            s_signal = "主升浪 ▶" + signal_suffix
+                        else:
+                            s_zone = "watch"
+                            s_signal = "形态突破(利空降级)"
+                    elif is_accum:
+                        if not has_bad_news:
+                            s_zone = "accumulation"
+                            s_signal = "潜伏区 ◉" + signal_suffix
+                        else:
+                            s_zone = "watch"
+                            s_signal = "底部放量(利空降级)"
+                    elif ma_bullish:
+                        s_zone = "watch"
+                        s_signal = "多头排列"
 
-            ai_desc = generate_ai_insight(sym, chg, chg_5d, vol_ratio, s_zone, ma_bullish, breakout, 1.0 + chg_5d/100, news_sentiment, headline, halt_signals)
+            ai_desc = generate_ai_insight(sym, chg, chg_5d, vol_ratio, s_zone, ma_bullish, breakout, 1.0 + chg_5d/100, news_sentiment, headline, trading_state)
                 
             stock_data = {
-                "symbol": sym,
-                "price": price,
-                "chg_pct": chg,
-                "chg_5d": chg_5d,
-                "volume": f"{random.uniform(0.5, 8.0):.1f}M",
-                "vol_ratio": vol_ratio,
-                "turnover": price * random.uniform(50000, 5000000),
-                "rs_ratio_5d": round(1.0 + (chg_5d / 100.0), 3),
-                "rs_ratio_20d": round(1.0 + (chg_5d * 2 / 100.0), 3),
-                "news_sentiment": news_sentiment,
-                "latest_headline": headline,
-                "signal": s_signal,
-                "zone": s_zone,
-                "ma_bullish": ma_bullish,
-                "breakout": breakout,
-                "ai_insight": ai_desc
+                "symbol":           sym,
+                "price":            price,
+                "chg_pct":          chg,
+                "chg_5d":           chg_5d,
+                "volume":           f"{random.uniform(0.5, 8.0):.1f}M",
+                "vol_ratio":        vol_ratio,
+                "turnover":         price * random.uniform(50000, 5000000),
+                "rs_ratio_5d":      round(1.0 + (chg_5d / 100.0), 3),
+                "rs_ratio_20d":     round(1.0 + (chg_5d * 2 / 100.0), 3),
+                "news_sentiment":   news_sentiment,
+                "sentiment_value":  news_sentiment,
+                "sentiment_source": "news" if news_sentiment != 0.0 else "fallback",
+                "news_freshness":   0.9,
+                "latest_headline":  headline,
+                "signal":           s_signal,
+                "zone":             s_zone,
+                "ma_bullish":       ma_bullish,
+                "breakout":         breakout,
+                "ai_insight":       ai_desc
             }
             sector_stocks.append(stock_data)
             mock_stocks.append(stock_data)
@@ -254,25 +304,24 @@ def generate_mock_data(warnings_list, halt_signals):
         # Apply Waneye risk/rec modifiers
         penalty = sector_risk_penalties.get(name, 0)
         opt_boost = sector_opportunity_boosts.get(name, 0)
-        def_boost = sector_defensive_boosts.get(name, 0)
-        
-        final_score = min(100, max(0, int(score + macro_bonus + sent_bonus - penalty + opt_boost + def_boost)))
+        # Note: defensive_boost no longer added to heat_score per task 4.1
+        final_score = min(100, max(0, int(score + macro_bonus + sent_bonus - penalty + opt_boost)))
 
         mock_sectors.append({
-            "name": name,
-            "up_count": up_count,
-            "down_count": len(sector_stocks) - up_count,
-            "avg_chg": round(avg_chg, 2),
-            "avg_vol_ratio": round(avg_vol, 2),
-            "avg_rs_5d": round(1.0 + (avg_chg * 2 / 100), 3),
-            "avg_sentiment": round(avg_sent, 2),
-            "heat_score": final_score,
-            "signal": "信号已拦截" if halt_signals else signal,
-            "zone": "cold" if halt_signals else zone,
-            "stocks": sector_stocks,
-            "matched_risks": sector_matched_risks.get(name, []),
+            "name":                  name,
+            "up_count":              up_count,
+            "down_count":            len(sector_stocks) - up_count,
+            "avg_chg":               round(avg_chg, 2),
+            "avg_vol_ratio":         round(avg_vol, 2),
+            "avg_rs_5d":             round(1.0 + (avg_chg * 2 / 100), 3),
+            "avg_sentiment":         round(avg_sent, 2),
+            "heat_score":            final_score,
+            "signal":                signal,
+            "zone":                  zone,
+            "stocks":                sector_stocks,
+            "matched_risks":         sector_matched_risks.get(name, []),
             "matched_opportunities": sector_matched_opportunities.get(name, []),
-            "matched_defensive": sector_matched_defensive.get(name, []),
+            "matched_defensive":     sector_matched_defensive.get(name, []),
         })
         
     dates = []

@@ -7,22 +7,22 @@ import React, { useState, useEffect } from 'react';
 const TRANSLATIONS = {
   zh: {
     title: "ASX 短线专家终端",
-    sub: "Sector Heat · Breakout Radar · AI Insights",
+    sub: "板块热度 · 突破雷达 · AI异动点评",
     loading: "正在加载市场分析数据…",
     errorTitle: "未找到数据，请先运行 Python 分析引擎：",
-    macroTitle: "GLOBAL MACRO 全球宏观",
-    yieldTrend: "10Y 美债收益率变动 (5d)",
-    audTrend: "澳元兑美元变动 (5d)",
-    heatmapTitle: "板块热力追踪 Market Heatmap",
-    heatmapDesc: "动态展现 ASX 各大板块的资金净流入与热度评分，直观看到\"资金在攻击哪里\"",
+    macroTitle: "全球宏观",
+    yieldTrend: "10年期美债收益率变动 (5天)",
+    audTrend: "澳元兑美元变动 (5天)",
+    heatmapTitle: "板块热力追踪",
+    heatmapDesc: "动态展现各大板块的资金流动与热度评分，直观看到资金热点",
     avgChg: "平均涨幅",
     volRatioAvg: "量比均值",
     heatScore: "热度评分",
     upCount: "涨",
     downCount: "跌",
     stocksUnit: "只",
-    radarTitle: "起飞雷达 Take-off Radar",
-    radarDesc: "形态指标 + 新闻面舆情交叉验证，置信度高，利空消息自动降级防爆",
+    radarTitle: "起飞雷达",
+    radarDesc: "形态指标与新闻面舆情交叉验证，置信度高，利空消息自动降级防爆",
     momentumZone: "突破确认区",
     momentumBadge: "主升浪",
     accumZone: "资金建仓观察",
@@ -37,38 +37,42 @@ const TRANSLATIONS = {
     volRatio: "量比",
     sentiment: "舆情",
     breakout: "突破",
-    insightsTitle: "AI 舆情与异动点评 Anomaly Insights",
+    insightsTitle: "AI 舆情与异动点评",
     insightsDesc: "对异动龙头股生成量化逻辑点评，揭示资金动向与潜在催化剂",
     emptyInsights: "暂无明显异动信号，市场处于平静期",
-    trendTitle: "板块历史走势 Trend Tracker",
-    trendDesc: "各大板块最近 30 个交易日的成交额加权归一化收益对比，包含 ASX All Ordinaries 大盘基准",
+    trendTitle: "板块历史走势",
+    trendDesc: "各大板块最近 30 个交易日的成交额加权归一化收益对比，包含大盘基准",
     updateAt: "更新于",
-    eodBadge: "EOD Data",
+    eodBadge: "盘后数据",
     langName: "English",
     
-    // 新增字段的中文翻译
     lineageTitle: "数据可信度",
-    lineageReal: "真实数据 (REAL)",
-    lineageDegraded: "数据降级 (DEGRADED)",
-    lineageMock: "全仿真模式 (MOCK)",
+    lineageReal: "真实数据",
+    lineageDegraded: "数据降级",
+    lineageMock: "全仿真模式",
     valveTitle: "信号下发阀门",
-    valveActive: "正常运行 (ACTIVE)",
-    valveHalted: "信号已熔断 (HALTED)",
-    waneyeTitle: "Waneye 全球舆情中心",
-    waneyeDesc: "实时抓取自 Waneye.com 全球金融情报终端的最新舆情数据与头条新闻",
+    valveActive: "正常运行",
+    valveHalted: "信号已熔断",
+    waneyeTitle: "全球舆情中心",
+    waneyeDesc: "实时抓取全球金融情报终端的最新舆情数据与头条新闻",
     waneyeScore: "全球市场舆情分",
     waneyeSentiment: "市场舆情态度",
     headlinesList: "实时金融资讯头条",
     highlightsList: "全球宏观核心摘要",
     warningsTitle: "系统运行诊断与警告",
-    waneyeSentimentPos: "多头共振 (Positive)",
-    waneyeSentimentNeg: "空头警惕 (Negative)",
-    waneyeSentimentNeu: "中性观望 (Neutral)",
+    waneyeSentimentPos: "多头共振",
+    waneyeSentimentNeg: "空头警惕",
+    waneyeSentimentNeu: "中性观望",
     
-    // Risks and Recs
+    tradingStateTitle: "风控交易状态",
+    stateActive: "正常交易",
+    stateLowRisk: "低警示避险",
+    stateMediumRisk: "中警示冻结",
+    stateHalted: "高风险警示",
+    
     risksSectionTitle: "全球风险监测与规避评估",
-    oppsSectionTitle: "战术配置机会 (Opportunities)",
-    defSectionTitle: "防御与风险规避 (Defensive)",
+    oppsSectionTitle: "战术配置机会",
+    defSectionTitle: "防御与风险规避",
     impactLabel: "影响级别",
     likelihoodLabel: "发生概率",
     mitigationLabel: "规避方案",
@@ -134,6 +138,13 @@ const TRANSLATIONS = {
     waneyeSentimentNeg: "Negative",
     waneyeSentimentNeu: "Neutral",
     
+    // Risk State English
+    tradingStateTitle: "Risk Control State",
+    stateActive: "Normal (ACTIVE)",
+    stateLowRisk: "Low Warning (LOW RISK)",
+    stateMediumRisk: "Med Frozen (MED RISK)",
+    stateHalted: "High Warning (HIGH RISK)",
+    
     // Risks and Recs
     risksSectionTitle: "Global Financial Risks & Assessment",
     oppsSectionTitle: "Tactical Opportunities",
@@ -159,7 +170,11 @@ const SIGNAL_MAP = {
     "📈 温和上涨": "📈 温和上涨",
     "🔶 跑输大盘": "🔶 跑输大盘",
     "❄️ 冷淡": "❄️ 冷淡",
-    "信号已拦截": "⚠️ 信号已拦截"
+    "信号已拦截": "⚠️ 信号已拦截",
+    "主升浪 (轻仓)": "主升浪 (轻仓) ▷",
+    "潜伏区 (轻仓)": "潜伏区 (轻仓) ○",
+    "冻结新增 (风控)": "冻结新增 (风控) ⏸",
+    "减仓避险": "减仓避险 ⬇"
   },
   en: {
     "主升浪 ▶": "Momentum ▶",
@@ -174,11 +189,91 @@ const SIGNAL_MAP = {
     "📈 温和上涨": "📈 Mild Rise",
     "🔶 跑输大盘": "🔶 Lagging",
     "❄️ 冷淡": "❄️ Cold",
-    "信号已拦截": "⚠️ Halted"
+    "信号已拦截": "⚠️ Halted",
+    "主升浪 (轻仓)": "Momentum (Light) ▷",
+    "潜伏区 (轻仓)": "Accumulation (Light) ○",
+    "冻结新增 (风控)": "Frozen (Risk Control) ⏸",
+    "减仓避险": "De-risk / Reduce ⬇"
   }
 };
 
+const WANEYE_TRANSLATIONS = {
+  // Highlights
+  "Fed holds rates steady under new Chair Warsh, but hawkish signals roil markets.": "美联储在新任主席沃什的领导下维持利率不变，但鹰派信号使市场剧烈震荡。",
+  "Oil prices tumble 4% to three-month lows on hopes of Hormuz reopening.": "由于霍尔木兹海峡有望重新开放，油价大跌4%至三个月低点。",
+  "SpaceX shares fall for first time since debut; retail frenzy continues.": "SpaceX 股价自上市以来首次下跌；零售散户狂热仍在继续。",
+  
+  // Headlines
+  "ASML CEO Sees Musk’s Terafab as Test for Supply Lines": "阿斯麦 (ASML) 首席执行官认为马斯克的 Terafab 是对供应链的考验",
+  "JP Morgan extends DCM dominance; Goldman and Morgan Stanley climb rankings": "摩根大通扩大在债券资本市场的领先地位；高盛和摩根士丹利排名上升",
+  "Interest rates expected to be held by Bank of England": "预计英国央行将维持利率不变",
+  "Fmr. Fed Vice Chair Blinder on FOMC Decision, Inflation": "前美联储副主席布林德谈美联储公开市场委员会决议与通胀",
+  "Hyperscaler’s Multiyear Commitment with Western Digital (WDC) Highlights Robust Demand": "超大型数据中心与西部数据 (WDC) 的数年期承诺凸显强劲需求",
+
+  // Risks
+  "Hawkish Fed Policy Error": "美联储鹰派政策失误",
+  "High": "高",
+  "Medium": "中",
+  "Low": "低",
+  "Diversify into short-duration bonds, defensive sectors (utilities, healthcare), and cash.": "分散投资至短期债券、防御型板块（公用事业、医疗健康）和现金。",
+  "Oil Supply Disruption / Geopolitical Escalation": "石油供应中断 / 地缘政治冲突升级",
+  "Hedge with energy sector exposure and commodities.": "通过配置能源板块和大宗商品进行对冲。",
+
+  // Opportunities
+  "Buy Micron Technology (MU) on AI memory demand": "因人工智能内存需求买入美光科技 (MU)",
+  "medium-term": "中期",
+  "Explosive demand for high-bandwidth memory driven by AI infrastructure buildout. MU": "人工智能基础设施建设推动了对高带宽内存的爆发性需求。美光科技 (MU)",
+
+  // Defensive
+  "Increase cash allocation and short-duration Treasuries": "增加现金配置和短期国债",
+  "short-term": "短期",
+  "Hawkish Fed and potential rate hike by October warrant caution. SHY BIL": "美联储的鹰派立场以及10月前潜在的加息促使保持谨慎。SHY BIL",
+
+  // Stocks latest headlines
+  "Xero subscribers exceed estimate in European expansion": "Xero 欧洲扩张订阅用户数超预期",
+  "WiseTech Global logistics revenue surges on US demand": "科创全球 (WiseTech) 物流收入受美国需求拉动激增",
+  "Audinate reports surging export demand for daily breakout": "Audinate 报告其 Dante 音频系统的出口需求激增",
+  "Audinate reports surging export demand for Dante audio systems": "Audinate 报告其 Dante 音频系统的出口需求激增",
+  "Appen secures major cloud model tuning contract": "Appen 获得重大云模型微调合同",
+  "CBA reports record half-year profit, announces share buyback": "联邦银行 (CBA) 报告创纪录的半年度利润并宣布股票回购",
+  "NAB upgraded to buy at Macquarie on strong net interest margin": "由于强劲的净息差，国民银行 (NAB) 被麦格理评级上调至买入",
+  "Westpac earnings slide as mortgage war drags margins": "由于房贷战拉低利润率，西太平洋银行 (Westpac) 净利润下滑",
+  "ANZ partnership with international payment firm approved": "澳新银行 (ANZ) 与国际支付公司的合作关系获得批准",
+  "Macquarie group profit slips 10%, raises dividend slightly": "麦格理集团利润下降 10%，小幅提高股息",
+  "BHP copper production guidance raised on AI grid expansion": "得益于人工智能电网扩张，必和必拓 (BHP) 上调铜产量指引",
+  "Rio Tinto to acquire Lithium project in Western Australia": "力拓 (Rio Tinto) 将在西澳大利亚收购锂项目",
+  "Fortescue green iron pilot project achieves breakthrough": "福特斯库 (Fortescue) 绿色铁示范项目取得突破",
+  "South32 logs first-half loss on commodity price decline": "由于大宗商品价格下跌，南32 (South32) 录得半年度亏损",
+  "Mineral Resources debt concerns rise, downgraded at S&P": "矿业资源 (Mineral Resources) 债务担忧加剧，评级被标普下调",
+  "Pilbara Minerals cash flow hit by low spodumene price": "受低锂辉石价格打击，皮尔巴拉矿业 (Pilbara Minerals) 现金流受损",
+  "Liontown Resources lithium project delayed due to weather": "由于天气原因，狮子镇资源 (Liontown Resources) 锂项目被推迟",
+  "IGO nickel asset writedown leads to full-year net loss": "IGO 镍资产减值导致全年净亏损",
+  "Lynas rare earths production recovers, faces low price headwind": "莱纳斯 (Lynas) 稀土产量有所恢复，但面临低价逆风",
+  "CSL Behring plasma collection returns to pre-COVID levels": "CSL 贝林血浆采集恢复至疫情前水平",
+  "ResMed shares gain as sleep apnea demand stays strong": "由于睡眠呼吸暂停设备需求保持强劲，瑞思迈 (ResMed) 股价上涨",
+  "Cochlear earnings beat estimates, upgrades full year guidance": "科利耳 (Cochlear) 收益超预期，并上调全年业绩指引",
+  "Sonic Healthcare profit slips on lower clinical fees": "由于临床费用下降，索尼克医疗 (Sonic Healthcare) 利润小幅下滑",
+  "Wesfarmers retail sales grow 4%, Bunnings offset inflation": "西农集团 (Wesfarmers) 零售销售额增长 4%，Bunnings 抵消了通胀影响",
+  "Woolworths profit margin slips as supply chain cost rises": "由于供应链成本上升，伍尔沃斯 (Woolworths) 利润率有所下滑",
+  "Coles sales rise on grocery value push, margin holds flat": "因食品杂货促销拉动销售，科尔斯 (Coles) 销售额上升且利润率持平",
+  "JB Hi-Fi sales beat estimates, consumer spending stays resilient": "JB Hi-Fi 销售额超预期，消费者支出保持韧性",
+  "Goodman Group logistics property demand hits record high": "嘉民集团 (Goodman Group) 物流地产需求创历史新高",
+  "Scentre group mall traffic recovers, leases upgraded": "Scentre 集团商场客流量恢复，租金上调",
+  "Stockland residential sales slow down on high rates": "由于高利率，斯托克兰 (Stockland) 住宅销售放缓",
+  "GPT Group office occupancy concerns remain, slips 2%": "GPT 集团写字楼入驻率担忧仍在，小幅下跌 2%",
+  "Woodside energy logs higher gas output, profit beats estimate": "伍德赛德能源 (Woodside Energy) 录得更高的天然气产量，利润超预期",
+  "Santos gas project gets key environmental approval": "桑托斯 (Santos) 天然气项目获得关键环保批准",
+  "Beach Energy drill results miss targets in Cooper basin": "海滩能源 (Beach Energy) 在库珀盆地的钻探结果未达预期",
+  "Whitehaven coal upgraded on thermal coal price recovery": "受益于动力煤价格复苏，白天堂煤业 (Whitehaven Coal) 评级上调",
+  "No recent news catalyst found": "未发现近期新闻催化剂"
+};
+
 const getT = (lang) => (key) => TRANSLATIONS[lang]?.[key] || key;
+
+const translateDynamic = (text, lang) => {
+  if (lang !== 'zh' || !text) return text;
+  return WANEYE_TRANSLATIONS[text] || text;
+};
 
 const formatSectorName = (name, lang) => {
   if (!name) return "";
@@ -239,7 +334,7 @@ const translateInsight = (text, lang) => {
 /* ============================================================
    STATUS BAR (DATA LINEAGE & VALVE CONTROL STATUS)
    ============================================================ */
-function LineageStatusBar({ lineage, haltSignals, waneye, lang }) {
+function LineageStatusBar({ lineage, tradingState, waneye, lang }) {
   const t = getT(lang);
 
   // Lineage configurations
@@ -249,6 +344,16 @@ function LineageStatusBar({ lineage, haltSignals, waneye, lang }) {
     mock: { text: t('lineageMock'), class: 'lineage-mock', icon: '🔴' }
   };
   const currentLineage = lineageConf[lineage] || lineageConf['mock'];
+
+  // Risk state configurations
+  const stateConf = {
+    active: { text: t('stateActive'), class: 'valve-active', icon: '⚡' },
+    low_risk: { text: t('stateLowRisk'), class: 'valve-low-risk', icon: '⚠️' },
+    medium_risk: { text: t('stateMediumRisk'), class: 'valve-med-risk', icon: '⏸' },
+    halted: { text: t('stateHalted'), class: 'valve-halted', icon: '🛑' },
+    high_risk: { text: t('stateHalted'), class: 'valve-halted', icon: '🛑' }
+  };
+  const currentRisk = stateConf[tradingState] || stateConf['halted'];
 
   // Sentiment maps
   const getSentText = (sentiment) => {
@@ -269,10 +374,10 @@ function LineageStatusBar({ lineage, haltSignals, waneye, lang }) {
       </div>
 
       <div className="status-item">
-        <span className="status-label">{t('valveTitle')}</span>
-        <span className={`status-badge ${haltSignals ? 'valve-halted' : 'valve-active'}`}>
+        <span className="status-label">{t('tradingStateTitle')}</span>
+        <span className={`status-badge ${currentRisk.class}`}>
           <span className="badge-dot"></span>
-          {haltSignals ? '🛑 ' + t('valveHalted') : '⚡ ' + t('valveActive')}
+          {currentRisk.icon} {currentRisk.text}
         </span>
       </div>
 
@@ -628,13 +733,13 @@ function SectorDetailPanel({ sector, lang, onClose }) {
               {sector.matched_risks.map((risk, idx) => (
                 <div key={idx} style={{ background: 'rgba(249, 115, 22, 0.03)', border: '1px solid rgba(249, 115, 22, 0.08)', borderRadius: '4px', padding: '0.45rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.2rem' }}>
-                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-1)' }}>{risk.title}</span>
+                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-1)' }}>{translateDynamic(risk.title, lang)}</span>
                     <span className="risk-detail-badge" style={{ fontSize: '0.55rem', padding: '0.05rem 0.2rem', borderRadius: '3px', background: 'rgba(249, 115, 22, 0.12)', color: 'var(--orange)' }}>
-                      {risk.impact}
+                      {translateDynamic(risk.impact, lang)}
                     </span>
                   </div>
                   <div style={{ fontSize: '0.68rem', color: 'var(--text-2)', lineHeight: 1.3 }}>
-                    <strong style={{ color: 'var(--cyan)' }}>{t('mitigationLabel')}:</strong> {risk.mitigation}
+                    <strong style={{ color: 'var(--cyan)' }}>{t('mitigationLabel')}:</strong> {translateDynamic(risk.mitigation, lang)}
                   </div>
                 </div>
               ))}
@@ -652,13 +757,13 @@ function SectorDetailPanel({ sector, lang, onClose }) {
               {sector.matched_opportunities.map((opp, idx) => (
                 <div key={idx} style={{ background: 'rgba(34, 217, 138, 0.03)', border: '1px solid rgba(34, 217, 138, 0.08)', borderRadius: '4px', padding: '0.45rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.2rem' }}>
-                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-1)' }}>{opp.title}</span>
+                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-1)' }}>{translateDynamic(opp.title, lang)}</span>
                     {opp.timeframe && (
-                      <span style={{ fontSize: '0.55rem', padding: '0.05rem 0.2rem', borderRadius: '3px', background: 'rgba(34, 217, 138, 0.08)', color: 'var(--green)' }}>{opp.timeframe}</span>
+                      <span style={{ fontSize: '0.55rem', padding: '0.05rem 0.2rem', borderRadius: '3px', background: 'rgba(34, 217, 138, 0.08)', color: 'var(--green)' }}>{translateDynamic(opp.timeframe, lang)}</span>
                     )}
                   </div>
                   <div style={{ fontSize: '0.68rem', color: 'var(--text-2)', lineHeight: 1.3 }}>
-                    {opp.description}
+                    {translateDynamic(opp.description, lang)}
                   </div>
                 </div>
               ))}
@@ -676,13 +781,13 @@ function SectorDetailPanel({ sector, lang, onClose }) {
               {sector.matched_defensive.map((def, idx) => (
                 <div key={idx} style={{ background: 'rgba(99, 179, 237, 0.03)', border: '1px solid rgba(99, 179, 237, 0.08)', borderRadius: '4px', padding: '0.45rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.2rem' }}>
-                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-1)' }}>{def.title}</span>
+                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-1)' }}>{translateDynamic(def.title, lang)}</span>
                     {def.timeframe && (
-                      <span style={{ fontSize: '0.55rem', padding: '0.05rem 0.2rem', borderRadius: '3px', background: 'rgba(99, 179, 237, 0.08)', color: 'var(--cyan)' }}>{def.timeframe}</span>
+                      <span style={{ fontSize: '0.55rem', padding: '0.05rem 0.2rem', borderRadius: '3px', background: 'rgba(99, 179, 237, 0.08)', color: 'var(--cyan)' }}>{translateDynamic(def.timeframe, lang)}</span>
                     )}
                   </div>
                   <div style={{ fontSize: '0.68rem', color: 'var(--text-2)', lineHeight: 1.3 }}>
-                    {def.description}
+                    {translateDynamic(def.description, lang)}
                   </div>
                 </div>
               ))}
@@ -727,8 +832,11 @@ function SectorDetailPanel({ sector, lang, onClose }) {
 }/* ============================================================
    MODULE 2: TAKE-OFF RADAR
    ============================================================ */
-function TakeoffRadar({ radar, lang, haltSignals }) {
+function TakeoffRadar({ radar, lang, tradingState }) {
   const t = getT(lang);
+
+
+
   return (
     <section className="module">
       <div className="section-header">
@@ -739,49 +847,82 @@ function TakeoffRadar({ radar, lang, haltSignals }) {
         </div>
       </div>
 
-      {haltSignals ? (
-        <div className="radar-halted-banner">
-          <div className="halted-icon">🛑</div>
-          <div className="halted-text">
-            <h4>{lang === 'zh' ? '交易下发信号已阻断' : 'Signal Transmission Halted'}</h4>
-            <p>{lang === 'zh' ? '检测到数据血缘异常或外部预警，系统已锁定下发信号以保资金安全。' : 'Data anomalies or macro risk detected. Signals locked for risk management.'}</p>
-          </div>
-        </div>
-      ) : (
-        <div className="radar-grid">
-          {/* 主升浪区 */}
-          <div className="radar-zone">
-            <div className="radar-zone-header">
-              <span className="zone-badge momentum">{t('momentumBadge')}</span>
-              <span className="radar-zone-title">{t('momentumZone')}</span>
-              <span className="radar-zone-sub">{(radar.momentum ?? []).length} {t('stocksUnit')}</span>
-            </div>
-            <div className="radar-list">
-              {(radar.momentum ?? []).length === 0 ? (
-                <div className="empty-state">{t('emptyMomentum')}<br /><span style={{fontSize:'0.72rem'}}>{t('emptyMomentumSub')}</span></div>
-              ) : (
-                radar.momentum.map(stock => <RadarRow key={stock.symbol} stock={stock} lang={lang} />)
-              )}
-            </div>
-          </div>
 
-          {/* 潜伏区 */}
-          <div className="radar-zone">
-            <div className="radar-zone-header">
-              <span className="zone-badge accumulation">{t('accumBadge')}</span>
-              <span className="radar-zone-title">{t('accumZone')}</span>
-              <span className="radar-zone-sub">{(radar.accumulation ?? []).length} {t('stocksUnit')}</span>
-            </div>
-            <div className="radar-list">
-              {(radar.accumulation ?? []).length === 0 ? (
-                <div className="empty-state">{t('emptyAccum')}<br /><span style={{fontSize:'0.72rem'}}>{t('emptyAccumSub')}</span></div>
-              ) : (
-                radar.accumulation.map(stock => <RadarRow key={stock.symbol} stock={stock} lang={lang} />)
-              )}
-            </div>
+
+      <div className="radar-rules-info" style={{
+        background: 'rgba(255, 255, 255, 0.02)',
+        border: '1px solid var(--border)',
+        borderRadius: 'var(--radius-sm)',
+        padding: '0.75rem 1rem',
+        marginBottom: '1.2rem',
+        fontSize: '0.75rem',
+        color: 'var(--text-2)',
+        display: 'flex',
+        flexWrap: 'wrap',
+        gap: '1rem',
+        justifyContent: 'space-between',
+        alignItems: 'center'
+      }}>
+        <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap' }}>
+          <div>
+            <span style={{ color: 'var(--orange)', fontWeight: 700, marginRight: '0.3rem' }}>
+              {lang === 'zh' ? '▶ 主升浪条件:' : '▶ Momentum Criteria:'}
+            </span>
+            <span>
+              {lang === 'zh' 
+                ? '价格创20日新高 + 今日放量(量比>1.0) + 均线呈多头排列 + 相对强度偏强' 
+                : '20-day High Breakout + Volume Spike (>1.0x) + Bullish MAs + Strong RS'}
+            </span>
+          </div>
+          <div>
+            <span style={{ color: 'var(--gold)', fontWeight: 700, marginRight: '0.3rem' }}>
+              {lang === 'zh' ? '◉ 潜伏区条件:' : '◉ Accumulation Criteria:'}
+            </span>
+            <span>
+              {lang === 'zh' 
+                ? '今日收正 + 从20日均线下方放量突破(量比>0.8) + 相对强度偏强' 
+                : 'Positive Close + Bottom Volume Spike (>0.8x from below MA20) + Strong RS'}
+            </span>
           </div>
         </div>
-      )}
+        <div style={{ color: 'var(--text-3)', fontSize: '0.7rem' }}>
+          {lang === 'zh' ? '※ 雷达专注于当日放量突破筛选，非近期累计波段涨幅。' : '※ Radar filters for daily breakout spikes, not historical cumulative gains.'}
+        </div>
+      </div>
+
+      <div className="radar-grid">
+        {/* 主升浪区 */}
+        <div className="radar-zone">
+          <div className="radar-zone-header">
+            <span className="zone-badge momentum">{t('momentumBadge')}</span>
+            <span className="radar-zone-title">{t('momentumZone')}</span>
+            <span className="radar-zone-sub">{(radar.momentum ?? []).length} {t('stocksUnit')}</span>
+          </div>
+          <div className="radar-list">
+            {(radar.momentum ?? []).length === 0 ? (
+              <div className="empty-state">{t('emptyMomentum')}<br /><span style={{fontSize:'0.72rem'}}>{t('emptyMomentumSub')}</span></div>
+            ) : (
+              radar.momentum.map(stock => <RadarRow key={stock.symbol} stock={stock} lang={lang} />)
+            )}
+          </div>
+        </div>
+
+        {/* 潜伏区 */}
+        <div className="radar-zone">
+          <div className="radar-zone-header">
+            <span className="zone-badge accumulation">{t('accumBadge')}</span>
+            <span className="radar-zone-title">{t('accumZone')}</span>
+            <span className="radar-zone-sub">{(radar.accumulation ?? []).length} {t('stocksUnit')}</span>
+          </div>
+          <div className="radar-list">
+            {(radar.accumulation ?? []).length === 0 ? (
+              <div className="empty-state">{t('emptyAccum')}<br /><span style={{fontSize:'0.72rem'}}>{t('emptyAccumSub')}</span></div>
+            ) : (
+              radar.accumulation.map(stock => <RadarRow key={stock.symbol} stock={stock} lang={lang} />)
+            )}
+          </div>
+        </div>
+      </div>
     </section>
   );
 }
@@ -885,7 +1026,7 @@ function WaneyePanel({ waneye, lang }) {
               {waneye.highlights.map((item, idx) => (
                 <li key={idx} className="waneye-highlight-item">
                   <div className="highlight-bullet"></div>
-                  <div className="highlight-text">{item}</div>
+                  <div className="highlight-text">{translateDynamic(item, lang)}</div>
                 </li>
               ))}
             </ul>
@@ -904,10 +1045,10 @@ function WaneyePanel({ waneye, lang }) {
                   <span className="headline-number">{idx + 1}</span>
                   {headline.url && headline.url !== '#' ? (
                     <a href={headline.url} target="_blank" rel="noopener noreferrer" className="headline-link">
-                      {headline.title}
+                      {translateDynamic(headline.title, lang)}
                     </a>
                   ) : (
-                    <span className="headline-text-only">{headline.title}</span>
+                    <span className="headline-text-only">{translateDynamic(headline.title, lang)}</span>
                   )}
                 </div>
               ))}
@@ -928,16 +1069,16 @@ function WaneyePanel({ waneye, lang }) {
               {waneye.risks.map((risk, idx) => (
                 <div key={idx} className="waneye-risk-detail-row" style={{ background: 'rgba(255, 255, 255, 0.02)', border: '1px solid var(--border)', borderRadius: 'var(--radius-sm)', padding: '1rem' }}>
                   <div className="risk-detail-header" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', alignItems: 'center', marginBottom: '0.6rem' }}>
-                    <span className="risk-detail-title" style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-1)', marginRight: 'auto' }}>{risk.title}</span>
+                    <span className="risk-detail-title" style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-1)', marginRight: 'auto' }}>{translateDynamic(risk.title, lang)}</span>
                     <span className={`risk-detail-badge impact-${risk.impact.toLowerCase()}`} style={{ fontSize: '0.65rem', padding: '0.1rem 0.35rem', borderRadius: '4px', background: risk.impact.toLowerCase() === 'high' ? 'rgba(255, 92, 114, 0.15)' : 'rgba(249, 115, 22, 0.15)', color: risk.impact.toLowerCase() === 'high' ? 'var(--red)' : 'var(--orange)' }}>
-                      {t('impactLabel')}: {risk.impact}
+                      {t('impactLabel')}: {translateDynamic(risk.impact, lang)}
                     </span>
                     <span className="risk-detail-badge" style={{ fontSize: '0.65rem', padding: '0.1rem 0.35rem', borderRadius: '4px', background: 'rgba(255, 255, 255, 0.05)', color: 'var(--text-2)' }}>
-                      {t('likelihoodLabel')}: {risk.likelihood}
+                      {t('likelihoodLabel')}: {translateDynamic(risk.likelihood, lang)}
                     </span>
                   </div>
                   <div className="risk-detail-mitigation" style={{ fontSize: '0.76rem', color: 'var(--text-2)', lineHeight: 1.4 }}>
-                    <strong style={{ color: 'var(--cyan)' }}>{t('mitigationLabel')}:</strong> {risk.mitigation}
+                    <strong style={{ color: 'var(--cyan)' }}>{t('mitigationLabel')}:</strong> {translateDynamic(risk.mitigation, lang)}
                   </div>
                 </div>
               ))}
@@ -956,12 +1097,12 @@ function WaneyePanel({ waneye, lang }) {
                 {waneye.opportunities.map((item, idx) => (
                   <div key={idx} className="rec-detail-item opp-border" style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.02)', paddingBottom: '0.6rem' }}>
                     <div className="rec-detail-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
-                      <span className="rec-detail-title" style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-1)' }}>{item.title}</span>
+                      <span className="rec-detail-title" style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-1)' }}>{translateDynamic(item.title, lang)}</span>
                       {item.timeframe && (
-                        <span className="rec-detail-timeframe" style={{ fontSize: '0.65rem', padding: '0.05rem 0.3rem', borderRadius: '4px', background: 'rgba(34, 217, 138, 0.1)', color: 'var(--green)' }}>{item.timeframe}</span>
+                        <span className="rec-detail-timeframe" style={{ fontSize: '0.65rem', padding: '0.05rem 0.3rem', borderRadius: '4px', background: 'rgba(34, 217, 138, 0.1)', color: 'var(--green)' }}>{translateDynamic(item.timeframe, lang)}</span>
                       )}
                     </div>
-                    <p className="rec-detail-desc" style={{ fontSize: '0.76rem', color: 'var(--text-2)', lineHeight: 1.4 }}>{item.description}</p>
+                    <p className="rec-detail-desc" style={{ fontSize: '0.76rem', color: 'var(--text-2)', lineHeight: 1.4 }}>{translateDynamic(item.description, lang)}</p>
                   </div>
                 ))}
               </div>
@@ -978,12 +1119,12 @@ function WaneyePanel({ waneye, lang }) {
                 {waneye.defensive.map((item, idx) => (
                   <div key={idx} className="rec-detail-item def-border" style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.02)', paddingBottom: '0.6rem' }}>
                     <div className="rec-detail-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
-                      <span className="rec-detail-title" style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-1)' }}>{item.title}</span>
+                      <span className="rec-detail-title" style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-1)' }}>{translateDynamic(item.title, lang)}</span>
                       {item.timeframe && (
-                        <span className="rec-detail-timeframe" style={{ fontSize: '0.65rem', padding: '0.05rem 0.3rem', borderRadius: '4px', background: 'rgba(99, 179, 237, 0.1)', color: 'var(--cyan)' }}>{item.timeframe}</span>
+                        <span className="rec-detail-timeframe" style={{ fontSize: '0.65rem', padding: '0.05rem 0.3rem', borderRadius: '4px', background: 'rgba(99, 179, 237, 0.1)', color: 'var(--cyan)' }}>{translateDynamic(item.timeframe, lang)}</span>
                       )}
                     </div>
-                    <p className="rec-detail-desc" style={{ fontSize: '0.76rem', color: 'var(--text-2)', lineHeight: 1.4 }}>{item.description}</p>
+                    <p className="rec-detail-desc" style={{ fontSize: '0.76rem', color: 'var(--text-2)', lineHeight: 1.4 }}>{translateDynamic(item.description, lang)}</p>
                   </div>
                 ))}
               </div>
@@ -1326,7 +1467,7 @@ export default function App() {
       {/* 1. Data Lineage Status Bar */}
       <LineageStatusBar 
         lineage={data.data_lineage ?? 'real'} 
-        haltSignals={data.halt_signals ?? false} 
+        tradingState={data.trading_state ?? (data.halt_signals ? 'halted' : 'active')} 
         waneye={data.waneye} 
         lang={lang} 
       />
@@ -1347,7 +1488,7 @@ export default function App() {
       <TakeoffRadar 
         radar={data.radar ?? {}} 
         lang={lang} 
-        haltSignals={data.halt_signals ?? false} 
+        tradingState={data.trading_state ?? (data.halt_signals ? 'halted' : 'active')} 
       />
 
       {/* 7. Waneye Headlines and Highlights center */}

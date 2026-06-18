@@ -40,7 +40,7 @@ SECTORS = {
 
 ALL_SYMBOLS = list({s for stocks in SECTORS.values() for s in stocks})
 
-def analyze_stock(symbol, df, index_df=None, sentiment_data=None, waneye_sector_sent=None, halt_signals=False):
+def analyze_stock(symbol, df, index_df=None, sentiment_data=None, waneye_sector_sent=None, trading_state="active"):
     """分析单只股票，生成技术指标和信号，并引入新闻舆情进行降级过滤"""
     try:
         if df is None or df.empty or len(df) < 25:
@@ -107,85 +107,115 @@ def analyze_stock(symbol, df, index_df=None, sentiment_data=None, waneye_sector_
 
         # ---- 放量判断 ----
         was_below_ma20 = prev["Close"] < prev["MA20"]
-        breakout_vol_spike = vol_ratio > 1.0
-        accum_vol_spike = vol_ratio > 0.8
+
+        # ---- 3.2 低风险模式：提高信号阈值 ----
+        vol_spike_threshold = 1.3 if trading_state == "low_risk" else 1.0
+        accum_spike_threshold = 1.0 if trading_state == "low_risk" else 0.8
+        rs_threshold = 1.03 if trading_state == "low_risk" else 1.01
+
+        breakout_vol_spike = vol_ratio > vol_spike_threshold
+        accum_vol_spike = vol_ratio > accum_spike_threshold
+        is_strong = rs_ratio_5d > rs_threshold
 
         # ---- 情感值计算 (融合个股 yfinance 舆情和 Waneye 板块舆情) ----
-        news_sentiment = 0.0
+        sentiment_val = None
+        sentiment_source = None
+        news_freshness = None
         latest_headline = ""
-        if sentiment_data and symbol in sentiment_data:
-            news_sentiment = sentiment_data[symbol].get("sentiment", 0.0)
-            latest_headline = sentiment_data[symbol].get("headline", "")
-        else:
-            news_sentiment, latest_headline = fetch_ticker_news_sentiment(symbol)
-            
-        # 融合机制：如果 yfinance 个股新闻缺失或平淡，继承 Waneye 对应的行业情绪分
-        if news_sentiment == 0.0 and waneye_sector_sent:
-            for sec_name, symbols in SECTORS.items():
-                if symbol in symbols:
-                    news_sentiment = waneye_sector_sent.get(sec_name, 0.0)
-                    break
 
-        is_strong = rs_ratio_5d > 1.01
-        has_bad_news = news_sentiment < -0.15
+        if sentiment_data and symbol in sentiment_data:
+            s_dict = sentiment_data[symbol]
+            if isinstance(s_dict, dict):
+                sentiment_val = s_dict.get("sentiment_value")
+                sentiment_source = s_dict.get("sentiment_source")
+                news_freshness = s_dict.get("news_freshness")
+                latest_headline = s_dict.get("latest_headline", "")
+            else:
+                # 兼容旧格式
+                sentiment_val = s_dict
+                sentiment_source = "news" if s_dict != 0.0 else None
+                news_freshness = 1.0 if s_dict != 0.0 else None
+        else:
+            s_dict = fetch_ticker_news_sentiment(symbol)
+            sentiment_val = s_dict.get("sentiment_value")
+            sentiment_source = s_dict.get("sentiment_source")
+            news_freshness = s_dict.get("news_freshness")
+            latest_headline = s_dict.get("latest_headline", "")
+
+        # 融合机制：仅当 sentiment_val 为 None 时，才退回到板块情绪
+        if sentiment_val is None:
+            if waneye_sector_sent:
+                for sec_name, symbols in SECTORS.items():
+                    if symbol in symbols:
+                        sentiment_val = waneye_sector_sent.get(sec_name, 0.0)
+                        sentiment_source = "sector"
+                        news_freshness = 1.0
+                        break
+            if sentiment_val is None:
+                sentiment_val = 0.0
+                sentiment_source = "fallback"
+                news_freshness = 0.0
+
+        has_bad_news = sentiment_val < -0.15
         
         signal = "观望"
         zone = "neutral"
         
-        # 信号下发控制
-        if halt_signals:
-            signal = "信号已拦截"
-            zone = "neutral"
-        else:
-            if ma_bullish and breakout and breakout_vol_spike and is_strong:
-                if not has_bad_news:
-                    signal = "主升浪 ▶"
-                    zone = "momentum"
-                else:
-                    signal = "形态突破(利空降级)"
-                    zone = "watch"
-            elif was_below_ma20 and accum_vol_spike and chg_pct > 0 and rs_ratio_5d > 1.01:
-                if not has_bad_news:
-                    signal = "潜伏区 ◉"
-                    zone = "accumulation"
-                else:
-                    signal = "底部放量(利空降级)"
-                    zone = "watch"
-            elif ma_bullish:
-                signal = "多头排列"
-                zone = "watch"
+        # 信号判定 (完全正常计算，不进行任何风控冻结或强行覆盖)
+        is_momentum = ma_bullish and breakout and breakout_vol_spike and is_strong
+        is_accum = was_below_ma20 and accum_vol_spike and chg_pct > 0 and rs_ratio_5d > 1.01
 
-        ai_insight = generate_ai_insight(symbol, chg_pct, chg_5d, vol_ratio, zone, ma_bullish, breakout, rs_ratio_5d, news_sentiment, latest_headline, halt_signals)
+        if is_momentum:
+            if not has_bad_news:
+                signal = "主升浪 ▶"
+                zone = "momentum"
+            else:
+                signal = "形态突破(利空降级)"
+                zone = "watch"
+        elif is_accum:
+            if not has_bad_news:
+                signal = "潜伏区 ◉"
+                zone = "accumulation"
+            else:
+                signal = "底部放量(利空降级)"
+                zone = "watch"
+        elif ma_bullish:
+            signal = "多头排列"
+            zone = "watch"
+
+        ai_insight = generate_ai_insight(symbol, chg_pct, chg_5d, vol_ratio, zone, ma_bullish, breakout, rs_ratio_5d, sentiment_val, latest_headline, trading_state)
 
         return {
-            "symbol":       symbol.replace(".AX", ""),
-            "price":        round(float(latest["Close"]), 2),
-            "chg_pct":      round(chg_pct, 2),
-            "chg_5d":       round(chg_5d, 2),
-            "volume":       f"{float(latest['Volume'])/1e6:.1f}M",
-            "vol_ratio":    round(vol_ratio, 2),
-            "turnover":     turnover,
-            "rs_ratio_5d":  round(rs_ratio_5d, 3),
-            "rs_ratio_20d": round(rs_ratio_20d, 3),
-            "news_sentiment": round(news_sentiment, 2),
-            "latest_headline": latest_headline,
-            "signal":       signal,
-            "zone":         zone,
-            "ma_bullish":   bool(ma_bullish),
-            "breakout":     bool(breakout),
-            "ai_insight":   ai_insight,
+            "symbol":           symbol.replace(".AX", ""),
+            "price":            round(float(latest["Close"]), 2),
+            "chg_pct":          round(chg_pct, 2),
+            "chg_5d":           round(chg_5d, 2),
+            "volume":           f"{float(latest['Volume'])/1e6:.1f}M",
+            "vol_ratio":        round(vol_ratio, 2),
+            "turnover":         turnover,
+            "rs_ratio_5d":      round(rs_ratio_5d, 3),
+            "rs_ratio_20d":     round(rs_ratio_20d, 3),
+            "news_sentiment":   round(sentiment_val, 2),
+            "sentiment_value":  round(sentiment_val, 2),
+            "sentiment_source": sentiment_source,
+            "news_freshness":   news_freshness,
+            "latest_headline":  latest_headline,
+            "signal":           signal,
+            "zone":             zone,
+            "ma_bullish":       bool(ma_bullish),
+            "breakout":         bool(breakout),
+            "ai_insight":       ai_insight,
         }
     except Exception as e:
         print(f"  Error analyzing {symbol}: {e}")
         return None
 
-def generate_ai_insight(symbol, chg, chg_5d, vol_ratio, zone, ma_bullish, breakout, rs_ratio_5d, news_sentiment=0.0, latest_headline="", halt_signals=False):
+def generate_ai_insight(symbol, chg, chg_5d, vol_ratio, zone, ma_bullish, breakout, rs_ratio_5d, news_sentiment=0.0, latest_headline="", trading_state="active"):
     """根据量化指标及消息面倾向生成规则式AI点评"""
     sym = symbol.replace(".AX", "")
     insights = []
 
-    if halt_signals:
-        return f"⚠️ 鉴于当前系统触发交易阀门拦截或全真数据失效，{sym} 的交易信号已被自动拦截锁定，请保持观望。"
+
 
     # 相对大盘表现前缀
     rs_desc = ""
@@ -197,22 +227,26 @@ def generate_ai_insight(symbol, chg, chg_5d, vol_ratio, zone, ma_bullish, breako
     # 新闻面共振描述
     news_desc = ""
     if latest_headline:
-        if news_sentiment > 0.2:
+        sent_val = news_sentiment or 0.0
+        if sent_val > 0.2:
             news_desc = f"消息面偏向多头（关注焦点：'{latest_headline[:45]}...'），"
-        elif news_sentiment < -0.2:
+        elif sent_val < -0.2:
             news_desc = f"消息面伴有利空忧虑（关注焦点：'{latest_headline[:45]}...'），"
         else:
             news_desc = f"最新动态：'{latest_headline[:45]}...'，"
 
+    low_risk_prefix = "⚠️ [低风险提示：建议轻仓] " if trading_state == "low_risk" else ""
+
     if zone == "momentum":
-        insights.append(f"🚀 {sym} 技术面突破，成交量放大至 {vol_ratio:.1f}倍。{rs_desc}{news_desc}量价与消息面产生多头共振，短线爆发动能极强。")
+        insights.append(f"{low_risk_prefix}🚀 {sym} 技术面突破，成交量放大至 {vol_ratio:.1f}倍。{rs_desc}{news_desc}量价与消息面产生多头共振，短线爆发动能极强。")
     elif zone == "accumulation":
-        insights.append(f"📡 {sym} 底部异常放量。{rs_desc}{news_desc}疑似主力资金借利好配合悄然建仓，突破拐点临近。")
+        insights.append(f"{low_risk_prefix}📡 {sym} 底部异常放量。{rs_desc}{news_desc}疑似主力资金借利好配合悄然建仓，突破拐点临近。")
     elif zone == "watch":
-        if news_sentiment < -0.15:
-            insights.append(f"⚠️ {sym} 虽符合多头或突破形态，但最新消息面偏向利空（{news_sentiment}分），可能遭遇获利回吐，雷达已自动降级预警。")
+        sent_val = news_sentiment or 0.0
+        if sent_val < -0.15:
+            insights.append(f"⚠️ {sym} 虽符合多头或突破形态，但最新消息面偏向利空（{sent_val}分），可能遭遇获利回吐，雷达已自动降级预警。")
         else:
-            insights.append(f"📊 {sym} 均线多头排列维持，相对大盘强度为 {rs_ratio_5d:.2f}。消息面情绪得分 {news_sentiment:.1f}，持平偏多，等待资金信号。")
+            insights.append(f"📊 {sym} 均线多头排列维持，相对大盘强度为 {rs_ratio_5d:.2f}。消息面情绪得分 {sent_val:.1f}，持平偏多，等待资金信号。")
     else:
         if chg < -2:
             insights.append(f"⚠️ {sym} 今日下跌 {abs(chg):.1f}%，量价背离，暂时观望为主。")
@@ -221,7 +255,7 @@ def generate_ai_insight(symbol, chg, chg_5d, vol_ratio, zone, ma_bullish, breako
 
     return " ".join(insights)
 
-def calc_sector_stats(sector_name, symbols, all_results, macro_data=None, waneye_sector_sent=None, halt_signals=False, risk_penalty=0, opportunity_boost=0, defensive_boost=0, matched_risks=None, matched_opportunities=None, matched_defensive=None):
+def calc_sector_stats(sector_name, symbols, all_results, macro_data=None, waneye_sector_sent=None, trading_state="active", risk_penalty=0, opportunity_boost=0, defensive_boost=0, matched_risks=None, matched_opportunities=None, matched_defensive=None):
     """计算板块整体指标"""
     stocks_in_sector = [r for r in all_results if (r["symbol"] + ".AX") in symbols]
 
@@ -238,16 +272,30 @@ def calc_sector_stats(sector_name, symbols, all_results, macro_data=None, waneye
         avg_chg   = sum(s["chg_pct"] * (s["turnover"] / total_turnover) for s in stocks_in_sector)
         avg_vol_r = sum(s["vol_ratio"] * (s["turnover"] / total_turnover) for s in stocks_in_sector)
         avg_rs    = sum(s["rs_ratio_5d"] * (s["turnover"] / total_turnover) for s in stocks_in_sector)
-        avg_sent  = sum(s["news_sentiment"] * (s["turnover"] / total_turnover) for s in stocks_in_sector)
     else:
         avg_chg   = sum(s["chg_pct"] for s in stocks_in_sector) / len(stocks_in_sector)
         avg_vol_r = sum(s["vol_ratio"] for s in stocks_in_sector) / len(stocks_in_sector)
         avg_rs    = sum(s["rs_ratio_5d"] for s in stocks_in_sector) / len(stocks_in_sector)
-        avg_sent  = sum(s["news_sentiment"] for s in stocks_in_sector) / len(stocks_in_sector)
 
-    # 允许覆盖为 Waneye 抓取到的行业舆情值
+    # 1.3 动态数据新鲜度调权融合算法
+    sector_sent = 0.0
     if waneye_sector_sent and sector_name in waneye_sector_sent:
-        avg_sent = waneye_sector_sent[sector_name]
+        sector_sent = waneye_sector_sent[sector_name]
+        
+    news_stocks = [s for s in stocks_in_sector if s.get("sentiment_source") == "news" and s.get("sentiment_value") is not None]
+    if news_stocks:
+        total_news_turnover = sum(s["turnover"] for s in news_stocks)
+        if total_news_turnover > 0:
+            stock_sent = sum(s["sentiment_value"] * (s["turnover"] / total_news_turnover) for s in news_stocks)
+            w1 = sum((s.get("news_freshness") or 0.0) * (s["turnover"] / total_news_turnover) for s in news_stocks)
+        else:
+            stock_sent = sum(s["sentiment_value"] for s in news_stocks) / len(news_stocks)
+            w1 = sum(s.get("news_freshness") or 0.0 for s in news_stocks) / len(news_stocks)
+            
+        w2 = 1.0 - w1
+        avg_sent = w1 * stock_sent + w2 * sector_sent
+    else:
+        avg_sent = sector_sent
 
     momentum_count = sum(1 for s in stocks_in_sector if s["zone"] == "momentum")
     accum_count    = sum(1 for s in stocks_in_sector if s["zone"] == "accumulation")
@@ -268,17 +316,20 @@ def calc_sector_stats(sector_name, symbols, all_results, macro_data=None, waneye
     # 新闻舆情分调节
     sent_bonus = avg_sent * 15
 
-    # 板块整体热度评分 (0-100) — 融入Waneye风险惩罚、战术机会、防御策略调节
+    # 板块整体热度评分 (0-100) — 融入Waneye风险惩罚、战术机会调节 (防守建议不增加热度分数)
     base_score = avg_chg * 6 + avg_vol_r * 15 + momentum_count * 15 + accum_count * 10
     rs_bonus   = (avg_rs - 1.0) * 30  
-    heat_score = min(100, max(0, int(base_score + rs_bonus + macro_bonus + sent_bonus - risk_penalty + opportunity_boost + defensive_boost)))
+    # 4.1 防御建议 defensive_boost 不加入 heat_score 算法
+    heat_score = min(100, max(0, int(base_score + rs_bonus + macro_bonus + sent_bonus - risk_penalty + opportunity_boost)))
 
     # 板块信号判定
-    if halt_signals:
+    if trading_state == "halted":
         sector_signal = "信号已拦截"
         sector_zone   = "cold"
     else:
-        if avg_chg < -0.5 or avg_rs < 0.98 or avg_sent < -0.15:
+        # 仅在价格平均下跌，且相对强度确实弱（avg_rs < 0.97）或今日跌幅极深（avg_chg < -1.5%）时，才判定为资金流出
+        # 领涨板块（avg_rs >= 0.97）的温和回调（avg_chg >= -1.5%）会被分类为“冷淡/回调”而非“资金流出”
+        if avg_chg < 0 and (avg_rs < 0.97 or avg_chg < -1.5) and (avg_chg < -0.5 or avg_sent < -0.2):
             sector_signal = "🚨 资金流出"
             sector_zone   = "outflow"
         elif momentum_count >= 2 or (avg_chg > 2 and avg_vol_r > 1.2):
@@ -287,7 +338,7 @@ def calc_sector_stats(sector_name, symbols, all_results, macro_data=None, waneye
         elif (accum_count >= 1 and avg_rs > 1.01) or (avg_vol_r > 1.1 and avg_rs > 1.03):
             sector_signal = "📡 资金潜入"
             sector_zone   = "warming"
-        elif avg_chg > 0 and avg_rs >= 1.0:
+        elif avg_chg > 0 and avg_rs >= 0.97:
             sector_signal = "📈 温和上涨"
             sector_zone   = "mild"
         elif avg_chg > 0:
@@ -313,6 +364,7 @@ def calc_sector_stats(sector_name, symbols, all_results, macro_data=None, waneye
         "matched_opportunities": matched_opportunities or [],
         "matched_defensive": matched_defensive or [],
     }
+
 
 def calculate_trends(dates, sector_histories, benchmark_history):
     """计算归一化的历史趋势数据 (以第一天为 100)"""

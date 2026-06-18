@@ -778,6 +778,20 @@ body {
   border-color: var(--green-glow);
 }
 
+.valve-low-risk {
+  background: rgba(246, 201, 14, 0.08);
+  color: var(--gold);
+  border-color: rgba(246, 201, 14, 0.3);
+  box-shadow: 0 0 12px rgba(246, 201, 14, 0.1);
+}
+
+.valve-med-risk {
+  background: rgba(249, 115, 22, 0.08);
+  color: var(--orange);
+  border-color: rgba(249, 115, 22, 0.3);
+  box-shadow: 0 0 12px rgba(249, 115, 22, 0.1);
+}
+
 .valve-halted {
   background: rgba(255, 92, 114, 0.08);
   color: var(--red);
@@ -1026,5 +1040,29 @@ body {
   .score-item {
     margin-left: 0;
   }
+}
+
+/* ============================================================
+   SECTOR DETAIL PANEL SCROLLBAR
+   ============================================================ */
+.sector-detail-recs {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+}
+.sector-detail-recs::-webkit-scrollbar {
+  width: 6px;
+}
+.sector-detail-recs::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sector-detail-recs::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 99px;
+  border: 1px solid transparent;
+  background-clip: padding-box;
+  transition: background 0.2s ease;
+}
+.sector-detail-recs::-webkit-scrollbar-thumb:hover {
+  background: var(--cyan);
 }
 

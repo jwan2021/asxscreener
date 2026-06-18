@@ -1,3 +1,4 @@
+import time
 import yfinance as yf
 from waneye_scraper import FINANCIAL_POLARITY
 
@@ -12,11 +13,14 @@ def fetch_ticker(symbol, period="3mo"):
         return None
 
 def analyze_news_sentiment(news_list):
-    """通过文本极性词袋计算平均新闻情绪面得分 (-1.0 至 +1.0)"""
+    """通过文本极性词袋计算平均新闻情绪面得分 (-1.0 至 +1.0) 以及新鲜度"""
     if not news_list:
-        return 0.0
+        return None, None
     
     scores = []
+    current_time = int(time.time())
+    freshness_list = []
+    
     for item in news_list:
         title = item.get("title", "").lower()
         score = 0.0
@@ -28,22 +32,51 @@ def analyze_news_sentiment(news_list):
         if matches > 0:
             scores.append(score / matches)
             
-    if not scores:
-        return 0.0
-    return round(sum(scores) / len(scores), 2)
+        pub_time = item.get("providerPublishTime")
+        if pub_time:
+            age_in_seconds = max(0, current_time - pub_time)
+            # Decays to 0 over 3 days (259200 seconds)
+            item_freshness = max(0.0, 1.0 - age_in_seconds / (3 * 24 * 3600))
+        else:
+            item_freshness = 1.0
+        freshness_list.append(item_freshness)
+            
+    # Calculate average sentiment (if news list exists, default to 0.0 unless matching polarity scores)
+    sentiment_val = 0.0
+    if scores:
+        sentiment_val = round(sum(scores) / len(scores), 2)
+    
+    # Calculate average freshness
+    avg_freshness = 1.0
+    if freshness_list:
+        avg_freshness = round(sum(freshness_list) / len(freshness_list), 2)
+        
+    return sentiment_val, avg_freshness
 
 def fetch_ticker_news_sentiment(symbol):
-    """获取个股最新新闻并计算情绪分"""
+    """获取个股最新新闻并计算情绪分以及元数据"""
     try:
         ticker = yf.Ticker(symbol)
         news = ticker.news
         if news:
-            sentiment = analyze_news_sentiment(news)
+            sentiment, freshness = analyze_news_sentiment(news)
             latest_headline = news[0].get("title", "")
-            return sentiment, latest_headline
+            # 仅当获取到非空新闻标题时，才采信个股新闻舆情
+            if latest_headline.strip():
+                return {
+                    "sentiment_value": sentiment,
+                    "sentiment_source": "news" if sentiment is not None else None,
+                    "news_freshness": freshness,
+                    "latest_headline": latest_headline
+                }
     except Exception:
         pass
-    return 0.0, ""
+    return {
+        "sentiment_value": None,
+        "sentiment_source": None,
+        "news_freshness": None,
+        "latest_headline": ""
+    }
 
 def fetch_macro_indicators():
     """拉取大宗汇率与国债利率，用于计算板块宏观环境乘数"""

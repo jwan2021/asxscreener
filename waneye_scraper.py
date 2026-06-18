@@ -65,15 +65,46 @@ SECTOR_KEYWORDS = {
 }
 
 def match_text_to_sectors(text):
-    """根据新闻、风险或建议内容里的关键字，匹配并返回所包含的板块列表"""
+    """根据新闻、风险或建议内容里的关键字，做词边界匹配并引入歧义约束，返回匹配板块和置信度"""
     if not text:
         return []
     text_lower = text.lower()
+    
+    # 歧义词及其共现约束词
+    AMBIGUOUS_CONSTRAINTS = {
+        "ai": ["tech", "nvidia", "chip", "software", "intelligence", "model", "infrastructure", "computing", "development", "data center", "asml"],
+        "gas": ["crude", "curde", "oil", "energy", "fuel", "petroleum", "lng", "supply", "pipeline", "price", "drilling", "hormuz"],
+        "rate": ["policy", "inflation", "fed", "fomc", "central", "interest", "reserve", "yield", "bond", "hike", "cut", "deposit", "debt"],
+        "bank": ["policy", "inflation", "central", "reserve", "interest", "loans", "credit", "deposit", "finance", "banking", "lending", "fed", "fomc"]
+    }
+    
     matched = []
+    
     for sector_name, keywords in SECTOR_KEYWORDS.items():
-        if any(kw in text_lower for kw in keywords):
-            matched.append(sector_name)
-    return matched
+        for kw in keywords:
+            pattern = r'\b' + re.escape(kw) + r'\b'
+            if re.search(pattern, text_lower):
+                if kw in AMBIGUOUS_CONSTRAINTS:
+                    constraints = AMBIGUOUS_CONSTRAINTS[kw]
+                    has_context = any(re.search(r'\b' + re.escape(c) + r'\b', text_lower) for c in constraints)
+                    confidence = "high" if has_context else "low"
+                else:
+                    confidence = "high"
+                
+                matched.append({
+                    "sector": sector_name,
+                    "confidence": confidence,
+                    "keyword": kw
+                })
+                
+    sector_matches = {}
+    for m in matched:
+        sec = m["sector"]
+        conf = m["confidence"]
+        if sec not in sector_matches or (sector_matches[sec] == "low" and conf == "high"):
+            sector_matches[sec] = conf
+            
+    return [{"sector": sec, "confidence": conf} for sec, conf in sector_matches.items()]
 
 def fetch_waneye_data():
     """
@@ -212,7 +243,7 @@ def fetch_waneye_data():
 
 def analyze_waneye_sentiment(headlines):
     """
-    根据 scraped Headlines 匹配分类并计算各板块平均舆情情绪分
+    根据 scraped Headlines 匹配分类并计算各板块平均舆情情绪分 (仅限高置信度映射)
     """
     sector_sentiment_lists = {s: [] for s in SECTOR_KEYWORDS}
     
@@ -229,10 +260,11 @@ def analyze_waneye_sentiment(headlines):
                 matches += 1
         sentiment_score = score / matches if matches > 0 else 0.0
         
-        # 根据关键字分配到各大板块 (多板块映射)
-        for sector_name, keywords in SECTOR_KEYWORDS.items():
-            if any(kw in title_lower for kw in keywords):
-                sector_sentiment_lists[sector_name].append(sentiment_score)
+        # 根据 match_text_to_sectors 获取匹配的板块，过滤低置信度匹配
+        matches_sectors = match_text_to_sectors(title)
+        for m in matches_sectors:
+            if m["confidence"] == "high":
+                sector_sentiment_lists[m["sector"]].append(sentiment_score)
                 
     # 汇总计算各板块平均舆情分
     aggregated_sentiment = {}

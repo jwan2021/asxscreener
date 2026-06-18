@@ -75,7 +75,7 @@ def main():
     sector_matched_opportunities = {s: [] for s in SECTORS}
     sector_matched_defensive = {s: [] for s in SECTORS}
     
-    global_threat_score = 0.0
+    threat_values = []
     
     if waneye_data:
         for r in waneye_data.get("risks", []):
@@ -99,75 +99,132 @@ def main():
             else:
                 threat_val += 1
             
-            global_threat_score += threat_val
+            threat_values.append(threat_val)
             
-            matched_sec = []
-            matched_sec.extend(match_text_to_sectors(title))
-            matched_sec.extend(match_text_to_sectors(mitigation))
+            # 使用包含置信度的匹配
+            matched_sec_conf = []
+            matched_sec_conf.extend(match_text_to_sectors(title))
+            matched_sec_conf.extend(match_text_to_sectors(mitigation))
             for s in SECTORS:
                 s_clean = s.lower()
                 if any(part in title.lower() or part in mitigation.lower() for part in s_clean.replace('/', ' ').split()):
-                    matched_sec.append(s)
+                    if not any(x["sector"] == s for x in matched_sec_conf):
+                        matched_sec_conf.append({"sector": s, "confidence": "high"})
             
-            matched_sec = list(set(matched_sec))
+            sec_dict = {}
+            for x in matched_sec_conf:
+                sec = x["sector"]
+                conf = x["confidence"]
+                if sec not in sec_dict or (sec_dict[sec] == "low" and conf == "high"):
+                    sec_dict[sec] = conf
+            
             penalty = 15 if impact == "high" else (8 if impact == "medium" else 3)
-            for s in matched_sec:
-                sector_risk_penalties[s] += penalty
-                sector_matched_risks[s].append(r)
+            for s, conf in sec_dict.items():
+                if conf == "high":
+                    sector_risk_penalties[s] += penalty
+                
+                r_with_conf = r.copy()
+                r_with_conf["match_confidence"] = conf
+                sector_matched_risks[s].append(r_with_conf)
         
         for o in waneye_data.get("opportunities", []):
             title = o.get("title") or ""
             desc = o.get("description") or ""
-            matched_sec = []
-            matched_sec.extend(match_text_to_sectors(title))
-            matched_sec.extend(match_text_to_sectors(desc))
+            
+            matched_sec_conf = []
+            matched_sec_conf.extend(match_text_to_sectors(title))
+            matched_sec_conf.extend(match_text_to_sectors(desc))
             for s in SECTORS:
                 s_clean = s.lower()
                 if any(part in title.lower() or part in desc.lower() for part in s_clean.replace('/', ' ').split()):
-                    matched_sec.append(s)
+                    if not any(x["sector"] == s for x in matched_sec_conf):
+                        matched_sec_conf.append({"sector": s, "confidence": "high"})
             
-            matched_sec = list(set(matched_sec))
-            for s in matched_sec:
-                sector_opportunity_boosts[s] += 10
-                sector_matched_opportunities[s].append(o)
+            sec_dict = {}
+            for x in matched_sec_conf:
+                sec = x["sector"]
+                conf = x["confidence"]
+                if sec not in sec_dict or (sec_dict[sec] == "low" and conf == "high"):
+                    sec_dict[sec] = conf
+                    
+            for s, conf in sec_dict.items():
+                if conf == "high":
+                    sector_opportunity_boosts[s] += 10
+                
+                o_with_conf = o.copy()
+                o_with_conf["match_confidence"] = conf
+                sector_matched_opportunities[s].append(o_with_conf)
                 
         for d in waneye_data.get("defensive", []):
             title = d.get("title") or ""
             desc = d.get("description") or ""
-            matched_sec = []
-            matched_sec.extend(match_text_to_sectors(title))
-            matched_sec.extend(match_text_to_sectors(desc))
+            
+            matched_sec_conf = []
+            matched_sec_conf.extend(match_text_to_sectors(title))
+            matched_sec_conf.extend(match_text_to_sectors(desc))
             for s in SECTORS:
                 s_clean = s.lower()
                 if any(part in title.lower() or part in desc.lower() for part in s_clean.replace('/', ' ').split()):
-                    matched_sec.append(s)
+                    if not any(x["sector"] == s for x in matched_sec_conf):
+                        matched_sec_conf.append({"sector": s, "confidence": "high"})
             
-            matched_sec = list(set(matched_sec))
-            for s in matched_sec:
-                sector_defensive_boosts[s] += 8
-                sector_matched_defensive[s].append(d)
+            sec_dict = {}
+            for x in matched_sec_conf:
+                sec = x["sector"]
+                conf = x["confidence"]
+                if sec not in sec_dict or (sec_dict[sec] == "low" and conf == "high"):
+                    sec_dict[sec] = conf
+            
+            for s, conf in sec_dict.items():
+                if conf == "high":
+                    sector_defensive_boosts[s] += 8
+                
+                d_with_conf = d.copy()
+                d_with_conf["match_confidence"] = conf
+                sector_matched_defensive[s].append(d_with_conf)
 
-    # 确认交易信号阀门状态
+    # 确认交易信号风控状态
     waneye_score = waneye_data.get("score", 50)
-    high_global_risk = global_threat_score >= 15.0
-    halt_signals = use_mock or (waneye_score < 30) or MANUAL_HALT_SIGNALS or high_global_risk
     
+    # 计算威胁指数：最大单一风险 + 5% 其它风险的累积 (上限 1.5 权重点，避免小风险堆叠导致误熔断)
+    if threat_values:
+        max_threat = max(threat_values)
+        other_threats_sum = sum(threat_values) - max_threat
+        global_threat_score = round(max_threat + min(1.5, 0.05 * other_threats_sum), 1)
+    else:
+        global_threat_score = 0.0
+        
+    # 3.1 确定风控级别 (根据新的归一化威胁指数)
+    # 单个最极端风险（Impact High + Likelihood High = 10点）会触发 halted (阈值 >= 10.0)
+    # 单个偏高风险（8点）会触发 medium_risk (7.5 <= 阈值 < 10.0)
+    # 单个中度风险（5点）会触发 low_risk (5.0 <= 阈值 < 7.5)
+    trading_state = "active"
+    if MANUAL_HALT_SIGNALS or (waneye_score < 30) or (global_threat_score >= 10.0):
+        trading_state = "high_risk"
+    elif (30 <= waneye_score < 45) or (7.5 <= global_threat_score < 10.0):
+        trading_state = "medium_risk"
+    elif (45 <= waneye_score < 55) or (5.0 <= global_threat_score < 7.5):
+        trading_state = "low_risk"
+
     if MANUAL_HALT_SIGNALS:
-        warnings_list.append("手动控制阀门打开，已暂停下发交易信号")
+        warnings_list.append("手动控制阀门打开，已强制开启高风险预警")
     elif waneye_score < 30:
-        warnings_list.append(f"全局市场恐慌度过高 (Waneye 得分 {waneye_score} < 30)，触发避险自动熔断机制，暂停信号下发")
-    elif high_global_risk:
-        warnings_list.append(f"监测到全球宏观/地缘政治威胁度过高 (威胁指数 {global_threat_score:.1f} >= 15.0)，触发安全阀门自动拦截交易信号")
-    elif use_mock:
-        warnings_list.append("由于使用仿真 Mock 数据源，出于可信度保护已自动熔断交易信号")
+        warnings_list.append(f"全局市场极度恐慌 (Waneye 得分 {waneye_score} < 30)，触发系统高风险避险机制")
+    elif trading_state == "high_risk":
+        warnings_list.append(f"全球宏观/地缘政治威胁极高 (威胁指数 {global_threat_score:.1f} >= 10.0)，系统已进入高风险防御状态")
+    elif trading_state == "medium_risk":
+        warnings_list.append(f"检测到中度市场风险 (Waneye 得分 {waneye_score}, 威胁指数 {global_threat_score:.1f})，系统冻结新增仓，并下发减仓避险提示")
+    elif trading_state == "low_risk":
+        warnings_list.append(f"检测到轻度市场风险 (Waneye 得分 {waneye_score}, 威胁指数 {global_threat_score:.1f})，系统提高信号触发阈值并建议轻仓操作")
+
+    halt_signals = False
 
     # 4. 如果不需要 mock，则拉取真实新闻与个股数据
     if not use_mock:
         print("\n[4/7] 正在抓取个股突发消息与财经舆情...")
         sentiment_data = {}
         for symbol in ALL_SYMBOLS:
-            sent, headline = fetch_ticker_news_sentiment(symbol)
-            sentiment_data[symbol] = {"sentiment": sent, "headline": headline}
+            sentiment_data[symbol] = fetch_ticker_news_sentiment(symbol)
 
         print(f"\n[5/7] 正在拉取股票历史数据并分析 {len(ALL_SYMBOLS)} 只龙头股...")
         all_results = []
@@ -178,7 +235,7 @@ def main():
             df = fetch_ticker(symbol, period="3mo")
             if df is not None and not df.empty and len(df) >= 30:
                 stock_dfs[symbol] = df
-                r = analyze_stock(symbol, df, index_df, sentiment_data, waneye_sector_sent, halt_signals)
+                r = analyze_stock(symbol, df, index_df, sentiment_data, waneye_sector_sent, trading_state=trading_state)
                 if r:
                     all_results.append(r)
                 else:
@@ -194,10 +251,10 @@ def main():
             warnings_list.append("有效拉取个股少于5只，已自动转为仿真数据运行")
             use_mock = True
 
-    # 5. 决定数据血缘 Data Lineage
+    # 5. 决定数据血缘 Data Lineage (分离风控状态)
     if use_mock:
         data_lineage = "mock"
-        sector_results, all_results, trends, mock_macro, mock_waneye = generate_mock_data(warnings_list, halt_signals)
+        sector_results, all_results, trends, mock_macro, mock_waneye = generate_mock_data(warnings_list, trading_state=trading_state)
         macro_data = mock_macro
         waneye_data = mock_waneye
     else:
@@ -214,7 +271,7 @@ def main():
             opt_boost = sector_opportunity_boosts.get(sector_name, 0)
             def_boost = sector_defensive_boosts.get(sector_name, 0)
             s = calc_sector_stats(
-                sector_name, symbols, all_results, macro_data, waneye_sector_sent, halt_signals,
+                sector_name, symbols, all_results, macro_data, waneye_sector_sent, trading_state=trading_state,
                 risk_penalty=penalty, opportunity_boost=opt_boost, defensive_boost=def_boost,
                 matched_risks=sector_matched_risks.get(sector_name, []),
                 matched_opportunities=sector_matched_opportunities.get(sector_name, []),
@@ -288,6 +345,7 @@ def main():
     output = {
         "generated_at": datetime.now().isoformat(),
         "data_lineage": data_lineage,
+        "trading_state": trading_state,
         "warnings":     warnings_list,
         "halt_signals": halt_signals,
         "waneye":       waneye_data,
@@ -307,6 +365,7 @@ def main():
 
     print(f"\n✅ 分析完成！数据已写入 public/data.json")
     print(f"   数据血缘: {data_lineage.upper()}")
+    print(f"   风控状态: {trading_state.upper()}")
     print(f"   警告信息: {len(warnings_list)} 条")
     print(f"   交易信号阀门下发: {'拦截中 (HALTED)' if halt_signals else '正常下发 (ACTIVE)'}")
     print(f"   主升浪个股: {len(output['radar']['momentum'])}")
