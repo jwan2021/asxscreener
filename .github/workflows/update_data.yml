@@ -42,7 +42,8 @@ jobs:
           if [ -n "$(git status --porcelain public/data.json)" ]; then
             git add public/data.json
             git commit -m "chore: auto-update real-time market data [skip ci]"
-            git push
+            git pull --rebase origin main
+            git push origin main
           else
             echo "No changes in market data."
           fi
