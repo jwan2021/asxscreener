@@ -299,11 +299,11 @@ const translateSummary = (summary, lang) => {
 };
 
 const translateInsight = (text, lang) => {
-  if (lang === 'zh') return text;
+  if (lang === 'zh' || !text) return text;
   let en = text;
   en = en.replace(/鉴于当前系统触发交易阀门拦截或全真数据失效，/g, "Due to system signal valve halting or data lineage fallback, ");
   en = en.replace(/的交易信号已被自动拦截锁定，请保持观望。/g, " trading signals have been automatically locked and halted. Stay neutral.");
-  en = en.replace(/技术面突破，成交量放大至/g, "technical breakout, volume expanded to");
+  en = en.replace(/技术面突破，成交量放大至/g, "technical breakout, volume expanded to ");
   en = en.replace(/倍/g, "x");
   en = en.replace(/量价与消息面产生多头共振，短线爆发动能极强。/g, "price-volume and news sentiment in resonance, strong short-term momentum.");
   en = en.replace(/底部异常放量。/g, "abnormal volume spike at bottom.");
@@ -311,20 +311,48 @@ const translateInsight = (text, lang) => {
   en = en.replace(/虽符合多头或突破形态，但最新消息面偏向利空/g, "shows bullish/breakout pattern, but latest news is bearish");
   en = en.replace(/分/g, "pts");
   en = en.replace(/可能遭遇获利回吐，雷达已自动降级预警。/g, "risk of profit-taking, downgraded by radar.");
-  en = en.replace(/均线多头排列维持，相对大盘强度为/g, "bullish MA alignment maintained, RS ratio is");
-  en = en.replace(/。消息面情绪得分/g, ". News sentiment score ");
-  en = en.replace(/，持平偏多，等待资金信号。/g, ", neutral-bullish, waiting for capital signal.");
+  en = en.replace(/均线多头排列维持/g, "bullish MA alignment maintained");
+  en = en.replace(/相对大盘强度为/g, "relative strength vs index is");
+  en = en.replace(/消息面情绪得分/g, "News sentiment score");
+  en = en.replace(/持平偏多，等待资金信号/g, "neutral-bullish, waiting for capital signal");
   en = en.replace(/今日下跌/g, "down today");
+  en = en.replace(/，量价变离，暂时观望为主。/g, ", volume divergence, neutral stance recommended.");
   en = en.replace(/，量价背离，暂时观望为主。/g, ", volume divergence, neutral stance recommended.");
   en = en.replace(/当前无明显异动信号，持续跟踪中。/g, "no significant anomalies, tracking closely.");
-  en = en.replace(/大幅跑赢大盘，/g, "significantly outperforming index, ");
-  en = en.replace(/走势强于大盘，/g, "stronger than index, ");
+  en = en.replace(/大幅跑赢大盘/g, "significantly outperforming index");
+  en = en.replace(/走势强于大盘/g, "stronger than index");
   en = en.replace(/消息面偏向多头（关注焦点：/g, "bullish news sentiment (focus: ");
   en = en.replace(/消息面伴有利空忧虑（关注焦点：/g, "bearish news concerns (focus: ");
   en = en.replace(/最新动态：/g, "latest news: ");
   en = en.replace(/’），/g, "'), ");
   en = en.replace(/'），/g, "'), ");
+  en = en.replace(/低风险提示：建议轻仓/g, "Low Risk: Light position advised");
   return en;
+};
+
+const translateWarning = (warn, lang) => {
+  if (lang === 'zh' || !warn) return warn;
+  
+  const exactMap = {
+    "无法连接到 Waneye.com 获取实时全球舆情，已使用备用本地策略": "Unable to connect to Waneye.com for real-time global sentiment; backup local policy is used.",
+    "大盘基准 ^AORD 抓取失败，降级至 ^AXJO 基准": "Market benchmark ^AORD failed to pull; degraded to ^AXJO benchmark.",
+    "大盘数据不足，强制切换至全仿真 Mock 模式": "Insufficient market data; forced switch to simulation (Mock) mode.",
+    "手动控制阀门打开，已强制开启高风险预警": "Manual control valve open; high-risk warning forced active.",
+    "有效拉取个股少于5只，已自动转为仿真数据运行": "Fewer than 5 stocks successfully pulled; automatically switched to simulation (Mock) data.",
+    "有效拉取个股数量过少，切换为 Mock 降级模式以确保 UI 完整性": "Too few valid stocks pulled; switched to Mock degraded mode to ensure UI integrity.",
+    "仿真模式警告：已自动补全缺失数据，当前显示为离线生成测试数据": "Simulation warning: Missing data auto-filled, displaying offline mock test data."
+  };
+  
+  if (exactMap[warn]) return exactMap[warn];
+  
+  let res = warn;
+  res = res.replace(/全局市场极度恐慌 \(Waneye 得分 (\d+) < 30\)，触发系统高风险避险机制/g, "Extreme global panic (Waneye score $1 < 30); triggering high-risk hedging mechanism.");
+  res = res.replace(/全球宏观\/地缘政治威胁极高 \(威胁指数 ([\d.]+)\s*>= 10.0\)，系统已进入高风险防御状态/g, "High global/geopolitical threat (threat index $1 >= 10.0); system in defensive mode.");
+  res = res.replace(/检测到中度市场风险 \(Waneye 得分 (\d+), 威胁指数 ([\d.]+)\)，系统冻结新增仓，并下发减仓避险提示/g, "Medium risk detected (Waneye score $1, threat $2); frozen new positions, advising de-risking.");
+  res = res.replace(/检测到轻度市场风险 \(Waneye 得分 (\d+), 威胁指数 ([\d.]+)\)，系统提高信号触发阈值并建议轻仓操作/g, "Low risk detected (Waneye score $1, threat $2); increased signal threshold and advising light positions.");
+  res = res.replace(/个股拉取出现部分缺失，失败数: (\d+)\/(\d+)，系统在降级数据源下运行/g, "Partial stock pull failures ($1/$2); system running under degraded data sources.");
+  
+  return res;
 };
 
 /* ============================================================
@@ -410,7 +438,7 @@ function WarningsPanel({ warnings, lang }) {
       <ul className="warnings-list">
         {warnings.map((warn, i) => (
           <li key={i} className="warning-item">
-            <span className="warning-dot"></span> {warn}
+            <span className="warning-dot"></span> {translateWarning(warn, lang)}
           </li>
         ))}
       </ul>

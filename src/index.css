@@ -973,7 +973,9 @@ body {
 }
 
 .waneye-headlines-scroll {
-  max-height: 230px;
+  flex: 1;
+  height: 0;
+  min-height: 230px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
