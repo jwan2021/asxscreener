@@ -1,0 +1,376 @@
+export const TRANSLATIONS = {
+  zh: {
+    title: "ASX 短线专家终端",
+    sub: "板块热度 · 突破雷达 · AI异动点评",
+    loading: "正在加载市场分析数据…",
+    errorTitle: "未找到数据，请先运行 Python 分析引擎：",
+    macroTitle: "全球宏观",
+    yieldTrend: "10年期美债收益率变动 (5天)",
+    audTrend: "澳元兑美元变动 (5天)",
+    heatmapTitle: "板块热力追踪",
+    heatmapDesc: "动态展现各大板块的资金流动与热度评分，直观看到资金热点",
+    avgChg: "平均涨幅",
+    volRatioAvg: "量比均值",
+    heatScore: "热度评分",
+    upCount: "涨",
+    downCount: "跌",
+    stocksUnit: "只",
+    radarTitle: "起飞雷达",
+    radarDesc: "形态指标与新闻面舆情交叉验证，置信度高，利空消息自动降级防爆",
+    momentumZone: "突破确认区",
+    momentumBadge: "主升浪",
+    accumZone: "资金建仓观察",
+    accumBadge: "潜伏区",
+    emptyMomentum: "当前无主升浪信号",
+    emptyMomentumSub: "等待量价共振确认",
+    emptyAccum: "当前无潜伏信号",
+    emptyAccumSub: "市场暂处蛰伏期",
+    resonancePos: "🟢 舆情共振",
+    resonanceNeg: "🔴 舆情预警",
+    resonanceNeutral: "临界点",
+    volRatio: "量比",
+    sentiment: "舆情",
+    breakout: "突破",
+    insightsTitle: "AI 舆情与异动点评",
+    insightsDesc: "对异动龙头股生成量化逻辑点评，揭示资金动向与潜在催化剂",
+    emptyInsights: "暂无明显异动信号，市场处于平静期",
+    trendTitle: "板块历史走势",
+    trendDesc: "各大板块最近 30 个交易日的成交额加权归一化收益对比，包含大盘基准",
+    updateAt: "更新于",
+    eodBadge: "盘后数据",
+    langName: "English",
+    
+    lineageTitle: "数据可信度",
+    lineageReal: "真实数据",
+    lineageDegraded: "数据降级",
+    lineageMock: "全仿真模式",
+    valveTitle: "信号下发阀门",
+    valveActive: "正常运行",
+    valveHalted: "信号已熔断",
+    waneyeTitle: "全球舆情中心",
+    waneyeDesc: "实时抓取全球金融情报终端的最新舆情数据与头条新闻",
+    waneyeScore: "全球市场舆情分",
+    waneyeSentiment: "市场舆情态度",
+    headlinesList: "实时金融资讯头条",
+    highlightsList: "全球宏观核心摘要",
+    warningsTitle: "系统运行诊断与警告",
+    waneyeSentimentPos: "多头共振",
+    waneyeSentimentNeg: "空头警惕",
+    waneyeSentimentNeu: "中性观望",
+    
+    tradingStateTitle: "风控交易状态",
+    stateActive: "正常交易",
+    stateLowRisk: "低警示避险",
+    stateMediumRisk: "中警示冻结",
+    stateHalted: "高风险警示",
+    
+    risksSectionTitle: "全球风险监测与规避评估",
+    oppsSectionTitle: "战术配置机会",
+    defSectionTitle: "防御与风险规避",
+    impactLabel: "影响级别",
+    likelihoodLabel: "发生概率",
+    mitigationLabel: "规避方案",
+    timeframeLabel: "投资周期",
+
+    // Backtest translations
+    backtestTitle: "AI 信号回测看板",
+    backtestSub: "基于 PostgreSQL 历史实盘数据深度检验量化指标的收益表现与胜率",
+    totalSignalsLabel: "总生成信号数",
+    overallWinRateLabel: "综合胜率",
+    avgReturnLabel: "平均持仓收益",
+    holdingDays: "天持仓",
+    radarAccuracy: "起飞雷达精准度分析",
+    historicalLogsTitle: "量化信号历史评测日志",
+    viewTerminal: "实时终端",
+    viewBacktest: "回测看板",
+    noBacktestData: "暂无回测数据，请先配置并运行本地回测引擎。"
+  },
+  en: {
+    title: "ASX Trader Expert Terminal",
+    sub: "Sector Heat · Breakout Radar · AI Insights",
+    loading: "Loading market analysis data...",
+    errorTitle: "No data found. Please run Python analysis engine first:",
+    macroTitle: "GLOBAL MACRO",
+    yieldTrend: "10Y US Yield Change (5d)",
+    audTrend: "AUD/USD Forex Change (5d)",
+    heatmapTitle: "Market Heatmap",
+    heatmapDesc: "Real-time fund flows and heat scores across key ASX sectors. Spot 'where the capital attacks'.",
+    avgChg: "Avg Change",
+    volRatioAvg: "Avg Vol Ratio",
+    heatScore: "Heat Score",
+    upCount: "Up",
+    downCount: "Down",
+    stocksUnit: "stocks",
+    radarTitle: "Take-off Radar",
+    radarDesc: "High-conviction alerts using technical patterns crossed with yfinance sentiment filtering.",
+    momentumZone: "Breakout Confirmation",
+    momentumBadge: "Momentum",
+    accumZone: "Capital Accumulation",
+    accumBadge: "Accumulation",
+    emptyMomentum: "No momentum signal detected",
+    emptyMomentumSub: "Waiting for price-volume resonance",
+    emptyAccum: "No accumulation signal detected",
+    emptyAccumSub: "Market in incubation phase",
+    resonancePos: "🟢 Sentiment Resonance",
+    resonanceNeg: "🔴 Sentiment Warning",
+    resonanceNeutral: "⚪ Sentiment Stable",
+    volRatio: "Vol Ratio",
+    sentiment: "Sent",
+    breakout: "Breakout",
+    insightsTitle: "Anomaly AI Insights",
+    insightsDesc: "Quantitative and news-driven insights detailing major price movements.",
+    emptyInsights: "No anomaly signals today. Market is quiet.",
+    trendTitle: "Trend Tracker",
+    trendDesc: "30-day normalized index of sector performance using turnover-weighting against ^AORD benchmark.",
+    updateAt: "Updated at",
+    eodBadge: "EOD Data",
+    langName: "中文",
+    
+    lineageTitle: "Data Lineage",
+    lineageReal: "Real yfinance Data",
+    lineageDegraded: "Degraded Data",
+    lineageMock: "Simulation Mode (Mock)",
+    valveTitle: "Signal Valve",
+    valveActive: "Signals Active (On)",
+    valveHalted: "Signals Halted (Off)",
+    waneyeTitle: "Waneye News Hub",
+    waneyeDesc: "Live headlines and macro sentiment scores scraped from Waneye.com global financial intelligence.",
+    waneyeScore: "Global Market Score",
+    waneyeSentiment: "Global Sentiment",
+    headlinesList: "Live Financial Headlines",
+    highlightsList: "Global Macro Highlights",
+    warningsTitle: "System Diagnostics & Alerts",
+    waneyeSentimentPos: "Positive",
+    waneyeSentimentNeg: "Negative",
+    waneyeSentimentNeu: "Neutral",
+    
+    tradingStateTitle: "Risk Control State",
+    stateActive: "Normal (ACTIVE)",
+    stateLowRisk: "Low Warning (LOW RISK)",
+    stateMediumRisk: "Med Frozen (MED RISK)",
+    stateHalted: "High Warning (HIGH RISK)",
+    
+    risksSectionTitle: "Global Financial Risks & Assessment",
+    oppsSectionTitle: "Tactical Opportunities",
+    defSectionTitle: "Defensive Strategies",
+    impactLabel: "Impact",
+    likelihoodLabel: "Likelihood",
+    mitigationLabel: "Mitigation",
+    timeframeLabel: "Timeframe",
+
+    // Backtest translations
+    backtestTitle: "AI Signal Backtesting Terminal",
+    backtestSub: "Verifying quantitative signal performance, win rates, and average returns from database.",
+    totalSignalsLabel: "Total Signals",
+    overallWinRateLabel: "Overall Win Rate",
+    avgReturnLabel: "Avg Return",
+    holdingDays: "d Hold",
+    radarAccuracy: "Take-off Radar Accuracy Metrics",
+    historicalLogsTitle: "Historical Quantitative Signals Log",
+    viewTerminal: "Live Terminal",
+    viewBacktest: "Backtest Panel",
+    noBacktestData: "No backtest data found. Please run the backtesting engine first."
+  }
+};
+
+export const SIGNAL_MAP = {
+  zh: {
+    "主升浪 ▶": "主升浪 ▶",
+    "主升浪(超买) ▶": "主升浪(超买⚠) ▶",
+    "V型反转 ⚡": "V型反转 ⚡",
+    "潜伏区 ◉": "潜伏区 ◉",
+    "多头排列": "多头排列",
+    "观望": "观望",
+    "形态突破(利空降级)": "形态突破(利空降级)",
+    "底部放量(利空降级)": "底部放量(利空降级)",
+    "🚨 资金流出": "🚨 资金流出",
+    "🔥 热点爆发": "🔥 热点爆发",
+    "📡 资金潜入": "📡 资金潜入",
+    "📈 温和上涨": "📈 温和上涨",
+    "🔶 跑输大盘": "🔶 跑输大盘",
+    "❄️ 冷淡": "❄️ 冷淡",
+    "信号已拦截": "⚠️ 信号已拦截",
+    "主升浪 (轻仓)": "主升浪 (轻仓) ▷",
+    "潜伏区 (轻仓)": "潜伏区 (轻仓) ○",
+    "冻结新增 (风控)": "冻结新增 (风控) ⏸",
+    "减仓避险": "减仓避险 ⬇"
+  },
+  en: {
+    "主升浪 ▶": "Momentum ▶",
+    "主升浪(超买) ▶": "Momentum (Overbought⚠) ▶",
+    "V型反转 ⚡": "V-Reversal ⚡",
+    "潜伏区 ◉": "Accumulation ◉",
+    "多头排列": "Bullish",
+    "观望": "Neutral",
+    "形态突破(利空降级)": "Breakout (Downgraded)",
+    "底部放量(利空降级)": "Accumulation (Downgraded)",
+    "🚨 资金流出": "🚨 Outflow",
+    "🔥 热点爆发": "🔥 Hot Spot",
+    "📡 资金潜入": "📡 Warming Up",
+    "📈 温和上涨": "📈 Mild Rise",
+    "🔶 跑输大盘": "🔶 Lagging",
+    "❄️ 冷淡": "❄️ Cold",
+    "信号已拦截": "⚠️ Halted",
+    "主升浪 (轻仓)": "Momentum (Light) ▷",
+    "潜伏区 (轻仓)": "Accumulation (Light) ○",
+    "冻结新增 (风控)": "Frozen (Risk Control) ⏸",
+    "减仓避险": "De-risk / Reduce ⬇"
+  }
+};
+
+export const WANEYE_TRANSLATIONS = {
+  "Fed holds rates steady under new Chair Warsh, but hawkish signals roil markets.": "美联储在新任主席沃什的领导下维持利率不变，但鹰派信号使市场剧烈震荡。",
+  "Oil prices tumble 4% to three-month lows on hopes of Hormuz reopening.": "由于霍尔木兹海峡有望重新开放，油价大跌4%至三个月低点。",
+  "SpaceX shares fall for first time since debut; retail frenzy continues.": "SpaceX 股价自上市以来首次下跌；零售散户狂热仍在继续。",
+  
+  "ASML CEO Sees Musk’s Terafab as Test for Supply Lines": "阿斯麦 (ASML) 首席执行官认为马斯克的 Terafab 是对供应链的考验",
+  "JP Morgan extends DCM dominance; Goldman and Morgan Stanley climb rankings": "摩根大通扩大在债券资本市场的领先地位；高盛和摩根士丹利排名上升",
+  "Interest rates expected to be held by Bank of England": "预计英国央行将维持利率不变",
+  "Fmr. Fed Vice Chair Blinder on FOMC Decision, Inflation": "前美联储副主席布林德谈美联储公开市场委员会决议与通胀",
+  "Hyperscaler’s Multiyear Commitment with Western Digital (WDC) Highlights Robust Demand": "超大型数据中心与西部数据 (WDC) 的数年期承诺凸显强劲需求",
+
+  "Hawkish Fed Policy Error": "美联储鹰派政策失误",
+  "High": "高",
+  "Medium": "中",
+  "Low": "低",
+  "Diversify into short-duration bonds, defensive sectors (utilities, healthcare), and cash.": "分散投资至短期债券、防御型板块（公用事业、医疗健康）和现金。",
+  "Oil Supply Disruption / Geopolitical Escalation": "石油供应中断 / 地缘政治冲突升级",
+  "Hedge with energy sector exposure and commodities.": "通过配置能源板块和大宗商品进行对冲。",
+
+  "Buy Micron Technology (MU) on AI memory demand": "因人工智能内存需求买入美光科技 (MU)",
+  "medium-term": "中期",
+  "long-term": "长期",
+  "longlong-term": "超长期",
+  "Explosive demand for high-bandwidth memory driven by AI infrastructure buildout. MU": "人工智能基础设施建设推动了对高带宽内存的爆发性需求。美光科技 (MU)",
+
+  "Increase cash allocation and short-duration Treasuries": "增加现金配置和短期国债",
+  "short-term": "短期",
+  "Hawkish Fed and potential rate hike by October warrant caution. SHY BIL": "美联储的鹰派立场以及10月前潜在的加息促使保持谨慎。SHY BIL",
+
+  "Xero subscribers exceed estimate in European expansion": "Xero 欧洲扩张订阅用户数超预期",
+  "WiseTech Global logistics revenue surges on US demand": "科创全球 (WiseTech) 物流收入受美国需求拉动激增",
+  "Audinate reports surging export demand for daily breakout": "Audinate 报告其 Dante 音频系统的出口需求激增",
+  "Audinate reports surging export demand for Dante audio systems": "Audinate 报告其 Dante 音频系统的出口需求激增",
+  "Appen secures major cloud model tuning contract": "Appen 获得重大云模型微调合同",
+  "CBA reports record half-year profit, announces share buyback": "联邦银行 (CBA) 报告创纪录的半年度利润并宣布股票回购",
+  "NAB upgraded to buy at Macquarie on strong net interest margin": "由于强劲的净息差，国民银行 (NAB) 被麦格理评级上调至买入",
+  "Westpac earnings slide as mortgage war drags margins": "由于房贷战拉低利润率，西太平洋银行 (Westpac) 净利润下滑",
+  "ANZ partnership with international payment firm approved": "澳新银行 (ANZ) 与国际支付公司的合作关系获得批准",
+  "Macquarie group profit slips 10%, raises dividend slightly": "麦格理集团利润下降 10%，小幅提高股息",
+  "BHP copper production guidance raised on AI grid expansion": "得益于人工智能电网扩张，必和必拓 (BHP) 上调铜产量指引",
+  "Rio Tinto to acquire Lithium project in Western Australia": "力拓 (Rio Tinto) 将在西澳大利亚收购锂项目",
+  "Fortescue green iron pilot project achieves breakthrough": "福特斯库 (Fortescue) 绿色铁示范项目取得突破",
+  "South32 logs first-half loss on commodity price decline": "由于大宗商品价格下跌，南32 (South32) 录得半年度亏损",
+  "Mineral Resources debt concerns rise, downgraded at S&P": "矿业资源 (Mineral Resources) 债务担忧加剧，评级被标普下调",
+  "Pilbara Minerals cash flow hit by low spodumene price": "受低锂辉石价格打击，皮尔巴拉矿业 (Pilbara Minerals) 现金流受损",
+  "Liontown Resources lithium project delayed due to weather": "由于天气原因，狮子镇资源 (Liontown Resources) 锂项目被推迟",
+  "IGO nickel asset writedown leads to full-year net loss": "IGO 镍资产减值导致全年净亏损",
+  "Lynas rare earths production recovers, faces low price headwind": "莱纳斯 (Lynas) 稀土产量有所恢复，但面临低价逆风",
+  "CSL Behring plasma collection returns to pre-COVID levels": "CSL 贝林血浆采集恢复至疫情前水平",
+  "ResMed shares gain as sleep apnea demand stays strong": "由于睡眠呼吸暂停设备需求保持强劲，瑞思迈 (ResMed) 股价上涨",
+  "Cochlear earnings beat estimates, upgrades full year guidance": "科利耳 (Cochlear) 收益超预期，并上调全年业绩指引",
+  "Sonic Healthcare profit slips on lower clinical fees": "由于临床费用下降，索尼克医疗 (Sonic Healthcare) 利润小幅下滑",
+  "Wesfarmers retail sales grow 4%, Bunnings offset inflation": "西农集团 (Wesfarmers) 零售销售额增长 4%，Bunnings 抵消了通胀影响",
+  "Woolworths profit margin slips as supply chain cost rises": "由于供应链成本上升，伍尔沃斯 (Woolworths) 利润率有所下滑",
+  "Coles sales rise on grocery value push, margin holds flat": "因食品杂货促销拉动销售，科尔斯 (Coles) 销售额上升且利润率持平",
+  "JB Hi-Fi sales beat estimates, consumer spending stays resilient": "JB Hi-Fi 销售额超预期，消费者支出保持韧性",
+  "Goodman Group logistics property demand hits record high": "嘉民集团 (Goodman Group) 物流地产需求创历史新高",
+  "Scentre group mall traffic recovers, leases upgraded": "Scentre 集团商场客流量恢复，租金上调",
+  "Stockland residential sales slow down on high rates": "由于高利率，斯托克兰 (Stockland) 住宅销售放缓",
+  "GPT Group office occupancy concerns remain, slips 2%": "GPT 集团写字楼入驻率担忧仍在，小幅下跌 2%",
+  "Woodside energy logs higher gas output, profit beats estimate": "伍德赛德能源 (Woodside Energy) 录得更高的天然气产量，利润超预期",
+  "Santos gas project gets key environmental approval": "桑托斯 (Santos) 天然气项目获得关键环保批准",
+  "Beach Energy drill results miss targets in Cooper basin": "海滩能源 (Beach Energy) 在库珀盆地的钻探结果未达预期",
+  "Whitehaven coal upgraded on thermal coal price recovery": "受益于动力煤价格复苏，白天堂煤业 (Whitehaven Coal) 评级上调",
+  "No recent news catalyst found": "未发现近期新闻催化剂"
+};
+
+export const getT = (lang) => (key) => TRANSLATIONS[lang]?.[key] || key;
+
+export const translateDynamic = (text, lang) => {
+  if (lang !== 'zh' || !text) return text;
+  return WANEYE_TRANSLATIONS[text] || text;
+};
+
+export const formatSectorName = (name, lang) => {
+  if (!name) return "";
+  const parts = name.split(' ');
+  if (parts.length >= 2) {
+    return lang === 'zh' ? parts[0] : parts.slice(1).join(' ');
+  }
+  return name;
+};
+
+export const translateSummary = (summary, lang) => {
+  if (lang === 'zh') return summary;
+  const map = {
+    "美债收益率持续攀升，估值端对高成长科技与医疗板块形成明显压制。": "US yields climbing; valuation pressure on growth tech and healthcare sectors.",
+    "收益率大幅下行，分红派息板块及高成长科技股迎来流动性估值修复。": "Yields declining; valuation recovery for high-dividend and growth tech sectors.",
+    "澳元汇率走强，大宗商品及矿业板块资金吸引力显著上升。": "AUD strengthening; commodity and mining sectors attract capital.",
+    "澳元汇率走弱，利好出口及跨国资源龙头企业汇兑收益。": "AUD weakening; export and resources giants benefit from FX gains.",
+    "国债收益率与澳元汇率宽幅震荡，宏观面流动性对大盘影响均衡。": "Yields and AUD trading in range; balanced macroeconomic impact on market.",
+    "澳洲10年期国债收益率微降，同时澳元表现强势，利好大宗商品及估值端科技成长板块。": "AU 10Y yields slip while AUD remains strong, positive for commodities and growth tech.",
+    "大盘宏观面平静": "Macroeconomic environment remains calm."
+  };
+  return map[summary] || summary;
+};
+
+export const translateInsight = (text, lang) => {
+  if (lang === 'zh' || !text) return text;
+  let en = text;
+  en = en.replace(/鉴于当前系统触发交易阀门拦截或全真数据失效，/g, "Due to system signal valve halting or data lineage fallback, ");
+  en = en.replace(/的交易信号已被自动拦截锁定，请保持观望。/g, " trading signals have been automatically locked and halted. Stay neutral.");
+  en = en.replace(/技术面突破，成交量放大至/g, "technical breakout, volume expanded to ");
+  en = en.replace(/倍/g, "x");
+  en = en.replace(/量价与消息面产生多头共振，短线爆发动能极强。/g, "price-volume and news sentiment in resonance, strong short-term momentum.");
+  en = en.replace(/底部异常放量。/g, "abnormal volume spike at bottom.");
+  en = en.replace(/疑似主力资金借利好配合悄然建仓，突破拐点临近。/g, "suspected institutional accumulation, breakout point approaching.");
+  en = en.replace(/虽符合多头或突破形态，但最新消息面偏向利空/g, "shows bullish/breakout pattern, but latest news is bearish");
+  en = en.replace(/（([\d.-]+)分）/g, " ($1 pts)");
+  en = en.replace(/\(([\d.-]+)分\)/g, " ($1 pts)");
+  en = en.replace(/可能遭遇获利回吐，雷达已自动降级预警。/g, "risk of profit-taking, downgraded by radar.");
+  en = en.replace(/均线多头排列维持/g, "bullish MA alignment maintained");
+  en = en.replace(/相对大盘强度为/g, "relative strength vs index is");
+  en = en.replace(/消息面情绪得分/g, "News sentiment score");
+  en = en.replace(/持平偏多，等待资金信号/g, "neutral-bullish, waiting for capital signal");
+  en = en.replace(/今日下跌/g, "down today");
+  en = en.replace(/，量价变离，暂时观望为主。/g, ", volume divergence, neutral stance recommended.");
+  en = en.replace(/，量价背离，暂时观望为主。/g, ", volume divergence, neutral stance recommended.");
+  en = en.replace(/当前无明显异动信号，持续跟踪中。/g, "no significant anomalies, tracking closely.");
+  en = en.replace(/大幅跑赢大盘/g, "significantly outperforming index");
+  en = en.replace(/走势强于大盘/g, "stronger than index");
+  en = en.replace(/消息面偏向多头（关注焦点：/g, "bullish news sentiment (focus: ");
+  en = en.replace(/消息面伴有利空忧虑（关注焦点：/g, "bearish news concerns (focus: ");
+  en = en.replace(/最新动态：/g, "latest news: ");
+  en = en.replace(/’），/g, "'), ");
+  en = en.replace(/'），/g, "'), ");
+  en = en.replace(/低风险提示：建议轻仓/g, "Low Risk: Light position advised");
+  en = en.replace(/RSI\((\d+)\)进入超买区间，追高需谨慎。/g, "RSI($1) overbought zone, chasing highs is risky.");
+  en = en.replace(/RSI\((\d+)\)进入超卖区间，反弹概率较大。/g, "RSI($1) oversold zone, bounce probability is high.");
+  return en;
+};
+
+export const translateWarning = (warn, lang) => {
+  if (lang === 'zh' || !warn) return warn;
+  
+  const exactMap = {
+    "无法连接到 Waneye.com 获取实时全球舆情，已使用备用本地策略": "Unable to connect to Waneye.com for real-time global sentiment; backup local policy is used.",
+    "大盘基准 ^AORD 抓取失败，降级至 ^AXJO 基准": "Market benchmark ^AORD failed to pull; degraded to ^AXJO benchmark.",
+    "大盘数据不足，强制切换至全仿真 Mock 模式": "Insufficient market data; forced switch to simulation (Mock) mode.",
+    "手动控制阀门打开，已强制开启高风险预警": "Manual control valve open; high-risk warning forced active.",
+    "有效拉取个股少于5只，已自动转为仿真数据运行": "Fewer than 5 stocks successfully pulled; automatically switched to simulation (Mock) data.",
+    "有效拉取个股数量过少，切换为 Mock 降级模式以确保 UI 完整性": "Too few valid stocks pulled; switched to Mock degraded mode to ensure UI integrity.",
+    "仿真模式警告：已自动补全缺失数据，当前显示为离线生成测试数据": "Simulation warning: Missing data auto-filled, displaying offline mock test data."
+  };
+  
+  if (exactMap[warn]) return exactMap[warn];
+  
+  let res = warn;
+  res = res.replace(/全局市场极度恐慌 \(Waneye 得分 (\d+) < 30\)，触发系统高风险避险机制/g, "Extreme global panic (Waneye score $1 < 30); triggering high-risk hedging mechanism.");
+  res = res.replace(/全球宏观\/地缘政治威胁极高 \(威胁指数 ([\d.]+)\s*>= 10.0\)，系统已进入高风险防御状态/g, "High global/geopolitical threat (threat index $1 >= 10.0); system in defensive mode.");
+  res = res.replace(/检测到中度市场风险 \(Waneye 得分 (\d+), 威胁指数 ([\d.]+)\)，系统冻结新增仓，并下发减仓避险提示/g, "Medium risk detected (Waneye score $1, threat $2); frozen new positions, advising de-risking.");
+  res = res.replace(/检测到轻度市场风险 \(Waneye 得分 (\d+), 威胁指数 ([\d.]+)\)，系统提高信号触发阈值并建议轻仓操作/g, "Low risk detected (Waneye score $1, threat $2); increased signal threshold and advising light positions.");
+  res = res.replace(/个股拉取出现部分缺失，失败数: (\d+)\/(\d+)，系统在降级数据源下运行/g, "Partial stock pull failures ($1/$2); system running under degraded data sources.");
+  
+  return res;
+};

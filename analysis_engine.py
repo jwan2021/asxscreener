@@ -20,6 +20,10 @@ from waneye_scraper import fetch_waneye_data, analyze_waneye_sentiment, match_te
 from macro_fetcher import fetch_macro_indicators, fetch_ticker, fetch_ticker_news_sentiment
 from stock_analyzer import SECTORS, ALL_SYMBOLS, analyze_stock, calc_sector_stats, calculate_trends
 from mock_generator import generate_mock_data
+from db_writer import write_to_db
+from backtest_engine import run_backtest
+
+ALGO_VERSION = "v1.2.0"
 
 def main():
     print("=" * 55)
@@ -367,6 +371,12 @@ def main():
     os.makedirs("public", exist_ok=True)
     with open("public/data.json", "w", encoding="utf-8") as f:
         json.dump(output, f, ensure_ascii=False, indent=2)
+
+    # 8. 同步写入 PostgreSQL 数据库
+    write_to_db(output, ALGO_VERSION)
+
+    # 9. 执行回测计算，并生成静态 backtest.json
+    run_backtest(ALGO_VERSION)
 
     print(f"\n✅ 分析完成！数据已写入 public/data.json")
     print(f"   数据血缘: {data_lineage.upper()}")

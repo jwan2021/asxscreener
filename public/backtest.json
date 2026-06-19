@@ -1,0 +1,331 @@
+{
+  "algo_version": "v1.2.0",
+  "total_signals": 15,
+  "last_updated": "2026-06-19T20:30:31.117439",
+  "overall": {
+    "1d": {
+      "win_rate": 0.0,
+      "avg_return": 0.0,
+      "sample_size": 0
+    },
+    "3d": {
+      "win_rate": 0.0,
+      "avg_return": 0.0,
+      "sample_size": 0
+    },
+    "5d": {
+      "win_rate": 0.0,
+      "avg_return": 0.0,
+      "sample_size": 0
+    },
+    "10d": {
+      "win_rate": 0.0,
+      "avg_return": 0.0,
+      "sample_size": 0
+    }
+  },
+  "by_zone": {
+    "momentum": {
+      "1d": {
+        "win_rate": 0.0,
+        "avg_return": 0.0,
+        "sample_size": 0
+      },
+      "3d": {
+        "win_rate": 0.0,
+        "avg_return": 0.0,
+        "sample_size": 0
+      },
+      "5d": {
+        "win_rate": 0.0,
+        "avg_return": 0.0,
+        "sample_size": 0
+      },
+      "10d": {
+        "win_rate": 0.0,
+        "avg_return": 0.0,
+        "sample_size": 0
+      }
+    },
+    "accumulation": {
+      "1d": {
+        "win_rate": 0.0,
+        "avg_return": 0.0,
+        "sample_size": 0
+      },
+      "3d": {
+        "win_rate": 0.0,
+        "avg_return": 0.0,
+        "sample_size": 0
+      },
+      "5d": {
+        "win_rate": 0.0,
+        "avg_return": 0.0,
+        "sample_size": 0
+      },
+      "10d": {
+        "win_rate": 0.0,
+        "avg_return": 0.0,
+        "sample_size": 0
+      }
+    }
+  },
+  "logs": [
+    {
+      "date": "2026-06-19",
+      "symbol": "AD8",
+      "signal": "潜伏区 ◉",
+      "zone": "accumulation",
+      "price": 2.23,
+      "ret_1d": null,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "date": "2026-06-19",
+      "symbol": "ALL",
+      "signal": "主升浪(超买) ▶",
+      "zone": "momentum",
+      "price": 54.95,
+      "ret_1d": null,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "date": "2026-06-19",
+      "symbol": "BEN",
+      "signal": "潜伏区 ◉",
+      "zone": "accumulation",
+      "price": 10.55,
+      "ret_1d": null,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "date": "2026-06-19",
+      "symbol": "CBA",
+      "signal": "潜伏区 ◉",
+      "zone": "accumulation",
+      "price": 162.4,
+      "ret_1d": null,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "date": "2026-06-19",
+      "symbol": "CXO",
+      "signal": "潜伏区 ◉",
+      "zone": "accumulation",
+      "price": 0.31,
+      "ret_1d": null,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "date": "2026-06-19",
+      "symbol": "DDR",
+      "signal": "主升浪(超买) ▶",
+      "zone": "momentum",
+      "price": 12.43,
+      "ret_1d": null,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "date": "2026-06-19",
+      "symbol": "LYC",
+      "signal": "潜伏区 ◉",
+      "zone": "accumulation",
+      "price": 18.18,
+      "ret_1d": null,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "date": "2026-06-19",
+      "symbol": "NAB",
+      "signal": "潜伏区 ◉",
+      "zone": "accumulation",
+      "price": 37.74,
+      "ret_1d": null,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "date": "2026-06-19",
+      "symbol": "NXT",
+      "signal": "潜伏区 ◉",
+      "zone": "accumulation",
+      "price": 15.18,
+      "ret_1d": null,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "date": "2026-06-19",
+      "symbol": "QAN",
+      "signal": "主升浪 ▶",
+      "zone": "momentum",
+      "price": 10.06,
+      "ret_1d": null,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "date": "2026-06-19",
+      "symbol": "SGP",
+      "signal": "主升浪 ▶",
+      "zone": "momentum",
+      "price": 4.3,
+      "ret_1d": null,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "date": "2026-06-19",
+      "symbol": "SUL",
+      "signal": "主升浪 ▶",
+      "zone": "momentum",
+      "price": 13.12,
+      "ret_1d": null,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "date": "2026-06-19",
+      "symbol": "TAH",
+      "signal": "主升浪 ▶",
+      "zone": "momentum",
+      "price": 0.88,
+      "ret_1d": null,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "date": "2026-06-19",
+      "symbol": "TLX",
+      "signal": "主升浪 ▶",
+      "zone": "momentum",
+      "price": 14.5,
+      "ret_1d": null,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "date": "2026-06-19",
+      "symbol": "WEB",
+      "signal": "主升浪 ▶",
+      "zone": "momentum",
+      "price": 3.01,
+      "ret_1d": null,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    }
+  ],
+  "sector_overall": {
+    "1d": {
+      "win_rate": 0.0,
+      "avg_return": 0.0,
+      "sample_size": 0
+    },
+    "3d": {
+      "win_rate": 0.0,
+      "avg_return": 0.0,
+      "sample_size": 0
+    },
+    "5d": {
+      "win_rate": 0.0,
+      "avg_return": 0.0,
+      "sample_size": 0
+    },
+    "10d": {
+      "win_rate": 0.0,
+      "avg_return": 0.0,
+      "sample_size": 0
+    }
+  },
+  "sector_logs": [
+    {
+      "date": "2026-06-19",
+      "sector": "AI基建 AI Infra",
+      "signal": "📡 资金潜入",
+      "zone": "warming",
+      "avg_chg": 0.58,
+      "ret_1d": null,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "date": "2026-06-19",
+      "sector": "医疗健康 Healthcare",
+      "signal": "🔥 热点爆发",
+      "zone": "hot",
+      "avg_chg": 5.66,
+      "ret_1d": null,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "date": "2026-06-19",
+      "sector": "旅游博彩 Travel",
+      "signal": "🔥 热点爆发",
+      "zone": "hot",
+      "avg_chg": 1.59,
+      "ret_1d": null,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "date": "2026-06-19",
+      "sector": "消费/零售 Consumer",
+      "signal": "📈 温和上涨",
+      "zone": "mild",
+      "avg_chg": 0.18,
+      "ret_1d": null,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "date": "2026-06-19",
+      "sector": "科技/软件 Technology",
+      "signal": "🔥 热点爆发",
+      "zone": "hot",
+      "avg_chg": 0.54,
+      "ret_1d": null,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "date": "2026-06-19",
+      "sector": "金融银行 Banking",
+      "signal": "📡 资金潜入",
+      "zone": "warming",
+      "avg_chg": -0.16,
+      "ret_1d": null,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    }
+  ],
+  "status": "success"
+}

@@ -3,7 +3,7 @@ import numpy as np
 from macro_fetcher import fetch_ticker_news_sentiment
 
 # =========================================================
-# ASX 板块分组 (龙头股 + 热门赛道，已扩容以减少样本偏差)
+# ASX 板块分组配置 (包含龙头个股与热门行业赛道)
 # =========================================================
 SECTORS = {
     "金融银行 Banking": [
@@ -12,15 +12,15 @@ SECTORS = {
     ],
     "矿业资源 Mining": [
         "BHP.AX", "RIO.AX", "FMG.AX", "S32.AX", "MIN.AX",
-        "SFR.AX", "OZL.AX", "29M.AX"
+        "SFR.AX", "29M.AX"
     ],
     "黄金 Gold": [
         "NST.AX", "EVN.AX", "NEM.AX", "GMD.AX",
-        "RRL.AX", "DEG.AX", "GOR.AX"
+        "RRL.AX"
     ],
     "新能源/锂矿 Lithium": [
         "PLS.AX", "LTR.AX", "IGO.AX", "LYC.AX", "WC8.AX",
-        "AKE.AX", "CXO.AX"
+        "CXO.AX"
     ],
     "铀矿 Uranium": [
         "BOE.AX", "PDN.AX", "LOT.AX", "BMN.AX",
@@ -31,7 +31,7 @@ SECTORS = {
         "TNE.AX", "NXT.AX", "DDR.AX"
     ],
     "AI基建 AI Infra": [
-        "NXT.AX", "MP1.AX", "DTC.AX", "ALC.AX",
+        "NXT.AX", "MP1.AX", "ALC.AX",
         "TNE.AX", "BRN.AX"
     ],
     "医疗健康 Healthcare": [
@@ -52,14 +52,26 @@ SECTORS = {
     ],
     "旅游博彩 Travel": [
         "FLT.AX", "ALL.AX", "TAH.AX", "WEB.AX",
-        "QAN.AX", "SYD.AX"
+        "QAN.AX"
     ],
 }
 
 ALL_SYMBOLS = list({s for stocks in SECTORS.values() for s in stocks})
 
 def analyze_stock(symbol, df, index_df=None, sentiment_data=None, waneye_sector_sent=None, trading_state="active"):
-    """分析单只股票，生成技术指标和信号，并引入新闻舆情进行降级过滤"""
+    """
+    分析单只股票的技术面与新闻面，生成个股短线交易信号与多维度量化指标。
+    
+    主要分析步骤：
+    1. 数据预处理与长度校验 (确保包含足够的历史交易日)。
+    2. 计算多周期移动平均线 (MA5, MA10, MA20, MA60) 建立趋势背景。
+    3. 计算 RSI(14) 相对强弱指标，用于识别超买与超卖状态。
+    4. 计算单日涨跌幅、5日涨跌幅及20日涨跌幅。
+    5. 对齐大盘基准数据，计算相对强度比率 (RS Ratio)。
+    6. 计算成交量量比 (Volume Ratio) 以评估当前资金流入强度。
+    7. 综合技术形态判定：主升浪突破、潜伏建仓期或V型反转。
+    8. 融合个股新闻舆情与全球宏观舆情，实施利空信号降级，防范突发负面风险。
+    """
     try:
         if df is None or df.empty or len(df) < 25:
             return None
