@@ -54,12 +54,15 @@ function SectorCard({ sector, lang, isSelected, onClick }) {
   
   let sentIcon = t('resonanceNeutral');
   let sentClass = "neutral";
+  let sentTitle = t('resonanceNeutralDesc');
   if (sector.avg_sentiment > 0.15) {
     sentIcon = t('resonancePos');
     sentClass = "pos";
+    sentTitle = t('resonancePosDesc');
   } else if (sector.avg_sentiment < -0.15) {
     sentIcon = t('resonanceNeg');
     sentClass = "neg";
+    sentTitle = t('resonanceNegDesc');
   }
 
   const translatedSignal = SIGNAL_MAP[lang]?.[sector.signal] || sector.signal;
@@ -101,7 +104,7 @@ function SectorCard({ sector, lang, isSelected, onClick }) {
 
       <div className="sector-card-sub">
         <span className={`sector-signal ${sector.zone}`}>{translatedSignal}</span>
-        <span className={`sector-sent-badge ${sentClass}`}>{sentIcon}</span>
+        <span className={`sector-sent-badge ${sentClass}`} title={sentTitle}>{sentIcon}</span>
       </div>
 
       <div className="sector-heat-bar">

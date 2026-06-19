@@ -96,11 +96,11 @@ function RadarRow({ stock, lang }) {
   const t = getT(lang);
   let resonanceBadge = null;
   if (stock.news_sentiment > 0.15) {
-    resonanceBadge = <span className="radar-res-badge pos" title={t('resonancePos')}>{t('resonancePos')}</span>;
+    resonanceBadge = <span className="radar-res-badge pos" title={t('resonancePosDesc')}>{t('resonancePos')}</span>;
   } else if (stock.news_sentiment < -0.15) {
-    resonanceBadge = <span className="radar-res-badge neg" title={t('resonanceNeg')}>{t('resonanceNeg')}</span>;
+    resonanceBadge = <span className="radar-res-badge neg" title={t('resonanceNegDesc')}>{t('resonanceNeg')}</span>;
   } else {
-    resonanceBadge = <span className="radar-res-badge neutral" title={t('resonanceNeutral')}>{t('resonanceNeutral')}</span>;
+    resonanceBadge = <span className="radar-res-badge neutral" title={t('resonanceNeutralDesc')}>{t('resonanceNeutral')}</span>;
   }
 
   const translatedSignal = SIGNAL_MAP[lang]?.[stock.signal] || stock.signal;
