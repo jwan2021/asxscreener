@@ -200,6 +200,7 @@ def analyze_stock(symbol, df, index_df=None, sentiment_data=None, waneye_sector_
                 news_freshness = 0.0
 
         has_bad_news = sentiment_val < -0.15
+        has_good_news = (sentiment_val is not None) and (sentiment_val > 0.25) and (news_freshness is not None) and (news_freshness > 0.4)
         
         signal = "观望"
         zone = "neutral"
@@ -242,8 +243,12 @@ def analyze_stock(symbol, df, index_df=None, sentiment_data=None, waneye_sector_
                 signal = "底部放量(利空降级)"
                 zone = "watch"
         elif ma_bullish:
-            signal = "多头排列"
-            zone = "watch"
+            if has_good_news:
+                signal = "消息共振 ◉"
+                zone = "accumulation"
+            else:
+                signal = "多头排列"
+                zone = "watch"
 
         ai_insight = generate_ai_insight(symbol, chg_pct, chg_5d, vol_ratio, zone, ma_bullish, breakout, rs_ratio_5d, sentiment_val, latest_headline, trading_state, rsi_val)
 
@@ -308,7 +313,10 @@ def generate_ai_insight(symbol, chg, chg_5d, vol_ratio, zone, ma_bullish, breako
     if zone == "momentum":
         insights.append(f"{low_risk_prefix}🚀 {sym} 技术面突破，成交量放大至 {vol_ratio:.1f}倍。{rs_desc}{news_desc}量价与消息面产生多头共振，短线爆发动能极强。{rsi_desc}")
     elif zone == "accumulation":
-        insights.append(f"{low_risk_prefix}📡 {sym} 底部异常放量。{rs_desc}{news_desc}疑似主力资金借利好配合悄然建仓，突破拐点临近。{rsi_desc}")
+        if news_sentiment and news_sentiment > 0.25:
+            insights.append(f"{low_risk_prefix}📡 {sym} 处于多头排列，且消息面显著偏多（{news_sentiment:.2f}分），与技术形态形成共振，建议逢低布局。{rsi_desc}")
+        else:
+            insights.append(f"{low_risk_prefix}📡 {sym} 底部异常放量。{rs_desc}{news_desc}疑似主力资金借利好配合悄然建仓，突破拐点临近. {rsi_desc}")
     elif zone == "watch":
         sent_val = news_sentiment or 0.0
         if sent_val < -0.15:
@@ -375,41 +383,59 @@ def calc_sector_stats(sector_name, symbols, all_results, macro_data=None, waneye
         aud_trend = macro_data.get("aud_trend", 0.0)
         
         if "Technology" in sector_name or "Real Estate" in sector_name or "AI Infra" in sector_name:
-            macro_bonus -= y_trend * 35
+            macro_bonus -= y_trend * 25
         elif "Banking" in sector_name:
             macro_bonus += y_trend * 20
         elif "Mining" in sector_name or "Lithium" in sector_name or "Energy" in sector_name or "Uranium" in sector_name:
-            macro_bonus += aud_trend * 5
+            macro_bonus += aud_trend * 10
         elif "Gold" in sector_name:
             macro_bonus -= y_trend * 25  # 黄金是避险资产，利率上升利空
         elif "Travel" in sector_name:
-            macro_bonus += aud_trend * 3  # 旅游受澳元走强轻微利好
+            macro_bonus += aud_trend * 5  # 旅游受澳元走强轻微利好
+        elif "Healthcare" in sector_name:
+            macro_bonus -= y_trend * 20   # 医疗受利率上升压制估值
+        elif "Consumer" in sector_name:
+            macro_bonus -= y_trend * 15   # 消费受利率上升压制需求
 
     # 新闻舆情分调节
     sent_bonus = avg_sent * 15
 
-    # 板块整体热度评分 (0-100) — 融入Waneye风险惩罚、战术机会调节 (防守建议不增加热度分数)
-    base_score = avg_chg * 6 + avg_vol_r * 15 + momentum_count * 15 + accum_count * 10
-    rs_bonus   = (avg_rs - 1.0) * 30  
+    # 板块整体热度评分 (0-100) — 融入Waneye风险惩罚、战术机会调节
+    # 限制基础技术面总得分上限为 70 点，保留 30 点空间给宏观、舆情及事件修正，防止强行情截断
+    base_tech_score = avg_chg * 6 + avg_vol_r * 15 + momentum_count * 15 + accum_count * 10
+    rs_bonus = (avg_rs - 1.0) * 30
+    base_and_rs_capped = min(70.0, max(0.0, base_tech_score + rs_bonus))
+    
     # 4.1 防御建议 defensive_boost 不加入 heat_score 算法
-    heat_score = min(100, max(0, int(base_score + rs_bonus + macro_bonus + sent_bonus - risk_penalty + opportunity_boost)))
+    heat_score = min(100, max(0, int(base_and_rs_capped + macro_bonus + sent_bonus - risk_penalty + opportunity_boost)))
 
     # 板块信号判定
     if trading_state == "halted":
         sector_signal = "信号已拦截"
         sector_zone   = "cold"
     else:
-        # 仅在价格平均下跌，且相对强度确实弱（avg_rs < 0.97）或今日跌幅极深（avg_chg < -1.5%）时，才判定为资金流出
-        # 领涨板块（avg_rs >= 0.97）的温和回调（avg_chg >= -1.5%）会被分类为“冷淡/回调”而非“资金流出”
-        if avg_chg < 0 and (avg_rs < 0.97 or avg_chg < -1.5) and (avg_chg < -0.5 or avg_sent < -0.2):
+        # 判定基础状态
+        is_outflow = avg_chg < 0 and (avg_rs < 0.97 or avg_chg < -1.5) and (avg_chg < -0.5 or avg_sent < -0.2)
+        is_hot = momentum_count >= 2 or (avg_chg > 2 and avg_vol_r > 1.2)
+        is_warming = (accum_count >= 1 and avg_rs > 1.01) or (avg_vol_r > 1.1 and avg_rs > 1.03)
+        
+        if is_outflow:
             sector_signal = "🚨 资金流出"
             sector_zone   = "outflow"
-        elif momentum_count >= 2 or (avg_chg > 2 and avg_vol_r > 1.2):
-            sector_signal = "🔥 热点爆发"
-            sector_zone   = "hot"
-        elif (accum_count >= 1 and avg_rs > 1.01) or (avg_vol_r > 1.1 and avg_rs > 1.03):
-            sector_signal = "📡 资金潜入"
-            sector_zone   = "warming"
+        elif is_hot:
+            if avg_sent < -0.25:
+                sector_signal = "📡 资金潜入(舆情降级)"
+                sector_zone   = "warming"
+            else:
+                sector_signal = "🔥 热点爆发"
+                sector_zone   = "hot"
+        elif is_warming:
+            if avg_sent < -0.25:
+                sector_signal = "📈 温和上涨(舆情降级)"
+                sector_zone   = "mild"
+            else:
+                sector_signal = "📡 资金潜入"
+                sector_zone   = "warming"
         elif avg_chg > 0 and avg_rs >= 0.97:
             sector_signal = "📈 温和上涨"
             sector_zone   = "mild"

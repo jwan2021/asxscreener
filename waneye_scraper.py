@@ -84,7 +84,7 @@ SECTOR_KEYWORDS = {
         'therapeutic', 'vaccine'
     ],
     "消费/零售 Consumer": [
-        'retail', 'consumer', 'sales', 'travel', 'spending', 'shop', 'grocery',
+        'retail', 'consumer', 'sales', 'spending', 'shop', 'grocery',
         'supermarket', 'fast food', 'delivery', 'brands', 'restaurant',
         'pizza', 'ecommerce'
     ],
@@ -108,12 +108,27 @@ def match_text_to_sectors(text):
         return []
     text_lower = text.lower()
     
-    # 歧义词及其共现约束词
+    # 歧义词及其在特定板块下的共现约束词
     AMBIGUOUS_CONSTRAINTS = {
-        "ai": ["tech", "nvidia", "chip", "software", "intelligence", "model", "infrastructure", "computing", "development", "data center", "asml"],
-        "gas": ["crude", "curde", "oil", "energy", "fuel", "petroleum", "lng", "supply", "pipeline", "price", "drilling", "hormuz"],
-        "rate": ["policy", "inflation", "fed", "fomc", "central", "interest", "reserve", "yield", "bond", "hike", "cut", "deposit", "debt"],
-        "bank": ["policy", "inflation", "central", "reserve", "interest", "loans", "credit", "deposit", "finance", "banking", "lending", "fed", "fomc"]
+        "ai": {
+            "_default": ["tech", "nvidia", "chip", "software", "intelligence", "model", "infrastructure", "computing", "development", "data center", "asml"]
+        },
+        "gas": {
+            "_default": ["crude", "curde", "oil", "energy", "fuel", "petroleum", "lng", "supply", "pipeline", "price", "drilling", "hormuz"]
+        },
+        "rate": {
+            "_default": ["policy", "inflation", "fed", "fomc", "central", "interest", "reserve", "yield", "bond", "hike", "cut", "deposit", "debt"]
+        },
+        "bank": {
+            "_default": ["policy", "inflation", "central", "reserve", "interest", "loans", "credit", "deposit", "finance", "banking", "lending", "fed", "fomc"]
+        },
+        "travel": {
+            "旅游博彩 Travel": ["airline", "airport", "tourism", "hotel", "flight", "booking", "passenger", "vacation", "holiday", "casino", "gaming"]
+        },
+        "drilling": {
+            "能源 Energy": ["oil", "gas", "petroleum", "lng", "crude", "drilling"],
+            "矿业资源 Mining": ["copper", "iron", "nickel", "metals", "gold", "uranium", "lithium", "ore", "exploration"]
+        }
     }
     
     matched = []
@@ -123,9 +138,19 @@ def match_text_to_sectors(text):
             pattern = r'\b' + re.escape(kw) + r'\b'
             if re.search(pattern, text_lower):
                 if kw in AMBIGUOUS_CONSTRAINTS:
-                    constraints = AMBIGUOUS_CONSTRAINTS[kw]
-                    has_context = any(re.search(r'\b' + re.escape(c) + r'\b', text_lower) for c in constraints)
-                    confidence = "high" if has_context else "low"
+                    constraints_dict = AMBIGUOUS_CONSTRAINTS[kw]
+                    if sector_name in constraints_dict:
+                        constraints = constraints_dict[sector_name]
+                    elif "_default" in constraints_dict:
+                        constraints = constraints_dict["_default"]
+                    else:
+                        constraints = []
+                    
+                    if constraints:
+                        has_context = any(re.search(r'\b' + re.escape(c) + r'\b', text_lower) for c in constraints)
+                        confidence = "high" if has_context else "low"
+                    else:
+                        confidence = "low"
                 else:
                     confidence = "high"
                 
