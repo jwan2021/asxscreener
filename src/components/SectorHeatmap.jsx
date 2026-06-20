@@ -61,8 +61,8 @@ export default function SectorHeatmap({ sectors, lang }) {
 
       <div className="heatmap-container" style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', alignItems: 'stretch' }}>
         {/* Left side: Heatmap cards grid */}
-        <div ref={leftRef} className="heatmap-main" style={{ flex: '3 1 600px', minWidth: '320px' }}>
-          <div className="heatmap-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '1rem' }}>
+        <div className="heatmap-main" style={{ flex: '3 1 600px', minWidth: '320px' }}>
+          <div ref={leftRef} className="heatmap-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '1rem' }}>
             {sectors.map(sector => (
               <SectorCard 
                 key={sector.name} 
@@ -156,6 +156,10 @@ function SectorCard({ sector, lang, isSelected, onClick }) {
   const defCount = sector.matched_defensive?.length || 0;
   const totalCatalysts = riskCount + oppCount + defCount;
 
+  const catalystTooltip = lang === 'zh'
+    ? `匹配的催化剂总数: ${totalCatalysts}\n-------------------------\n• 风险因素: ${riskCount}\n• 战术机会: ${oppCount}\n• 防御策略: ${defCount}`
+    : `Total Matched Catalysts: ${totalCatalysts}\n-------------------------\n• Risks: ${riskCount}\n• Opportunities: ${oppCount}\n• Defensive: ${defCount}`;
+
   return (
     <div 
       className={`sector-card ${sector.zone} ${isSelected ? 'selected' : ''}`}
@@ -179,9 +183,9 @@ function SectorCard({ sector, lang, isSelected, onClick }) {
             background: riskCount > 0 ? 'rgba(249, 115, 22, 0.15)' : 'rgba(34, 217, 138, 0.15)',
             color: riskCount > 0 ? 'var(--orange)' : 'var(--green)',
             fontWeight: 700,
-            border: '1px solid rgba(255,255,255,0.05)',
+            border: '1px solid var(--border-subtle)',
             flexShrink: 0
-          }} title={`${totalCatalysts} Catalysts matched`}>
+          }} title={catalystTooltip}>
             {totalCatalysts}
           </span>
         )}
@@ -262,7 +266,7 @@ function SectorDetailPanel({ sector, lang, onClose, maxHeight }) {
         <button 
           onClick={onClose}
           style={{
-            background: 'rgba(255,255,255,0.05)',
+            background: 'var(--bg-hover)',
             border: 'none',
             color: 'var(--text-2)',
             borderRadius: '50%',
@@ -299,8 +303,8 @@ function SectorDetailPanel({ sector, lang, onClose, maxHeight }) {
         display: 'grid',
         gridTemplateColumns: 'repeat(3, 1fr)',
         gap: '0.5rem',
-        background: 'rgba(255,255,255,0.02)',
-        border: '1px solid rgba(255,255,255,0.04)',
+        background: 'var(--bg-card-subtle)',
+        border: '1px solid var(--border-subtle)',
         borderRadius: 'var(--radius-sm)',
         padding: '0.5rem',
         textAlign: 'center'
@@ -403,25 +407,36 @@ function SectorDetailPanel({ sector, lang, onClose, maxHeight }) {
         {/* Constituent Stocks */}
         {sector.stocks && sector.stocks.length > 0 && (
           <div>
-            <h4 style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-1)', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', paddingBottom: '0.2rem', marginBottom: '0.4rem' }}>
+            <h4 style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-1)', borderBottom: '1px solid var(--border)', paddingBottom: '0.2rem', marginBottom: '0.4rem' }}>
               📋 {lang === 'zh' ? '成分股详情' : 'Constituents'}
             </h4>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
               {sector.stocks.map((stock, idx) => {
                 const s_signal = SIGNAL_MAP[lang]?.[stock.signal] || stock.signal;
                 return (
-                  <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.7rem', padding: '0.25rem 0.4rem', background: 'rgba(255,255,255,0.01)', borderBottom: '1px solid rgba(255,255,255,0.02)' }}>
+                  <div key={idx} style={{ 
+                    display: 'grid', 
+                    gridTemplateColumns: '70px 60px 70px 1fr', 
+                    gap: '0.5rem', 
+                    alignItems: 'center', 
+                    fontSize: '0.7rem', 
+                    padding: '0.25rem 0.4rem', 
+                    background: 'var(--bg-row-subtle)', 
+                    borderBottom: '1px solid var(--border-row-subtle)' 
+                  }}>
                     <span className="font-mono" style={{ fontWeight: 600, color: 'var(--cyan)' }}>{stock.symbol}</span>
-                    <span style={{ color: 'var(--text-2)' }}>${stock.price}</span>
-                    <span className={stock.chg_pct >= 0 ? 'pos' : 'neg'} style={{ fontWeight: 600 }}>
+                    <span style={{ color: 'var(--text-2)', textAlign: 'right' }}>${stock.price}</span>
+                    <span className={`font-mono ${stock.chg_pct >= 0 ? 'pos' : 'neg'}`} style={{ fontWeight: 600, textAlign: 'right' }}>
                       {stock.chg_pct >= 0 ? '+' : ''}{stock.chg_pct}%
                     </span>
                     <span style={{ 
                       fontSize: '0.6rem',
                       padding: '0.02rem 0.2rem', 
                       borderRadius: '3px', 
-                      background: stock.zone === 'momentum' ? 'var(--green-soft)' : (stock.zone === 'accumulation' ? 'var(--gold-soft)' : 'rgba(255,255,255,0.03)'),
-                      color: stock.zone === 'momentum' ? 'var(--green)' : (stock.zone === 'accumulation' ? 'var(--gold)' : 'var(--text-2)')
+                      background: stock.zone === 'momentum' ? 'var(--green-soft)' : (stock.zone === 'accumulation' ? 'var(--gold-soft)' : 'var(--bg-hover)'),
+                      color: stock.zone === 'momentum' ? 'var(--green)' : (stock.zone === 'accumulation' ? 'var(--gold)' : 'var(--text-2)'),
+                      justifySelf: 'end',
+                      whiteSpace: 'nowrap'
                     }}>
                       {s_signal}
                     </span>

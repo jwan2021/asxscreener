@@ -20,11 +20,13 @@ MANUAL_HALT_SIGNALS = False
 # Import modular components
 from waneye_scraper import fetch_waneye_data, analyze_waneye_sentiment, match_text_to_sectors
 from macro_fetcher import fetch_macro_indicators, fetch_ticker, fetch_ticker_news_sentiment
-from stock_analyzer import SECTORS, ALL_SYMBOLS, analyze_stock, calc_sector_stats, calculate_trends
+from stock_analyzer import analyze_stock
+from sector_analyzer import calc_sector_stats, build_sector_trends
+from threat_assessor import assess_threats
 from mock_generator import generate_mock_data
 from db_writer import write_to_db, write_daily_prices_to_db
 from backtest_engine import run_backtest
-from strategy_config import ALGO_VERSION, STRATEGY_CONFIG
+from strategy_config import ALGO_VERSION, STRATEGY_CONFIG, SECTORS, ALL_SYMBOLS
 
 def main():
     print("=" * 55)
@@ -73,157 +75,17 @@ def main():
         warnings_list.append("大盘数据不足，强制切换至全仿真 Mock 模式")
         use_mock = True
 
-    # Calculate modifiers from risks and recommendations to check valve status
-    sector_risk_penalties = {s: 0 for s in SECTORS}
-    sector_opportunity_boosts = {s: 0 for s in SECTORS}
-    sector_defensive_boosts = {s: 0 for s in SECTORS}
+    # 3. Assess global threats and check risk/control states
+    threat_info = assess_threats(waneye_data, manual_halt=MANUAL_HALT_SIGNALS)
+    trading_state = threat_info["trading_state"]
+    warnings_list.extend(threat_info["warnings"])
+    sector_risk_penalties = threat_info["modifiers"]["penalties"]
+    sector_opportunity_boosts = threat_info["modifiers"]["opportunity_boosts"]
+    sector_defensive_boosts = threat_info["modifiers"]["defensive_boosts"]
+    sector_matched_risks = threat_info["details"]["risks"]
+    sector_matched_opportunities = threat_info["details"]["opportunities"]
+    sector_matched_defensive = threat_info["details"]["defensive"]
     
-    sector_matched_risks = {s: [] for s in SECTORS}
-    sector_matched_opportunities = {s: [] for s in SECTORS}
-    sector_matched_defensive = {s: [] for s in SECTORS}
-    
-    threat_values = []
-    
-    if waneye_data:
-        for r in waneye_data.get("risks", []):
-            impact = (r.get("impact") or "").strip().lower()
-            likelihood = (r.get("likelihood") or "").strip().lower()
-            title = r.get("title") or ""
-            mitigation = r.get("mitigation") or ""
-            
-            threat_val = 0
-            if impact == "high":
-                threat_val += 6
-            elif impact == "medium":
-                threat_val += 3
-            else:
-                threat_val += 1
-                
-            if likelihood == "high":
-                threat_val += 4
-            elif likelihood == "medium":
-                threat_val += 2
-            else:
-                threat_val += 1
-            
-            threat_values.append(threat_val)
-            
-            # 使用包含置信度的匹配
-            matched_sec_conf = []
-            matched_sec_conf.extend(match_text_to_sectors(title))
-            matched_sec_conf.extend(match_text_to_sectors(mitigation))
-            for s in SECTORS:
-                s_clean = s.lower()
-                if any(part in title.lower() or part in mitigation.lower() for part in s_clean.replace('/', ' ').split()):
-                    if not any(x["sector"] == s for x in matched_sec_conf):
-                        matched_sec_conf.append({"sector": s, "confidence": "high"})
-            
-            sec_dict = {}
-            for x in matched_sec_conf:
-                sec = x["sector"]
-                conf = x["confidence"]
-                if sec not in sec_dict or (sec_dict[sec] == "low" and conf == "high"):
-                    sec_dict[sec] = conf
-            
-            penalty = 15 if impact == "high" else (8 if impact == "medium" else 3)
-            for s, conf in sec_dict.items():
-                if conf == "high":
-                    sector_risk_penalties[s] += penalty
-                
-                r_with_conf = r.copy()
-                r_with_conf["match_confidence"] = conf
-                sector_matched_risks[s].append(r_with_conf)
-        
-        for o in waneye_data.get("opportunities", []):
-            title = o.get("title") or ""
-            desc = o.get("description") or ""
-            
-            matched_sec_conf = []
-            matched_sec_conf.extend(match_text_to_sectors(title))
-            matched_sec_conf.extend(match_text_to_sectors(desc))
-            for s in SECTORS:
-                s_clean = s.lower()
-                if any(part in title.lower() or part in desc.lower() for part in s_clean.replace('/', ' ').split()):
-                    if not any(x["sector"] == s for x in matched_sec_conf):
-                        matched_sec_conf.append({"sector": s, "confidence": "high"})
-            
-            sec_dict = {}
-            for x in matched_sec_conf:
-                sec = x["sector"]
-                conf = x["confidence"]
-                if sec not in sec_dict or (sec_dict[sec] == "low" and conf == "high"):
-                    sec_dict[sec] = conf
-                    
-            for s, conf in sec_dict.items():
-                if conf == "high":
-                    sector_opportunity_boosts[s] += 10
-                
-                o_with_conf = o.copy()
-                o_with_conf["match_confidence"] = conf
-                sector_matched_opportunities[s].append(o_with_conf)
-                
-        for d in waneye_data.get("defensive", []):
-            title = d.get("title") or ""
-            desc = d.get("description") or ""
-            
-            matched_sec_conf = []
-            matched_sec_conf.extend(match_text_to_sectors(title))
-            matched_sec_conf.extend(match_text_to_sectors(desc))
-            for s in SECTORS:
-                s_clean = s.lower()
-                if any(part in title.lower() or part in desc.lower() for part in s_clean.replace('/', ' ').split()):
-                    if not any(x["sector"] == s for x in matched_sec_conf):
-                        matched_sec_conf.append({"sector": s, "confidence": "high"})
-            
-            sec_dict = {}
-            for x in matched_sec_conf:
-                sec = x["sector"]
-                conf = x["confidence"]
-                if sec not in sec_dict or (sec_dict[sec] == "low" and conf == "high"):
-                    sec_dict[sec] = conf
-            
-            for s, conf in sec_dict.items():
-                if conf == "high":
-                    sector_defensive_boosts[s] += 8
-                
-                d_with_conf = d.copy()
-                d_with_conf["match_confidence"] = conf
-                sector_matched_defensive[s].append(d_with_conf)
-
-    # 确认交易信号风控状态
-    waneye_score = waneye_data.get("score", 50)
-    
-    # 计算威胁指数：最大单一风险 + 5% 其它风险的累积 (上限 1.5 权重点，避免小风险堆叠导致误熔断)
-    if threat_values:
-        max_threat = max(threat_values)
-        other_threats_sum = sum(threat_values) - max_threat
-        global_threat_score = round(max_threat + min(1.5, 0.05 * other_threats_sum), 1)
-    else:
-        global_threat_score = 0.0
-        
-    # 3.1 确定风控级别 (根据归一化威胁指数 — 已提高阈值避免过度敏感)
-    # 单个最极端风险（Impact High + Likelihood High = 10点）+ 大量累积才触发 high_risk (阈值 >= 12.0)
-    # 单个偏高风险（8点）+ 中等累积触发 medium_risk (9.0 <= 阈值 < 12.0)
-    # 单个中度风险（5点）+ 轻微累积触发 low_risk (7.0 <= 阈值 < 9.0)
-    trading_state = "active"
-    if MANUAL_HALT_SIGNALS or (waneye_score < 30) or (global_threat_score >= 12.0):
-        trading_state = "high_risk"
-    elif (30 <= waneye_score < 40) or (9.0 <= global_threat_score < 12.0):
-        trading_state = "medium_risk"
-    elif (40 <= waneye_score < 50) or (7.0 <= global_threat_score < 9.0):
-        trading_state = "low_risk"
-
-    if MANUAL_HALT_SIGNALS:
-        warnings_list.append("手动控制阀门打开，已强制开启高风险预警")
-    elif waneye_score < 30:
-        warnings_list.append(f"全局市场极度恐慌 (Waneye 得分 {waneye_score} < 30)，触发系统高风险避险机制")
-    elif trading_state == "high_risk":
-        warnings_list.append(f"全球宏观/地缘政治威胁极高 (威胁指数 {global_threat_score:.1f} >= 10.0)，系统已进入高风险防御状态")
-    elif trading_state == "medium_risk":
-        warnings_list.append(f"检测到中度市场风险 (Waneye 得分 {waneye_score}, 威胁指数 {global_threat_score:.1f})，系统冻结新增仓，并下发减仓避险提示")
-    elif trading_state == "low_risk":
-        warnings_list.append(f"检测到轻度市场风险 (Waneye 得分 {waneye_score}, 威胁指数 {global_threat_score:.1f})，系统提高信号触发阈值并建议轻仓操作")
-
     halt_signals = False
 
     # 4. 如果不需要 mock，则拉取真实新闻与个股数据
@@ -296,58 +158,7 @@ def main():
 
         # 计算 30 天历史趋势走势
         print("\n[7/7] 正在计算 30 天历史趋势走势...")
-        index_df = index_df.sort_index()
-        aligned_dates_dt = index_df.index[-30:]
-        aligned_dates = [d.strftime("%Y-%m-%d") for d in aligned_dates_dt]
-        benchmark_history = index_df.loc[aligned_dates_dt, "Close"].tolist()
-        
-        sector_histories = {}
-        for sector_name, symbols in SECTORS.items():
-            constituent_dfs = {sym: stock_dfs[sym] for sym in symbols if sym in stock_dfs}
-            if not constituent_dfs:
-                continue
-                
-            stock_avg_turnovers = {}
-            for sym, df in constituent_dfs.items():
-                turnovers = []
-                for date_dt in aligned_dates_dt:
-                    if date_dt in df.index:
-                        turnovers.append(df.loc[date_dt, "Close"] * df.loc[date_dt, "Volume"])
-                if turnovers:
-                    stock_avg_turnovers[sym] = sum(turnovers) / len(turnovers)
-            
-            total_avg_turnover = sum(stock_avg_turnovers.values())
-            stock_weights = {}
-            if total_avg_turnover > 0:
-                for sym, avg_to in stock_avg_turnovers.items():
-                    stock_weights[sym] = avg_to / total_avg_turnover
-            else:
-                for sym in stock_avg_turnovers:
-                    stock_weights[sym] = 1.0 / len(stock_avg_turnovers)
-            
-            stock_base_prices = {}
-            for sym, df in constituent_dfs.items():
-                for date_dt in aligned_dates_dt:
-                    if date_dt in df.index:
-                        stock_base_prices[sym] = df.loc[date_dt, "Close"]
-                        break
-            
-            sector_history_vals = []
-            last_normalized = {sym: 100.0 for sym in constituent_dfs}
-            for date_dt in aligned_dates_dt:
-                day_weighted_val = 0.0
-                for sym, df in constituent_dfs.items():
-                    weight = stock_weights.get(sym, 0.0)
-                    base_price = stock_base_prices.get(sym, 1.0)
-                    if date_dt in df.index and base_price > 0:
-                        norm_val = (df.loc[date_dt, "Close"] / base_price) * 100.0
-                        last_normalized[sym] = norm_val
-                    day_weighted_val += last_normalized[sym] * weight
-                sector_history_vals.append(day_weighted_val)
-            
-            sector_histories[sector_name] = sector_history_vals
-            
-        trends = calculate_trends(aligned_dates, sector_histories, benchmark_history)
+        trends, aligned_dates = build_sector_trends(index_df, stock_dfs)
 
     # 排序
     # 先按板块类型排序 (industry 在前，theme 在后)，再按热度评分降序排列

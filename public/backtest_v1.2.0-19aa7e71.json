@@ -1,7 +1,7 @@
 {
   "algo_version": "v1.2.0-19aa7e71",
   "total_signals": 17,
-  "last_updated": "2026-06-20T14:33:56.358777",
+  "last_updated": "2026-06-20T19:46:37.111687",
   "overall": {
     "1d": {
       "win_rate": 0.0,
@@ -501,10 +501,10 @@
     },
     {
       "date": "2026-06-19",
-      "symbol": "MP1",
-      "signal": "消息共振 ◉",
+      "symbol": "MSB",
+      "signal": "潜伏区 (轻仓)",
       "zone": "accumulation",
-      "price": 20.94,
+      "price": 2.13,
       "ret_1d": null,
       "ret_1d_executable": null,
       "bench_ret_1d": null,

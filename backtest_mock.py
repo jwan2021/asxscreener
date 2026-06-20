@@ -1,7 +1,7 @@
 import pandas as pd
 import numpy as np
 from datetime import datetime, timedelta
-from stock_analyzer import SECTORS, ALL_SYMBOLS
+from strategy_config import SECTORS, ALL_SYMBOLS
 
 def generate_offline_backtest_data(algo_version):
     """Generates realistic mock signals and price paths for offline backtest runs."""

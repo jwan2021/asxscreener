@@ -880,7 +880,7 @@ export default function BacktestView({
                 };
 
                 return (
-                  <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} style={{ width: '100%', height: 'auto', background: 'rgba(0,0,0,0.1)', borderRadius: '4px', border: '1px solid rgba(255,255,255,0.02)' }}>
+                  <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} style={{ width: '100%', height: 'auto', background: 'var(--chart-bg)', borderRadius: '4px', border: '1px solid var(--border)' }}>
                     {/* Grid Lines & Y Axis Labels */}
                     {(() => {
                       const labelsCount = 4;
@@ -895,7 +895,7 @@ export default function BacktestView({
                               y1={y} 
                               x2={chartWidth - chartPadding.right} 
                               y2={y} 
-                              stroke="rgba(255,255,255,0.06)" 
+                              stroke="var(--chart-grid)" 
                               strokeDasharray="3,3" 
                             />
                             <text 
@@ -992,9 +992,9 @@ export default function BacktestView({
               })()
             ) : (
               // Original SVG Curves
-              <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} style={{ width: '100%', height: 'auto', background: 'rgba(0,0,0,0.1)', borderRadius: '4px', border: '1px solid rgba(255,255,255,0.02)' }}>
+              <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} style={{ width: '100%', height: 'auto', background: 'var(--chart-bg)', borderRadius: '4px', border: '1px solid var(--border)' }}>
                 {/* Grid Lines */}
-                <line x1={chartPadding.left} y1={chartHeight / 2} x2={chartWidth - chartPadding.right} y2={chartHeight / 2} stroke="rgba(255,255,255,0.06)" strokeDasharray="3,3" />
+                <line x1={chartPadding.left} y1={chartHeight / 2} x2={chartWidth - chartPadding.right} y2={chartHeight / 2} stroke="var(--chart-grid)" strokeDasharray="3,3" />
                 <line x1={chartPadding.left} y1={chartPadding.top} x2={chartPadding.left} y2={chartHeight - chartPadding.bottom} stroke="var(--border)" />
                 <line x1={chartPadding.left} y1={chartHeight - chartPadding.bottom} x2={chartWidth - chartPadding.right} y2={chartHeight - chartPadding.bottom} stroke="var(--border)" />
 

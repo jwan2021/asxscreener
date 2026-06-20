@@ -35,28 +35,53 @@ A high-performance quantitative analysis terminal and backtesting dashboard for 
 
 ```mermaid
 graph TD
-    A[Cron Job / GitHub Actions] -->|DATABASE_URL| B(analysis_engine.py)
-    B -->|Fetch Stock Data| C[yfinance API]
-    B -->|Fetch Macro Info| D[Waneye.com / Yahoo Finance]
-    B -->|Write snap/signals| E[(Neon PostgreSQL)]
-    E --> F(backtest_engine.py)
-    F -->|1. Fetch prices & sync yfinance| F1[backtest_loader.py]
-    F -->|2. Run portfolio Top-N| F2[backtest_portfolio.py]
-    F -->|3. Fallback mock generator| F3[backtest_mock.py]
-    F1 -->|Export version JSONs| G["public/backtest_{version}.json"]
-    F -->|Export registry JSON| G2[public/backtest_versions.json]
-    B -->|Export static JSON| H[public/data.json]
-    G --> I[React Frontend Dashboard]
-    G2 --> I
-    H --> I
-    I -->|Deploy static build| J[GitHub Pages / Vercel]
+    %% Configuration
+    Config[strategy_config.py <br> Central Rules & Symbols] -.-> Engine
+    Config -.-> StockAna
+    Config -.-> SectorAna
+    Config -.-> ThreatAs
+    Config -.-> Backtest
+
+    %% Orchestrator
+    A[Cron / GitHub Actions] --> Engine(analysis_engine.py <br> Orchestrator)
+    Engine -->|1. Scrape Global Sentiment| Scraper[waneye_scraper.py]
+    Engine -->|2. Pull Rates & Commodities| Fetcher[macro_fetcher.py]
+    Engine -->|3. Evaluate System Risk Level| ThreatAs(threat_assessor.py <br> Risk Multipliers)
+    Engine -->|4. Pull Prices & Analyze Tickers| StockAna(stock_analyzer.py <br> Ticker Signals & AI Insight)
+    Engine -->|5. Compute Weights & Performance| SectorAna(sector_analyzer.py <br> Sector Stats & Trends)
+    
+    %% Storage & Outputs
+    Engine -->|6. Save Snapshot| DB[(Neon PostgreSQL)]
+    Engine -->|7. Export Live Dashboard Feed| LiveJSON[public/data.json]
+    
+    %% Backtester
+    Engine -->|8. Trigger Backtest| Backtest(backtest_engine.py <br> Backtest Orchestrator)
+    Backtest -->|Daily Prices Sync| Loader[backtest_loader.py]
+    Backtest -->|Compounded Curves| Portfolio[backtest_portfolio.py]
+    Backtest -->|Offline Simulation| Mock[backtest_mock.py]
+    
+    %% Backtest Outputs
+    Backtest -->|Export Version JSONs| G["public/backtest_{version}.json"]
+    Backtest -->|Export Version Registry| G2[public/backtest_versions.json]
+    
+    %% Frontend Deployment
+    LiveJSON --> UI[React Frontend Dashboard]
+    G --> UI
+    G2 --> UI
+    UI -->|Vercel / GitHub Pages| Deploy[Production Deployment]
 ```
 
 ### Stack Components
 * **Frontend**: React (Vite, HSL-tailored vanilla CSS theme, responsive SVG charts, Vercel Web Analytics).
 * **Backend**: Python 3 (pandas, numpy, psycopg2-binary, yfinance).
 * **Database**: Neon Serverless PostgreSQL.
-* **Deployment/Automation**: GitHub Actions (CI/CD) and GitHub Pages (Static Web Hosting).
+* **Deployment/Automation**: GitHub Actions (CI/CD) and GitHub Pages / Vercel (Static Web Hosting).
+* **Modular Strategy Engine Architecture**:
+  - `strategy_config.py`: Centralized configuration dictionary (RSI periods, thresholds, transaction fees) and dynamic sector stock symbols listing.
+  - `analysis_engine.py`: Core orchestrator of daily tasks, news/macro retrieval, database updates, and live JSON feeds.
+  - `threat_assessor.py`: Evaluates news/threat alerts to compute global risk states and sector modifier penalties/boosts.
+  - `stock_analyzer.py`: Performs stock-level momentum, accumulation, V-reversals indicators calculations and AI insight generation.
+  - `sector_analyzer.py`: Aggregates stock signals into sector statistics, and computes 30-day normalized sector trends.
 * **Modular Backtester Structure**:
   - `backtest_engine.py`: Main entry point orchestrating multiversion executions.
   - `backtest_loader.py`: Safely loads historical daily prices and synchronizes Yahoo Finance downloads.

@@ -1,6 +1,7 @@
 import random
 from datetime import datetime, timedelta
-from stock_analyzer import SECTORS, SECTOR_META, generate_ai_insight
+from strategy_config import SECTORS, SECTOR_META
+from stock_analyzer import generate_ai_insight
 from waneye_scraper import match_text_to_sectors
 
 def generate_mock_data(warnings_list, trading_state="active"):

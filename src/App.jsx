@@ -20,6 +20,12 @@ export default function App() {
   const [error, setError]           = useState(null);
   const [lang, setLang]             = useState('en');
   const [activeTab, setActiveTab]   = useState('terminal');
+  const [theme, setTheme]           = useState(() => localStorage.getItem('theme') || 'dark');
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('theme', theme);
+  }, [theme]);
 
   useEffect(() => {
     // 1. Fetch live market analysis data
@@ -76,7 +82,7 @@ export default function App() {
   if (loading) {
     return (
       <div className="app">
-        <Header lang={lang} setLang={setLang} activeTab={activeTab} setActiveTab={setActiveTab} hasBacktestData={!!backtestData} />
+        <Header lang={lang} setLang={setLang} activeTab={activeTab} setActiveTab={setActiveTab} hasBacktestData={!!backtestData} theme={theme} setTheme={setTheme} />
         <div className="loading-screen">
           <div className="spinner" />
           <div className="loading-text">{t('loading')}</div>
@@ -88,7 +94,7 @@ export default function App() {
   if (error || !data) {
     return (
       <div className="app">
-        <Header lang={lang} setLang={setLang} activeTab={activeTab} setActiveTab={setActiveTab} hasBacktestData={!!backtestData} />
+        <Header lang={lang} setLang={setLang} activeTab={activeTab} setActiveTab={setActiveTab} hasBacktestData={!!backtestData} theme={theme} setTheme={setTheme} />
         <div className="loading-screen">
           <div style={{ fontSize: '2rem' }}>⚠️</div>
           <div className="loading-text">
@@ -111,6 +117,8 @@ export default function App() {
         activeTab={activeTab} 
         setActiveTab={setActiveTab} 
         hasBacktestData={!!backtestData}
+        theme={theme}
+        setTheme={setTheme}
       />
       
       {activeTab === 'terminal' ? (

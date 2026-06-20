@@ -61,8 +61,7 @@ def run_backtest(algo_version=None):
                 df, df_sector, price_data = generate_offline_backtest_data(algo_version)
                 offline_mode = True
             
-        # Parse sector benchmarks
-        from stock_analyzer import SECTOR_META, SECTORS
+        from strategy_config import SECTOR_META, SECTORS
         unique_benchmarks = list({meta.get("benchmark", "^AORD") for meta in SECTOR_META.values()})
         if "^AORD" not in unique_benchmarks:
             unique_benchmarks.append("^AORD")

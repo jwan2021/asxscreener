@@ -86,7 +86,9 @@ export const TRANSLATIONS = {
     historicalLogsTitle: "量化信号历史评测日志",
     viewTerminal: "实时终端",
     viewBacktest: "回测看板",
-    noBacktestData: "暂无回测数据，请先配置并运行本地回测引擎。"
+    noBacktestData: "暂无回测数据，请先配置并运行本地回测引擎。",
+    themeLight: "☀️ 明亮",
+    themeDark: "🌙 暗黑"
   },
   en: {
     title: "ASX Trader Expert Terminal",
@@ -175,7 +177,9 @@ export const TRANSLATIONS = {
     historicalLogsTitle: "Historical Quantitative Signals Log",
     viewTerminal: "Live Terminal",
     viewBacktest: "Backtest Panel",
-    noBacktestData: "No backtest data found. Please run the backtesting engine first."
+    noBacktestData: "No backtest data found. Please run the backtesting engine first.",
+    themeLight: "☀️ Light",
+    themeDark: "🌙 Dark"
   }
 };
 

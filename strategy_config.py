@@ -74,3 +74,74 @@ def get_config_fingerprint():
 
 BASE_ALGO_VERSION = "v1.2.0"
 ALGO_VERSION = f"{BASE_ALGO_VERSION}-{get_config_fingerprint()}"
+
+# =========================================================
+# ASX 板块分组配置 (包含龙头个股与热门行业赛道)
+# =========================================================
+SECTORS = {
+    "金融银行 Banking": [
+        "CBA.AX", "NAB.AX", "WBC.AX", "ANZ.AX", "MQG.AX",
+        "BEN.AX", "BOQ.AX", "SUN.AX"
+    ],
+    "矿业资源 Mining": [
+        "BHP.AX", "RIO.AX", "FMG.AX", "S32.AX", "MIN.AX",
+        "SFR.AX", "29M.AX"
+    ],
+    "黄金 Gold": [
+        "NST.AX", "EVN.AX", "NEM.AX", "GMD.AX",
+        "RRL.AX"
+    ],
+    "新能源/锂矿 Lithium": [
+        "PLS.AX", "LTR.AX", "IGO.AX", "LYC.AX", "WC8.AX",
+        "CXO.AX"
+    ],
+    "铀矿 Uranium": [
+        "BOE.AX", "PDN.AX", "LOT.AX", "BMN.AX",
+        "PEN.AX", "DYL.AX"
+    ],
+    "科技/软件 Technology": [
+        "XRO.AX", "WTC.AX", "TLX.AX", "AD8.AX", "APX.AX",
+        "TNE.AX", "NXT.AX", "DDR.AX"
+    ],
+    "AI基建 AI Infra": [
+        "NXT.AX", "MP1.AX", "ALC.AX",
+        "TNE.AX", "BRN.AX"
+    ],
+    "医疗健康 Healthcare": [
+        "CSL.AX", "RMD.AX", "COH.AX", "SHL.AX",
+        "FPH.AX", "ANN.AX", "SIG.AX", "MSB.AX", "PNV.AX"
+    ],
+    "消费/零售 Consumer": [
+        "WES.AX", "WOW.AX", "COL.AX", "JBH.AX",
+        "MTS.AX", "TWE.AX", "SUL.AX"
+    ],
+    "地产/基建 Real Estate": [
+        "GMG.AX", "SCG.AX", "SGP.AX", "GPT.AX",
+        "CHC.AX", "DXS.AX", "VCX.AX"
+    ],
+    "能源 Energy": [
+        "WDS.AX", "STO.AX", "BPT.AX", "WHC.AX",
+        "YAL.AX", "NHC.AX", "ORG.AX"
+    ],
+    "旅游博彩 Travel": [
+        "FLT.AX", "ALL.AX", "TAH.AX", "WEB.AX",
+        "QAN.AX"
+    ],
+}
+
+SECTOR_META = {
+    "金融银行 Banking":     {"type": "industry", "benchmark": "^AXFJ"},
+    "矿业资源 Mining":      {"type": "industry", "benchmark": "^AXMJ"},
+    "黄金 Gold":            {"type": "industry", "benchmark": "^AXGD"},
+    "新能源/锂矿 Lithium":  {"type": "industry", "benchmark": "^AXMJ"},
+    "铀矿 Uranium":         {"type": "industry", "benchmark": "^AORD"},
+    "科技/软件 Technology":  {"type": "industry", "benchmark": "^AXTX"},
+    "AI基建 AI Infra":      {"type": "theme", "benchmark": "^AXTX"},
+    "医疗健康 Healthcare":   {"type": "industry", "benchmark": "^AXHJ"},
+    "消费/零售 Consumer":    {"type": "industry", "benchmark": "^AXSJ"},
+    "地产/基建 Real Estate": {"type": "industry", "benchmark": "^AXPJ"},
+    "能源 Energy":          {"type": "industry", "benchmark": "^AXEJ"},
+    "旅游博彩 Travel":      {"type": "industry", "benchmark": "^AORD"},
+}
+
+ALL_SYMBOLS = list({s for stocks in SECTORS.values() for s in stocks})

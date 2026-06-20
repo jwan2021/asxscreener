@@ -36,6 +36,46 @@
 
   --font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   --mono: 'JetBrains Mono', 'Fira Code', monospace;
+
+  --header-bg: rgba(8, 12, 20, 0.85);
+  --bg-hover: rgba(255, 255, 255, 0.05);
+  --bg-active: rgba(255, 255, 255, 0.1);
+  --border-subtle: rgba(255, 255, 255, 0.05);
+  --bg-card-subtle: rgba(255, 255, 255, 0.02);
+  --bg-row-subtle: rgba(255, 255, 255, 0.01);
+  --border-row-subtle: rgba(255, 255, 255, 0.02);
+  --chart-bg: rgba(0, 0, 0, 0.15);
+  --chart-grid: rgba(255, 255, 255, 0.06);
+}
+
+[data-theme="light"] {
+  --bg:          #f6f8fc;
+  --bg-surface:  rgba(255, 255, 255, 0.85);
+  --bg-card:     #ffffff;
+  --border:      rgba(15, 23, 42, 0.08);
+  --border-glow: rgba(99, 179, 237, 0.4);
+
+  --text-1:  #0f172a;
+  --text-2:  #475569;
+  --text-3:  #94a3b8;
+
+  --green-soft: rgba(34, 217, 138, 0.15);
+  --green-glow: rgba(34, 217, 138, 0.4);
+
+  --red-soft:   rgba(255, 92, 114, 0.15);
+  --cyan-soft:  rgba(99, 179, 237, 0.15);
+  --gold-soft:  rgba(246, 201, 14, 0.15);
+  --orange-soft:rgba(249, 115, 22, 0.15);
+
+  --header-bg: rgba(246, 248, 252, 0.85);
+  --bg-hover: rgba(15, 23, 42, 0.04);
+  --bg-active: rgba(15, 23, 42, 0.08);
+  --border-subtle: rgba(15, 23, 42, 0.05);
+  --bg-card-subtle: rgba(15, 23, 42, 0.02);
+  --bg-row-subtle: rgba(15, 23, 42, 0.01);
+  --border-row-subtle: rgba(15, 23, 42, 0.02);
+  --chart-bg: rgba(0, 0, 0, 0.02);
+  --chart-grid: rgba(0, 0, 0, 0.06);
 }
 
 /* ============================================================
@@ -77,7 +117,7 @@ body {
   position: sticky;
   top: 0;
   z-index: 100;
-  background: rgba(8, 12, 20, 0.85);
+  background: var(--header-bg);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
 }
@@ -1151,4 +1191,113 @@ body {
 }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: var(--cyan);
+}
+
+/* ============================================================
+   LIGHT THEME OVERRIDES
+   ============================================================ */
+[data-theme="light"] body {
+  background-image:
+    radial-gradient(ellipse 80% 50% at 10% 0%, rgba(34, 217, 138, 0.04), transparent),
+    radial-gradient(ellipse 60% 40% at 90% 20%, rgba(99, 179, 237, 0.04), transparent),
+    radial-gradient(ellipse 50% 60% at 50% 80%, rgba(246, 201, 14, 0.02), transparent);
+}
+
+[data-theme="light"] .header {
+  background: var(--header-bg);
+}
+
+[data-theme="light"] .sector-card.cold::before {
+  background: var(--border);
+}
+
+[data-theme="light"] .sector-heat-bar {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+[data-theme="light"] .sector-heat-fill.cold {
+  background: var(--text-3);
+}
+
+[data-theme="light"] .radar-row {
+  border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+}
+
+[data-theme="light"] .radar-row:hover {
+  background: rgba(0, 0, 0, 0.02);
+}
+
+[data-theme="light"] .legend-btn {
+  background: rgba(0, 0, 0, 0.02);
+  border: 1px solid var(--border);
+}
+
+[data-theme="light"] .legend-btn:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+[data-theme="light"] .legend-btn.active {
+  background: rgba(0, 0, 0, 0.04);
+}
+
+[data-theme="light"] .trend-tooltip {
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(99, 179, 237, 0.4);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+}
+
+[data-theme="light"] .macro-panel {
+  background: rgba(255, 255, 255, 0.6);
+  border: 1px solid var(--border);
+}
+
+[data-theme="light"] .macro-stats {
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+[data-theme="light"] .sector-sent-badge.neutral,
+[data-theme="light"] .radar-res-badge.neutral {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+[data-theme="light"] .status-bar {
+  background: rgba(255, 255, 255, 0.6);
+}
+
+[data-theme="light"] .radar-zone {
+  background: #ffffff;
+}
+
+[data-theme="light"] .insight-card {
+  background: #ffffff;
+}
+
+[data-theme="light"] .insight-card:hover {
+  box-shadow: -3px 0 20px rgba(34, 217, 138, 0.15);
+}
+
+[data-theme="light"] .sector-detail-panel {
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1) !important;
+}
+
+[data-theme="light"] .sector-detail-recs {
+  scrollbar-color: rgba(0, 0, 0, 0.15) transparent;
+}
+[data-theme="light"] .sector-detail-recs::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.12);
+}
+
+[data-theme="light"] .custom-scrollbar {
+  scrollbar-color: rgba(0, 0, 0, 0.15) transparent;
+}
+[data-theme="light"] .custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.12);
+}
+
+[data-theme="light"] .backtest-table tr:hover {
+  background: rgba(0, 0, 0, 0.02) !important;
+}
+
+[data-theme="light"] .metric-card:hover {
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
 }

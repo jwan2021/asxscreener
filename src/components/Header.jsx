@@ -1,7 +1,7 @@
 import React from 'react';
 import { getT } from '../utils/translations';
 
-export default function Header({ updatedAt, lang, setLang, activeTab, setActiveTab, hasBacktestData }) {
+export default function Header({ updatedAt, lang, setLang, activeTab, setActiveTab, hasBacktestData, theme, setTheme }) {
   const t = getT(lang);
   return (
     <header className="header">
@@ -56,6 +56,14 @@ export default function Header({ updatedAt, lang, setLang, activeTab, setActiveT
       </div>
 
       <div className="header-meta">
+        <button 
+          className="lang-toggle-btn" 
+          onClick={() => setTheme(th => th === 'dark' ? 'light' : 'dark')}
+          style={{ marginRight: '0.25rem' }}
+          title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+        >
+          {theme === 'dark' ? t('themeLight') : t('themeDark')}
+        </button>
         <button 
           className="lang-toggle-btn" 
           onClick={() => setLang(l => l === 'zh' ? 'en' : 'zh')}
