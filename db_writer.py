@@ -5,9 +5,27 @@ from psycopg2.extras import Json
 
 # SQL statements to initialize required database tables
 DDL_STATEMENTS = [
+    # Safe PL/SQL block to alter column types if tables already exist
+    """
+    DO $$ 
+    BEGIN
+        IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'algo_config_versions') THEN
+            ALTER TABLE algo_config_versions ALTER COLUMN version_code TYPE VARCHAR(50);
+        END IF;
+        IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'market_snapshots') THEN
+            ALTER TABLE market_snapshots ALTER COLUMN algo_version TYPE VARCHAR(50);
+        END IF;
+        IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'sector_signals') THEN
+            ALTER TABLE sector_signals ALTER COLUMN algo_version TYPE VARCHAR(50);
+        END IF;
+        IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'stock_signals') THEN
+            ALTER TABLE stock_signals ALTER COLUMN algo_version TYPE VARCHAR(50);
+        END IF;
+    END $$;
+    """,
     """
     CREATE TABLE IF NOT EXISTS algo_config_versions (
-        version_code VARCHAR(20) PRIMARY KEY,
+        version_code VARCHAR(50) PRIMARY KEY,
         git_commit_sha VARCHAR(40),
         momentum_threshold_count INT DEFAULT 3,
         vol_spike_threshold NUMERIC(4,2),
@@ -19,7 +37,7 @@ DDL_STATEMENTS = [
     CREATE TABLE IF NOT EXISTS market_snapshots (
         id SERIAL PRIMARY KEY,
         generated_at TIMESTAMP WITH TIME ZONE NOT NULL,
-        algo_version VARCHAR(20) REFERENCES algo_config_versions(version_code),
+        algo_version VARCHAR(50) REFERENCES algo_config_versions(version_code),
         trading_state VARCHAR(30) NOT NULL,
         payload JSONB NOT NULL
     );
@@ -29,7 +47,7 @@ DDL_STATEMENTS = [
         id BIGSERIAL PRIMARY KEY,
         date DATE NOT NULL,
         sector_name VARCHAR(50) NOT NULL,
-        algo_version VARCHAR(20) REFERENCES algo_config_versions(version_code),
+        algo_version VARCHAR(50) REFERENCES algo_config_versions(version_code),
         up_count INT NOT NULL,
         down_count INT NOT NULL,
         avg_chg NUMERIC(6,2) NOT NULL,
@@ -48,7 +66,7 @@ DDL_STATEMENTS = [
         id BIGSERIAL PRIMARY KEY,
         date DATE NOT NULL,
         symbol VARCHAR(10) NOT NULL,
-        algo_version VARCHAR(20) REFERENCES algo_config_versions(version_code),
+        algo_version VARCHAR(50) REFERENCES algo_config_versions(version_code),
         price NUMERIC(10,2) NOT NULL,
         chg_pct NUMERIC(6,2) NOT NULL,
         chg_5d NUMERIC(6,2),
@@ -57,16 +75,32 @@ DDL_STATEMENTS = [
         rs_ratio_5d NUMERIC(6,3),
         news_sentiment NUMERIC(4,2),
         signal VARCHAR(30) NOT NULL,
-        zone VARCHAR(20) NOT NULL
+        zone VARCHAR(20) NOT NULL,
+        next_open NUMERIC(10,2)
     );
     """,
+    """
+    CREATE TABLE IF NOT EXISTS daily_prices (
+        date DATE NOT NULL,
+        symbol VARCHAR(10) NOT NULL,
+        open NUMERIC(10,2),
+        high NUMERIC(10,2),
+        low NUMERIC(10,2),
+        close NUMERIC(10,2) NOT NULL,
+        volume BIGINT,
+        PRIMARY KEY (date, symbol)
+    );
+    """,
+    # Safe alter statement to append next_open to stock_signals if missing
+    "ALTER TABLE stock_signals ADD COLUMN IF NOT EXISTS next_open NUMERIC(10,2);",
     # Add indexes for performance optimization
     "CREATE INDEX IF NOT EXISTS idx_snapshots_generated_at ON market_snapshots(generated_at DESC);",
     "CREATE INDEX IF NOT EXISTS idx_snapshots_payload_gin ON market_snapshots USING gin (payload);",
     "CREATE UNIQUE INDEX IF NOT EXISTS uidx_sector_date_version ON sector_signals(date, sector_name, algo_version);",
     "CREATE INDEX IF NOT EXISTS idx_sector_signals_query ON sector_signals(sector_name, date);",
     "CREATE UNIQUE INDEX IF NOT EXISTS uidx_date_symbol_version ON stock_signals(date, symbol, algo_version);",
-    "CREATE INDEX IF NOT EXISTS idx_stock_signals_query ON stock_signals(symbol, date);"
+    "CREATE INDEX IF NOT EXISTS idx_stock_signals_query ON stock_signals(symbol, date);",
+    "CREATE INDEX IF NOT EXISTS idx_daily_prices_query ON daily_prices(symbol, date);"
 ]
 
 def to_float(val, default=0.0):
@@ -95,7 +129,7 @@ def init_db(cur):
     for statement in DDL_STATEMENTS:
         cur.execute(statement)
 
-def write_to_db(data, algo_version="v1.2.0"):
+def write_to_db(data, algo_version="v1.2.0", run_date=None):
     """
     Writes the analyzed data (market_snapshots, sector_signals, stock_signals)
     to the PostgreSQL database.
@@ -131,8 +165,10 @@ def write_to_db(data, algo_version="v1.2.0"):
         generated_at = data.get("generated_at")
         trading_state = data.get("trading_state", "active")
         
-        # Use generated_at as transaction date (without time for historical daily daily signals)
-        run_date = generated_at.split("T")[0]
+        if run_date is None:
+            # Use generated_at as transaction date (without time for historical daily daily signals)
+            run_date = generated_at.split("T")[0]
+
         
         # 3. Insert market snapshot
         print(f"  Inserting market snapshot for {generated_at}...")
@@ -221,6 +257,73 @@ def write_to_db(data, algo_version="v1.2.0"):
         
     except Exception as e:
         print(f"[DB] Error writing to PostgreSQL: {e}")
+        if conn:
+            conn.rollback()
+    finally:
+        if conn:
+            cur.close()
+            conn.close()
+
+def write_daily_prices_to_db(stock_dfs):
+    """
+    Writes the daily historical prices for all symbols (including benchmark indexes)
+    to the PostgreSQL database.
+    """
+    db_url = os.environ.get("DATABASE_URL")
+    if not db_url:
+        return
+
+    print("\n[DB] Writing daily price history to database...")
+    conn = None
+    try:
+        conn = psycopg2.connect(db_url)
+        cur = conn.cursor()
+        
+        # Ensure daily_prices table is initialized
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS daily_prices (
+                date DATE NOT NULL,
+                symbol VARCHAR(10) NOT NULL,
+                open NUMERIC(10,2),
+                high NUMERIC(10,2),
+                low NUMERIC(10,2),
+                close NUMERIC(10,2) NOT NULL,
+                volume BIGINT,
+                PRIMARY KEY (date, symbol)
+            );
+        """)
+        cur.execute("CREATE INDEX IF NOT EXISTS idx_daily_prices_query ON daily_prices(symbol, date);")
+        
+        row_count = 0
+        for symbol, df in stock_dfs.items():
+            clean_symbol = symbol.replace(".AX", "")
+            for index, row in df.iterrows():
+                date_str = index.strftime("%Y-%m-%d")
+                
+                cur.execute("""
+                    INSERT INTO daily_prices (date, symbol, open, high, low, close, volume)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s)
+                    ON CONFLICT (date, symbol) DO UPDATE SET
+                        open = EXCLUDED.open,
+                        high = EXCLUDED.high,
+                        low = EXCLUDED.low,
+                        close = EXCLUDED.close,
+                        volume = EXCLUDED.volume;
+                """, (
+                    date_str,
+                    clean_symbol,
+                    to_float(row.get("Open")),
+                    to_float(row.get("High")),
+                    to_float(row.get("Low")),
+                    to_float(row.get("Close")),
+                    to_int(row.get("Volume"))
+                ))
+                row_count += 1
+                
+        conn.commit()
+        print(f"[DB] Successfully saved {row_count} historical price records to PostgreSQL!")
+    except Exception as e:
+        print(f"[DB] Error writing daily prices: {e}")
         if conn:
             conn.rollback()
     finally:

@@ -2,6 +2,8 @@ import json
 import os
 import time
 from datetime import datetime, timezone
+from dotenv import load_dotenv
+load_dotenv()
 
 # =========================================================
 # 清除沙盒环境中可能阻断外网的局部代理环境变量，确保直连拉取真实数据
@@ -20,10 +22,9 @@ from waneye_scraper import fetch_waneye_data, analyze_waneye_sentiment, match_te
 from macro_fetcher import fetch_macro_indicators, fetch_ticker, fetch_ticker_news_sentiment
 from stock_analyzer import SECTORS, ALL_SYMBOLS, analyze_stock, calc_sector_stats, calculate_trends
 from mock_generator import generate_mock_data
-from db_writer import write_to_db
+from db_writer import write_to_db, write_daily_prices_to_db
 from backtest_engine import run_backtest
-
-ALGO_VERSION = "v1.2.0"
+from strategy_config import ALGO_VERSION, STRATEGY_CONFIG
 
 def main():
     print("=" * 55)
@@ -32,6 +33,7 @@ def main():
 
     warnings_list = []
     use_mock = False
+    stock_dfs = {}
 
     # 1. 抓取 Waneye 全球宏观与舆情数据 (做为行业舆情指标支撑)
     print("\n[1/7] 正在抓取 Waneye.com 全球金融情绪与头条...")
@@ -252,6 +254,9 @@ def main():
             else:
                 failed_count += 1
 
+        if index_df is not None and not index_df.empty:
+            stock_dfs["^AORD"] = index_df
+
         if failed_count > 0:
             warnings_list.append(f"个股拉取出现部分缺失，失败数: {failed_count}/{len(ALL_SYMBOLS)}，系统在降级数据源下运行")
             
@@ -375,7 +380,11 @@ def main():
         json.dump(output, f, ensure_ascii=False, indent=2)
 
     # 8. 同步写入 PostgreSQL 数据库
-    write_to_db(output, ALGO_VERSION)
+    latest_trading_date = aligned_dates[-1] if ('aligned_dates' in locals() and aligned_dates) else None
+    write_to_db(output, ALGO_VERSION, run_date=latest_trading_date)
+
+    if not use_mock and stock_dfs:
+        write_daily_prices_to_db(stock_dfs)
 
     # 9. 执行回测计算，并生成静态 backtest.json
     run_backtest(ALGO_VERSION)

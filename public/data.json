@@ -1,511 +1,552 @@
 {
-  "generated_at": "2026-06-20T02:05:10.337993+00:00",
+  "generated_at": "2026-06-20T04:32:38.960396+00:00",
   "data_lineage": "real",
   "trading_state": "medium_risk",
   "risk_level": "medium_risk",
   "warnings": [
-    "检测到中度市场风险 (Waneye 得分 65, 威胁指数 9.5)，系统冻结新增仓，并下发减仓避险提示"
+    "检测到中度市场风险 (Waneye 得分 65, 威胁指数 11.5)，系统冻结新增仓，并下发减仓避险提示"
   ],
   "halt_signals": false,
   "waneye": {
     "score": 65,
     "sentiment": "Positive",
     "highlights": [
-      "Iran nuclear talks hit early snag, causing oil price volatility and stalling stock market rally",
-      "Fed holds rates steady amid fresh inflation concerns under Trump's new chairman",
-      "Jio Platforms files for India's largest IPO, signaling strong tech and telecom growth",
-      "SpaceX post-IPO frenzy cools, with shares falling and valuation questioned by Michael Burry",
-      "Gold prices decline on hawkish Fed and peace deal jitters, while long bonds gain",
-      "Micron stock hits record high on Apple's higher prices, boosting AI chip trade",
-      "Gas prices fall below $4 for first time since March, providing consumer relief",
-      "Alamos Gold shares plunge after earthquake-induced output cut",
-      "UK bonds fall on Burnham win, raising political risk in markets",
-      "Canada regulator cuts bank capital levels to boost lending, signaling risk-on stance"
+      "Fed holds rates steady with hawkish stance, boosting rate-hike bets and pressuring gold and bonds.",
+      "US-Iran nuclear talks hit early snag, delaying peace deal and supporting oil prices amid geopolitical risk.",
+      "SpaceX stock slumps 24% off peak, with bankers preparing a $20B+ bond sale; Jim Cramer warns buyers.",
+      "Nvidia invests $10B in AI buildout, deepening sector presence; semiconductor ETF SMH adds $6.9B in flows.",
+      "Cathie Wood dumps nearly $60M in growth stocks, signaling rotation or profit-taking.",
+      "Ghana weighs local control of Gold Fields' biggest mine, highlighting resource nationalism risks.",
+      "Japan core inflation holds steady, BOJ may hike to 1%; Nikkei closes above 70,000 for first time.",
+      "Europe gas storages get little reprieve from Iran deal; oil storage hubs hit decades-low levels.",
+      "AI literacy triples job security per Gallup; AI chip location tracking bill gains industry support.",
+      "Starbucks cuts UK/HK office jobs; Asda slumps to near £1B loss; UK bonds fall on political risk."
     ],
     "headlines": [
       {
-        "title": "First Quantum Deemed Broadly Compliant at Panama Copper Mine",
-        "url": "https://www.bloomberg.com/news/articles/2026-06-19/panama-says-audit-found-broad-compliance-at-idled-copper-mine"
-      },
-      {
-        "title": "Vitol Won Emergency Zambia Fuel Deal That Drew IMF Scrutiny",
-        "url": "https://www.bloomberg.com/news/articles/2026-06-19/vitol-won-emergency-zambia-fuel-supply-deal-that-imf-questioned"
-      },
-      {
-        "title": "Ambani’s Jio Platforms Files For Long-Awaited India IPO",
-        "url": "https://www.bloomberg.com/news/articles/2026-06-19/mukesh-ambani-says-jio-platforms-to-file-its-ipo-papers-friday"
-      },
-      {
-        "title": "Some Latino business owners in Texas regret Trump votes heading into midterms",
-        "url": "https://www.nbcnews.com/video/latino-support-for-trump-shrinks-with-business-owners-focused-on-economy-265401413679"
-      },
-      {
-        "title": "Stock Market Today: Nasdaq Jumps, Oil Is Now Close to Pre-Iran War Prices — Live Updates - WSJ",
-        "url": "https://www.wsj.com/livecoverage/stock-market-today-dow-sp-500-nasdaq-06-18-2026"
-      },
-      {
-        "title": "Alamos Gold Shares Plunge on Output Cut After Earthquake at Mine",
-        "url": "https://www.bloomberg.com/news/articles/2026-06-19/alamos-gold-shares-plunge-on-output-cut-after-earthquake-at-mine"
-      },
-      {
-        "title": "Micron Stock: Why Apple’s Higher Prices Sent Shares to a Record High - Barron's Barron's",
-        "url": "https://www.barrons.com/articles/micron-stock-price-apple-memory-chip-59a3dbf6"
-      },
-      {
-        "title": "Fed holds interest rates steady as Trump’s new chairman faces fresh inflation woes",
-        "url": "https://www.nbcnews.com/business/economy/inflation-kevin-warsh-fed-fomc-meeting-rcna350411"
-      },
-      {
-        "title": "3 Utility Stocks For Years of Passive Income",
-        "url": "https://finance.yahoo.com/markets/stocks/articles/3-utility-stocks-years-passive-165124960.html"
-      },
-      {
-        "title": "Asian Oil Buyers Brace for Flood of Crude From Persian Gulf",
-        "url": "https://www.bloomberg.com/news/newsletters/2026-06-19/asian-oil-buyers-brace-for-flood-of-crude-from-persian-gulf"
-      },
-      {
-        "title": "News Corporation Stock: Is NWS Underperforming the Communication Service Sector?",
-        "url": "https://finance.yahoo.com/markets/stocks/articles/news-corporation-stock-nws-underperforming-160542644.html"
-      },
-      {
-        "title": "米イラン和平合意、日銀1％に利上げ、東証終値で初の7万円台に─1週間のニュース5選",
-        "url": "https://www.bloomberg.com/jp/news/newsletters/2026-06-19/TGWD01KGZB4S00"
-      },
-      {
-        "title": "Ghana Is Weighing Local Control of Gold Fields’ Biggest Mine",
-        "url": "https://www.bloomberg.com/news/articles/2026-06-19/ghana-is-weighing-local-control-of-gold-fields-biggest-mine"
-      },
-      {
-        "title": "Diversify across equities",
-        "url": "https://www.ubs.com/us/en/wealth-management/insights/market-news/article.3478047.html"
-      },
-      {
-        "title": "Best money market account rates today, Thursday, June 18, 2026: Earn up to 4.01% APY",
-        "url": "https://finance.yahoo.com/personal-finance/banking/article/money-market-account-rates-today-thursday-june-18-2026-100000214.html"
-      },
-      {
-        "title": "Stocks Stall as Iran Nuclear Talks Hit Early Snag: Markets Wrap",
-        "url": "https://www.bloomberg.com/news/articles/2026-06-18/asian-stocks-to-rise-as-us-iran-deal-lifts-mood-markets-wrap"
-      },
-      {
-        "title": "Safeguards For How To Invest In The SpaceX IPO And Beyond - Investor's Business Daily",
-        "url": "https://www.investors.com/how-to-invest/how-to-invest-in-ipo-stocks-spacex-anthropic-openai-deep-fission/"
-      },
-      {
-        "title": "Mortgage rates dropped this week as Iran peace deal took shape: Mortgage and refinance interest rates today, June 18, 2026",
-        "url": "https://finance.yahoo.com/personal-finance/mortgages/article/mortgage-rates-dropped-this-week-as-iran-peace-deal-took-shape-mortgage-and-refinance-interest-rates-today-june-18-2026-100000045.html"
-      },
-      {
-        "title": "Wheat Falling Back on Thursday",
-        "url": "https://finance.yahoo.com/markets/commodities/articles/wheat-falling-back-thursday-164730576.html"
-      },
-      {
-        "title": "Latin American FX Edge Higher With Markets in ‘Holding Pattern’",
-        "url": "https://www.bloomberg.com/news/articles/2026-06-19/emerging-equities-touch-record-high-as-iran-deal-takes-effect"
+        "title": "Value Investing Legend Seth Klarman: Masters in Business",
+        "url": "https://www.bloomberg.com/news/videos/2026-06-19/value-investing-legend-seth-klarman-masters-in-business-video"
       },
       {
         "title": "Aspen Disruption Triggers South Africa Contraceptive Shortage",
         "url": "https://www.bloomberg.com/news/articles/2026-06-19/aspen-disruption-triggers-south-africa-contraceptive-shortage"
       },
       {
-        "title": "Americans see a huge divide between haves and have-nots, new poll shows",
-        "url": "https://www.nbcnews.com/politics/politics-news/different-worlds-americans-see-huge-divide-haves-nots-new-poll-shows-rcna350523"
+        "title": "The Bull and Bear Case on the Fed",
+        "url": "https://www.wsj.com/livecoverage/stock-market-today-dow-sp-500-nasdaq-06-18-2026/card/the-bull-and-bear-case-on-the-fed-Vn5oVgOd3PQofBoSdsHR?siteid=yhoof2&yptr=yahoo"
       },
       {
-        "title": "Is Everest Group Stock Underperforming the Nasdaq?",
-        "url": "https://finance.yahoo.com/markets/stocks/articles/everest-group-stock-underperforming-nasdaq-171415787.html"
+        "title": "Ghana Is Weighing Local Control of Gold Fields’ Biggest Mine",
+        "url": "https://www.bloomberg.com/news/articles/2026-06-19/ghana-is-weighing-local-control-of-gold-fields-biggest-mine"
       },
       {
-        "title": "Gold prices today, Thursday, June 18, 2026: Prices feeling a Fed hangover despite Iran peace deal",
-        "url": "https://finance.yahoo.com/personal-finance/investing/article/gold-prices-today-thursday-june-18-2026-prices-feeling-a-fed-hangover-despite-iran-peace-deal-110614912.html"
+        "title": "Behind the Scenes: Block 450 JVM Repositories Into Monorepo to Reduce Dependency Drift",
+        "url": "https://www.infoq.com/news/2026/06/block-450-jvm-monorepo-migration/"
       },
       {
-        "title": "IPO Stock Of The Week: AI Data Center Leader Everus Construction Eyes Latest Buy Point",
-        "url": "https://www.investors.com/stock-lists/ipo-analysis/ai-stock-everus-ecg/?src=A00220&yptr=yahoo"
+        "title": "Traders boost US rate-hike bets on hawkish Fed",
+        "url": "https://economictimes.indiatimes.com/markets/us-stocks/news/traders-boost-us-rate-hike-bets-on-hawkish-fed/articleshow/131869433.cms"
       },
       {
-        "title": "Kardigan rises in Nasdaq debut after upsized $400 million IPO",
-        "url": "https://finance.yahoo.com/markets/stocks/articles/kardigan-rises-nasdaq-debut-upsized-164821798.html"
-      },
-      {
-        "title": "AST SpaceMobile Shares Rise on Successful Bluebird Satellite Launches. What This Means for ASTS Stock.",
-        "url": "https://finance.yahoo.com/markets/stocks/articles/ast-spacemobile-shares-rise-successful-160644519.html"
-      },
-      {
-        "title": "Oil Gains as Iran War Negotiations Falter, Tanker Movements Slow",
-        "url": "https://www.bloomberg.com/news/articles/2026-06-18/latest-oil-market-news-and-analysis-for-june-19"
-      },
-      {
-        "title": "White House talks with Anthropic shift to setting AI security rules - Politico Politico",
-        "url": "https://www.politico.com/news/2026/06/18/white-house-talks-with-anthropic-shift-to-setting-ai-security-rules-00967758"
-      },
-      {
-        "title": "Long Bonds Were a Good Investment This Week",
-        "url": "https://www.barrons.com/livecoverage/stock-market-news-today-061826/card/long-bonds-were-a-good-investment-this-week-PuTqciVrNzGOvo1ahADr?siteid=yhoof2&yptr=yahoo"
-      },
-      {
-        "title": "UK Bonds Fall as Burnham Win Leaves Markets Speculating on Risks",
-        "url": "https://www.bloomberg.com/news/articles/2026-06-19/uk-bonds-fall-as-burnham-win-oil-prices-renew-fiscal-concerns"
-      },
-      {
-        "title": "Car Dealer Global Auto Is Said to Weigh Toronto IPO This Year",
-        "url": "https://www.bloomberg.com/news/articles/2026-06-19/car-dealer-global-auto-is-said-to-weigh-toronto-ipo-this-year"
-      },
-      {
-        "title": "Finastra Sells Core Banking Business to Focus on Payments",
-        "url": "https://www.pymnts.com/news/banking/2026/finastra-sells-core-banking-business-to-focus-on-payments-and-lending/"
-      },
-      {
-        "title": "Sebi board approves reintroducing open-market window for share buybacks from August 1",
-        "url": "https://economictimes.indiatimes.com/markets/stocks/news/sebi-board-approves-reintroducing-open-market-window-for-buybacks/articleshow/131858365.cms?from=mdr"
-      },
-      {
-        "title": "He made money on SpaceX's IPO — but leaving $60,000 on the table made him and others 'feel like idiots'",
-        "url": "https://finance.yahoo.com/markets/stocks/articles/made-money-spacexs-ipo-leaving-163500384.html"
-      },
-      {
-        "title": "Silver prices today, Thursday, June 18, 2026: Holding following signed deal, inflation still a concern",
-        "url": "https://finance.yahoo.com/personal-finance/investing/article/silver-prices-today-thursday-june-18-2026-holding-following-signed-deal-inflation-still-a-concern-112916113.html"
-      },
-      {
-        "title": "Gas prices fall below $4 for the first time since March",
-        "url": "https://www.nbcnews.com/business/consumer/gas-prices-below-4-dollars-rcna350673"
-      },
-      {
-        "title": "Bitcoin and ethereum prices today, Thursday, June 18, 2026: Prices sliding despite Iran peace deal",
-        "url": "https://finance.yahoo.com/personal-finance/investing/article/bitcoin-and-ethereum-prices-today-thursday-june-18-2026-prices-sliding-despite-iran-peace-deal-115022443.html"
-      },
-      {
-        "title": "Michael Burry is questioning SpaceX's $3-trillion market valuation — and says he'd be tempted to bet against it",
-        "url": "https://finance.yahoo.com/markets/stocks/articles/michael-burry-questioning-spacexs-3-164000469.html"
-      },
-      {
-        "title": "Ambani’s Jio Could Be India’s Biggest IPO",
-        "url": "https://www.bloomberg.com/news/videos/2026-06-19/ambani-s-jio-could-be-india-s-biggest-ipo-video"
-      },
-      {
-        "title": "Europe Gas Storages Get Little Reprieve From Iran Peace Deal",
-        "url": "https://www.bloomberg.com/news/articles/2026-06-19/europe-gas-slide-fails-to-boost-incentive-for-winter-stockpiling"
-      },
-      {
-        "title": "Starbucks Cuts UK, Hong Kong Office Jobs in Restructuring Effort",
-        "url": "https://www.bloomberg.com/news/articles/2026-06-19/starbucks-cuts-uk-hong-kong-office-jobs-in-restructuring-effort"
-      },
-      {
-        "title": "North East supermarket to shut its doors as half-price closing down sale launched",
-        "url": "https://www.chroniclelive.co.uk/whats-on/shopping/north-east-supermarket-shut-its-34151202"
-      },
-      {
-        "title": "Bill that would mandate AI chip location tracking gains industry support",
-        "url": "https://www.nbcnews.com/tech/tech-news/chips-security-act-gains-industry-support-letter-rcna350500"
-      },
-      {
-        "title": "Gold Set for Weekly Loss on Hawkish Fed and Peace Deal Jitters",
-        "url": "https://www.bloomberg.com/news/articles/2026-06-18/gold-set-for-weekly-loss-as-hawkish-fed-outweighs-peace-deal"
-      },
-      {
-        "title": "Moderna just got a signal investors can’t ignore",
-        "url": "https://finance.yahoo.com/healthcare/articles/moderna-just-got-signal-investors-164925377.html"
+        "title": "Dems raked in millions from employees at firms newly identified as 'Chinese military companies' - Fox News Fox News",
+        "url": "https://www.foxnews.com/politics/dems-raked-millions-from-employees-firms-newly-identified-chinese-military-companies"
       },
       {
         "title": "Cheaper borrowing costs are out of reach for now. Trump’s Fed chair wants to change that.",
         "url": "https://www.nbcnews.com/business/consumer/lower-interest-rates-kevin-warsh-rcna350724"
       },
       {
-        "title": "Russia Sells Stake in Seized Top Gold Miner for $1.3 Billion",
-        "url": "https://www.bloomberg.com/news/articles/2026-06-19/russia-sells-stake-in-seized-top-gold-miner-for-1-3-billion"
+        "title": "Take-Two Interactive Software, Inc (TTWO): GTA 6 Release and Bookings Insights",
+        "url": "https://finance.yahoo.com/media-advertising/articles/two-interactive-software-inc-ttwo-211403507.html"
       },
       {
-        "title": "Environmental damages of the top ten percent consumers exceed global climate and biodiversity funding gaps - Nature Nature.com",
-        "url": "https://www.nature.com/articles/s44458-026-00079-x"
+        "title": "Cathie Wood dumps nearly $60 million in popular growth stocks",
+        "url": "https://finance.yahoo.com/markets/stocks/articles/cathie-wood-dumps-nearly-60-223300469.html"
       },
       {
-        "title": "O'Callaghan confirms 27 critical incidents at IPAS centres so far in 2026",
-        "url": "https://www.breakingnews.ie/ireland/ocallaghan-confirms-27-critical-incidents-at-ipas-centre-so-far-in-2026-1915794.html"
+        "title": "NVIDIA Corporation (NVDA) Invests in a $10B AI Buildout Initiative",
+        "url": "https://finance.yahoo.com/technology/ai/articles/nvidia-corporation-nvda-invests-10b-211854588.html"
       },
       {
-        "title": "Glass House Brands Announces Voting Results Following Annual Meeting",
-        "url": "https://www.manilatimes.net/2026/06/19/tmt-newswire/globenewswire/glass-house-brands-announces-voting-results-following-annual-meeting/2369042"
+        "title": "Kevin Warsh Comments Send Shiver Down Investors’ Spines. Would He Really ‘Murder This Bull Market?’",
+        "url": "https://finance.yahoo.com/markets/stocks/articles/kevin-warsh-comments-send-shiver-204546502.html"
       },
       {
-        "title": "‘Take Risk’: Canada Regulator Cuts Bank Capital Level to Boost Lending",
-        "url": "https://www.bloomberg.com/news/articles/2026-06-19/-take-risk-canada-regulator-cuts-bank-capital-level-to-boost-lending"
+        "title": "Meta Platforms, Inc. (META): A Top Growth Stock to Buy Pursuing Data Centers Opportunities in India",
+        "url": "https://finance.yahoo.com/technology/articles/meta-platforms-inc-meta-top-212041730.html"
       },
       {
-        "title": "Stocks market today: Dow, S&P 500, Nasdaq rally amid Iran deal optimism as AI chip trade reignites - Yahoo Finance Yahoo Entertainment",
-        "url": "https://finance.yahoo.com/markets/live/stocks-market-today-dow-sp-500-nasdaq-rally-amid-iran-deal-optimism-as-ai-chip-trade-reignites-230530576.html"
+        "title": "Corn Heads into the Long Weekend with Weakness",
+        "url": "https://finance.yahoo.com/markets/commodities/articles/corn-heads-long-weekend-weakness-203745199.html"
       },
       {
-        "title": "iShares Asia Pacific UCITS Dividend ETF. 5% Yield, 20 Years, Your Payout Never Grows.",
-        "url": "https://investmentmoats.com/income-planning/ishares-asia-pacific-ucits-dividend-etf-payout-never-grows/"
+        "title": "Stock Market Today: Nasdaq, Russell 2000 Pace Rebound; SpaceX Slumps 24% Off Its Peak",
+        "url": "https://www.investors.com/market-trend/stock-market-today/dow-jones-sp500-nasdaq-jobless-claims-intel-stock-intc-trump/?src=A00220&yptr=yahoo"
       },
       {
-        "title": "Jeff Bezos predicts AI will create a labor shortage, not replace human workers across the economy - Fox Business Fox Business",
-        "url": "https://www.foxbusiness.com/economy/jeff-bezos-predicts-ai-create-labor-shortage-not-replace-human-workers-across-economy"
+        "title": "Vitol Won Emergency Zambia Fuel Deal That Drew IMF Scrutiny",
+        "url": "https://www.bloomberg.com/news/articles/2026-06-19/vitol-won-emergency-zambia-fuel-supply-deal-that-imf-questioned"
       },
       {
-        "title": "How to prepare for 4 big risks facing any retirement plan",
-        "url": "https://finance.yahoo.com/markets/stocks/articles/prepare-4-big-risks-facing-164548151.html"
-      },
-      {
-        "title": "Brookfield Is Said to Lead Bidding for Drahi’s XpFibre Business",
-        "url": "https://www.bloomberg.com/news/articles/2026-06-19/brookfield-is-said-to-lead-bidding-for-drahi-s-xpfibre-business"
-      },
-      {
-        "title": "Critical oil storage hubs hit decades-low levels with no relief in sight",
-        "url": "https://www.nbcnews.com/business/energy/cushing-oil-reserves-stress-iran-war-rcna350536"
-      },
-      {
-        "title": "Billionaire Ron Baron Put $1 Billion Into SpaceX at the IPO. Here's Why He Calls It \"The Largest Company on the Planet\" in the Making.",
-        "url": "https://finance.yahoo.com/markets/stocks/articles/billionaire-ron-baron-put-1-165100147.html"
-      },
-      {
-        "title": "India Stock Regulator Lets Firms Buy Back Shares From Market",
-        "url": "https://www.bloomberg.com/news/articles/2026-06-19/india-stock-regulator-lets-firms-buy-back-shares-from-market"
-      },
-      {
-        "title": "easyJet’s Takeover Hopes Hit Turbulence",
-        "url": "https://finance.yahoo.com/markets/stocks/articles/easyjet-takeover-hopes-hit-turbulence-161952296.html"
-      },
-      {
-        "title": "SpaceX bankers prepare for potential $20 billion bond offering, sources say",
-        "url": "https://finance.yahoo.com/markets/stocks/articles/spacex-bankers-prepare-bond-sale-165833464.html"
-      },
-      {
-        "title": "Waymo recalls nearly 4,000 robotaxis after cars enter freeway work zones - Fox Business Fox Business",
-        "url": "https://www.foxbusiness.com/lifestyle/waymo-recalls-nearly-4000-robotaxis-after-cars-enter-freeway-work-zones"
-      },
-      {
-        "title": "Elliott, SVP Buy Braskem Debt Amid Restructuring Talks",
-        "url": "https://www.bloomberg.com/news/articles/2026-06-18/elliott-svp-buy-braskem-debt-amid-restructuring-talks"
-      },
-      {
-        "title": "Tesco Sinks as Muddy Weather Trumps World Cup Momentum",
-        "url": "https://finance.yahoo.com/markets/stocks/articles/tesco-sinks-muddy-weather-trumps-162319968.html"
-      },
-      {
-        "title": "Nigeria’s overdue technical correction wipes N8.24trn off stocks post",
-        "url": "https://businessday.ng/pro/article/nigerias-overdue-technical-correction-wipes-n8-24trn-off-stocks-post-t1/"
-      },
-      {
-        "title": "How To Boost Bank Of America's Already Attractive Dividend Yield",
-        "url": "https://www.investors.com/research/options/bank-of-america-bac-stock-options-dividend-yield-trading-income-markets/?src=A00220&yptr=yahoo"
-      },
-      {
-        "title": "Russian Central Bank Slashes Key Rate to 14.25%",
-        "url": "https://www.themoscowtimes.com/2026/06/19/russian-central-bank-slashes-key-rate-to-1425-a93053"
-      },
-      {
-        "title": "Magna Founder Stronach Found Guilty of Sexual Assault, CBC Says",
-        "url": "https://www.bloomberg.com/news/articles/2026-06-19/frank-stronach-magna-international-founder-guilty-of-sexual-assault"
-      },
-      {
-        "title": "HCLTech signs software partnership with Volkswagen subsidiary e.solutions",
-        "url": "https://finance.yahoo.com/technology/ai/articles/hcltech-signs-software-partnership-volkswagen-165016163.html"
-      },
-      {
-        "title": "Value Investing Legend Seth Klarman: Masters in Business",
-        "url": "https://www.bloomberg.com/news/videos/2026-06-19/value-investing-legend-seth-klarman-masters-in-business-video"
-      },
-      {
-        "title": "Cuba pushes through sweeping free-market reforms",
-        "url": "https://abcnews.com/Business/wireStory/cuba-pushes-sweeping-free-market-reforms-biggest-economic-134047041"
+        "title": "£7.4bn supply chain hunt starts for electricity network upgrade",
+        "url": "https://www.constructionenquirer.com/2026/06/19/7-4bn-supply-chain-hunt-starts-for-electricity-network-upgrade/"
       },
       {
         "title": "US, Iran Delay Nuclear Talks as Lebanon Clashes Worsen",
         "url": "https://www.bloomberg.com/news/videos/2026-06-19/us-iran-delay-nuclear-talks-as-lebanon-clashes-worsen-video"
       },
       {
-        "title": "Block Stock’s Unusual Options Activity Offers Something for Both Bulls and Bears",
-        "url": "https://finance.yahoo.com/markets/options/articles/block-stock-unusual-options-activity-173002284.html"
+        "title": "SpaceX Bankers Preparing for Bond Sale of at Least $20 Billion - Bloomberg.com",
+        "url": "https://www.bloomberg.com/news/articles/2026-06-18/spacex-bankers-preparing-for-bond-sale-of-at-least-20-billion"
       },
       {
-        "title": "Dutch Bros shares gain on growth strategy optimism, Phoenix expansion plans",
-        "url": "https://finance.yahoo.com/markets/stocks/articles/dutch-bros-shares-gain-growth-164900566.html"
+        "title": "Car Dealer Global Auto Is Said to Weigh Toronto IPO This Year",
+        "url": "https://www.bloomberg.com/news/articles/2026-06-19/car-dealer-global-auto-is-said-to-weigh-toronto-ipo-this-year"
+      },
+      {
+        "title": "6 Simple Questions to Ask Yourself So You Can Survive (and Maybe Thrive) Even in a True Bear Market",
+        "url": "https://finance.yahoo.com/markets/stocks/articles/6-simple-questions-ask-yourself-204818820.html"
+      },
+      {
+        "title": "Russia Sells Stake in Seized Top Gold Miner for $1.3 Billion",
+        "url": "https://www.bloomberg.com/news/articles/2026-06-19/russia-sells-stake-in-seized-top-gold-miner-for-1-3-billion"
+      },
+      {
+        "title": "What Does Piper Sandler’s Latest Call on Unity Software Inc (U) Stock Reveal?",
+        "url": "https://finance.yahoo.com/markets/stocks/articles/does-piper-sandler-latest-call-211415709.html"
+      },
+      {
+        "title": "Snap Inc (SNAP) Buys Illumix. Augmented Reality in Focus",
+        "url": "https://finance.yahoo.com/technology/articles/snap-inc-snap-buys-illumix-211756056.html"
+      },
+      {
+        "title": "‘Take Risk’: Canada Regulator Cuts Bank Capital Level to Boost Lending",
+        "url": "https://www.bloomberg.com/news/articles/2026-06-19/-take-risk-canada-regulator-cuts-bank-capital-level-to-boost-lending"
+      },
+      {
+        "title": "Bill that would mandate AI chip location tracking gains industry support",
+        "url": "https://www.nbcnews.com/tech/tech-news/chips-security-act-gains-industry-support-letter-rcna350500"
+      },
+      {
+        "title": "Fed holds interest rates steady as Trump’s new chairman faces fresh inflation woes",
+        "url": "https://www.nbcnews.com/business/economy/inflation-kevin-warsh-fed-fomc-meeting-rcna350411"
       },
       {
         "title": "Jim Cramer sends a stern message to SpaceX buyers",
         "url": "https://finance.yahoo.com/markets/stocks/articles/jim-cramer-sends-stern-message-024700597.html"
       },
       {
+        "title": "Americans see a huge divide between haves and have-nots, new poll shows",
+        "url": "https://www.nbcnews.com/politics/politics-news/different-worlds-americans-see-huge-divide-haves-nots-new-poll-shows-rcna350523"
+      },
+      {
+        "title": "AI Literacy Triples Job Security, New Gallup Data Shows",
+        "url": "https://www.forbes.com/sites/joetoscano1/2026/06/19/ai-literacy-triples-job-security-new-gallup-data-shows/"
+      },
+      {
+        "title": "Microsoft Corp (MSFT): Teams Getting Another Feature Boost",
+        "url": "https://finance.yahoo.com/technology/articles/microsoft-corp-msft-teams-getting-211317912.html"
+      },
+      {
+        "title": "Australia Detects H5 Bird Flu as Virus Reaches Every Continent",
+        "url": "https://www.bloomberg.com/news/articles/2026-06-20/australia-detects-h5-bird-flu-as-virus-reaches-every-continent"
+      },
+      {
+        "title": "Here’s Why Amazon.com, Inc. (AMZN) is a Top Growth Stock to Buy According to Ray Dalio’s Bridgewater",
+        "url": "https://finance.yahoo.com/technology/ai/articles/why-amazon-com-inc-amzn-211826478.html"
+      },
+      {
+        "title": "Adobe Inc (ADBE) Accepts a Tradeoff to Drive Business Growth",
+        "url": "https://finance.yahoo.com/technology/ai/articles/adobe-inc-adbe-accepts-tradeoff-211348146.html"
+      },
+      {
+        "title": "Critical oil storage hubs hit decades-low levels with no relief in sight",
+        "url": "https://www.nbcnews.com/business/energy/cushing-oil-reserves-stress-iran-war-rcna350536"
+      },
+      {
+        "title": "Prime Day is almost here: We found 50+ early deals already live on Apple, Sony, and Lego favorites - Mashable Mashable",
+        "url": "https://mashable.com/tech/best-early-amazon-prime-day-deals-2026"
+      },
+      {
+        "title": "Spain Weighs Financial Aid to Struggling Solar Power Industry",
+        "url": "https://www.bloomberg.com/news/articles/2026-06-19/spain-weighs-financial-aid-to-struggling-solar-power-industry"
+      },
+      {
+        "title": "Europe Gas Storages Get Little Reprieve From Iran Peace Deal",
+        "url": "https://www.bloomberg.com/news/articles/2026-06-19/europe-gas-slide-fails-to-boost-incentive-for-winter-stockpiling"
+      },
+      {
+        "title": "Ambani’s Jio Could Be India’s Biggest IPO",
+        "url": "https://www.bloomberg.com/news/videos/2026-06-19/ambani-s-jio-could-be-india-s-biggest-ipo-video"
+      },
+      {
+        "title": "Japan core inflation holds steady in May, matching expectations despite energy price concerns - CNBC",
+        "url": "https://www.cnbc.com/2026/06/19/japan-core-inflation-holds-steady-in-may-matching-expectations-despite-energy-price-concerns.html"
+      },
+      {
+        "title": "Wolfe Research Reaffirms Bullish View on Arista Networks (ANET) With $175 Price Target",
+        "url": "https://finance.yahoo.com/markets/stocks/articles/wolfe-research-reaffirms-bullish-view-212158801.html"
+      },
+      {
+        "title": "米イラン和平合意、日銀1％に利上げ、東証終値で初の7万円台に─1週間のニュース5選",
+        "url": "https://www.bloomberg.com/jp/news/newsletters/2026-06-19/TGWD01KGZB4S00"
+      },
+      {
+        "title": "ETF League Tables: VictoryShares Accumulates $2.6B",
+        "url": "https://finance.yahoo.com/markets/stocks/articles/etf-league-tables-victoryshares-accumulates-210006069.html"
+      },
+      {
         "title": "Absa to Lift Kenya Unit Stake to 85% in $239 Million Tender",
         "url": "https://www.bloomberg.com/news/articles/2026-06-18/absa-to-lift-kenya-unit-stake-to-85-in-239-million-tender"
       },
       {
-        "title": "Abu Dhabi’s $21 Billion Holding Firm Gets First ‘Buy’ Rating",
-        "url": "https://www.bloomberg.com/news/articles/2026-06-19/abu-dhabi-s-21-billion-holding-firm-gets-first-buy-rating"
+        "title": "Stocks Stall as Iran Nuclear Talks Hit Early Snag: Markets Wrap",
+        "url": "https://www.bloomberg.com/news/articles/2026-06-18/asian-stocks-to-rise-as-us-iran-deal-lifts-mood-markets-wrap"
       },
       {
-        "title": "Bain Capital CLO Tranche Defaults in Post-2008 First for Europe",
-        "url": "https://www.bloomberg.com/news/articles/2026-06-19/bain-capital-clo-tranche-defaults-in-post-2008-first-for-europe"
+        "title": "QS Stock Alert: QuantumScape Strikes a Solid-State Battery Deal With Honda",
+        "url": "https://finance.yahoo.com/markets/stocks/articles/qs-stock-alert-quantumscape-strikes-203010997.html"
       },
       {
-        "title": "GP Bullhound advised Uncovered on its acquisition by LBG Media",
-        "url": "https://www.gpbullhound.com/articles/gp-bullhound-advised-uncovered-on-its-acquisition-by-lbg-media/"
+        "title": "First Quantum Deemed Broadly Compliant at Panama Copper Mine",
+        "url": "https://www.bloomberg.com/news/articles/2026-06-19/panama-says-audit-found-broad-compliance-at-idled-copper-mine"
       },
       {
-        "title": "RBW Logistics acquires warehousing unit from World Group",
-        "url": "https://finance.yahoo.com/small-business/articles/rbw-logistics-acquires-warehousing-unit-173946691.html"
+        "title": "Swiss Re launches Alternative Capital Solutions team led by Wiget, for ILS and retro hedging",
+        "url": "https://www.artemis.bm/news/swiss-re-launches-alternative-capital-solutions-team-led-by-wiget-for-ils-and-retro-hedging/"
       },
       {
-        "title": "SpaceX shares fall as post-IPO frenzy loses steam",
-        "url": "https://finance.yahoo.com/markets/stocks/articles/spacex-shares-tumble-post-ipo-170153850.html"
-      },
-      {
-        "title": "Corn Heading into the Long Weekend with Losses",
-        "url": "https://finance.yahoo.com/markets/commodities/articles/corn-heading-long-weekend-losses-164730501.html"
+        "title": "Citi Touts Broadcom Inc. (AVGO) as a Top Chip Stock on Soaring Data Center Demand",
+        "url": "https://finance.yahoo.com/technology/articles/citi-touts-broadcom-inc-avgo-211906351.html"
       },
       {
         "title": "Canada Imposes Temporary 10% Tariff on Canned Vegetables",
         "url": "https://www.bloomberg.com/news/articles/2026-06-19/canada-imposes-temporary-10-tariff-on-canned-vegetables"
       },
       {
+        "title": "What If Amgen Stock's Patent Worries Are Hiding Its Real Growth Engine?",
+        "url": "https://finance.yahoo.com/healthcare/articles/amgen-stocks-patent-worries-hiding-205729437.html"
+      },
+      {
+        "title": "Ferguson Enterprises Stock: Attractive Model But A Muted Macro Environment (NYSE:FERG)",
+        "url": "https://seekingalpha.com/article/4916403-ferguson-enterprises-attractive-model-but-a-muted-macro-environment"
+      },
+      {
+        "title": "Tanker in Persian Gulf Resumes Voyage to Hormuz After U-Turn",
+        "url": "https://www.bloomberg.com/news/articles/2026-06-19/oil-supertanker-turns-back-on-voyage-out-of-the-persian-gulf"
+      },
+      {
+        "title": "Benchmark Reiterates Its Call on NetEase Inc (NTES) Stock. Here’s Why",
+        "url": "https://finance.yahoo.com/markets/stocks/articles/benchmark-reiterates-call-netease-inc-211810327.html"
+      },
+      {
+        "title": "Elliott, SVP Buy Braskem Debt Amid Restructuring Talks",
+        "url": "https://www.bloomberg.com/news/articles/2026-06-18/elliott-svp-buy-braskem-debt-amid-restructuring-talks"
+      },
+      {
+        "title": "Spain Weighs Financial Aid to Struggling Solar Power Industry",
+        "url": "https://www.bloomberg.com/news/articles/2026-06-19/spain-weighs-financial-aid-to-struggling-solar-power-industry?srnd=live-events-v2"
+      },
+      {
+        "title": "Nvidia Corp (NVDA) Continues to Deepen Presence Across Sectors",
+        "url": "https://finance.yahoo.com/technology/ai/articles/nvidia-corp-nvda-continues-deepen-211324514.html"
+      },
+      {
+        "title": "Key FDA committee unanimously recommends its first vaccine since 2023 - NPR NPR",
+        "url": "https://www.npr.org/2026/06/18/nx-s1-5863570/flu-vaccine-mrna-moderna-fda"
+      },
+      {
+        "title": "Brookfield Is Said to Lead Bidding for Drahi’s XpFibre Business",
+        "url": "https://www.bloomberg.com/news/articles/2026-06-19/brookfield-is-said-to-lead-bidding-for-drahi-s-xpfibre-business"
+      },
+      {
+        "title": "UK Bonds Fall as Burnham Win Leaves Markets Speculating on Risks",
+        "url": "https://www.bloomberg.com/news/articles/2026-06-19/uk-bonds-fall-as-burnham-win-oil-prices-renew-fiscal-concerns"
+      },
+      {
+        "title": "Is Advanced Micro Devices, Inc. (AMD) One of the Best Growth Stocks to Buy, According to Billionaire Ray Dalio’s Bridgewater Associates?",
+        "url": "https://finance.yahoo.com/markets/stocks/articles/advanced-micro-devices-inc-amd-211950859.html"
+      },
+      {
+        "title": "Oil Gains as Iran War Negotiations Falter, Tanker Movements Slow",
+        "url": "https://www.bloomberg.com/news/articles/2026-06-18/latest-oil-market-news-and-analysis-for-june-19"
+      },
+      {
+        "title": "Cutting Jobs and Chasing AI: How to Play the Rackspace Stock Transformation Story Here",
+        "url": "https://finance.yahoo.com/technology/ai/articles/cutting-jobs-chasing-ai-play-210505680.html"
+      },
+      {
+        "title": "Latin American FX Edge Higher With Markets in ‘Holding Pattern’",
+        "url": "https://www.bloomberg.com/news/articles/2026-06-19/emerging-equities-touch-record-high-as-iran-deal-takes-effect"
+      },
+      {
+        "title": "Ranch lovers, rejoice: Kraft to debut TSA‑friendly kit amid viral craze - KTLA KTLA Los Angeles",
+        "url": "https://ktla.com/news/nationworld/ranch-obsession-world-cup-kraft-tsa-compliant-kit/"
+      },
+      {
+        "title": "Baidu’s (BIDU) Kunlunxin Chip Unit Draws ByteDance Interest Ahead of Potential IPO",
+        "url": "https://finance.yahoo.com/technology/ai/articles/baidu-bidu-kunlunxin-chip-unit-211744730.html"
+      },
+      {
+        "title": "Stock Market Forecast For Next Six Months: Why More Gains May Lie Ahead",
+        "url": "https://www.investors.com/news/stock-market-forecast-next-six-months-2026-ai-stocks/?src=A00220&yptr=yahoo"
+      },
+      {
+        "title": "Leader's Premium: The math behind Jio Platforms' price",
+        "url": "https://economictimes.indiatimes.com/markets/ipos/fpos/leaders-premium-the-math-behind-jio-platforms-price/articleshow/131869405.cms"
+      },
+      {
+        "title": "UK supermarket Asda slumps to near £1 billion annual loss",
+        "url": "https://www.rte.ie/news/business/2026/0619/1579360-uk-supermarket-asda-slumps-to-near-l1-billion-annual-loss/"
+      },
+      {
+        "title": "India Stock Regulator Lets Firms Buy Back Shares From Market",
+        "url": "https://www.bloomberg.com/news/articles/2026-06-19/india-stock-regulator-lets-firms-buy-back-shares-from-market"
+      },
+      {
+        "title": "Cordiant Digital Infrastructure: 16.3% NAV return, FTSE 250 entry & 100MW data centre upside",
+        "url": "https://finance.yahoo.com/video/cordiant-digital-infrastructure-16-3-205613657.html"
+      },
+      {
+        "title": "Some Latino business owners in Texas regret Trump votes heading into midterms",
+        "url": "https://www.nbcnews.com/video/latino-support-for-trump-shrinks-with-business-owners-focused-on-economy-265401413679"
+      },
+      {
+        "title": "ETF Fund Flows: SMH Adds $6.9B on Semiconductor Fervor",
+        "url": "https://finance.yahoo.com/markets/stocks/articles/etf-fund-flows-smh-adds-210005598.html"
+      },
+      {
+        "title": "Magna Founder Stronach Found Guilty of Sexual Assault, CBC Says",
+        "url": "https://www.bloomberg.com/news/articles/2026-06-19/frank-stronach-magna-international-founder-guilty-of-sexual-assault"
+      },
+      {
+        "title": "The Cows of Wrath: Here’s What Corn, Cattle, and Quantified Data Are Telling Us About a US Farm Crisis",
+        "url": "https://finance.yahoo.com/markets/commodities/articles/cows-wrath-corn-cattle-quantified-211444021.html"
+      },
+      {
+        "title": "Starbucks Cuts UK, Hong Kong Office Jobs in Restructuring Effort",
+        "url": "https://www.bloomberg.com/news/articles/2026-06-19/starbucks-cuts-uk-hong-kong-office-jobs-in-restructuring-effort"
+      },
+      {
+        "title": "SpaceX stock drops after breaking 3-day winning streak",
+        "url": "https://finance.yahoo.com/markets/stocks/article/spacex-stock-drops-after-breaking-3-day-winning-streak-124809291.html"
+      },
+      {
+        "title": "USA Rare Earth Now Has $3.5 Billion to Establish a \"Mine-to-Magnet\" Business That Is Crucial to National Security. Is the Stock a Buy Today?",
+        "url": "https://finance.yahoo.com/markets/stocks/articles/usa-rare-earth-now-3-205000016.html"
+      },
+      {
+        "title": "Bain Capital CLO Tranche Defaults in Post-2008 First for Europe",
+        "url": "https://www.bloomberg.com/news/articles/2026-06-19/bain-capital-clo-tranche-defaults-in-post-2008-first-for-europe"
+      },
+      {
+        "title": "Alamos Gold Shares Plunge on Output Cut After Earthquake at Mine",
+        "url": "https://www.bloomberg.com/news/articles/2026-06-19/alamos-gold-shares-plunge-on-output-cut-after-earthquake-at-mine"
+      },
+      {
+        "title": "Michael O’Leary to head Ryanair for another six years under new contract",
+        "url": "https://www.thejournal.ie/michael-oleary-to-head-ryanair-for-another-six-years-under-new-contract-7076182-Jun2026/"
+      },
+      {
+        "title": "Amrize to Modernize Montreal Area Cement Plant to be Most Advanced in Eastern Canada",
+        "url": "https://www.businesswire.com/news/home/20260619721310/en/Amrize-to-Modernize-Montreal-Area-Cement-Plant-to-be-Most-Advanced-in-Eastern-Canada"
+      },
+      {
+        "title": "Celebrity-Favorite Retailer Reformation Prepares for Summer IPO",
+        "url": "https://www.wsj.com/business/retail/celebrity-favorite-retailer-reformation-prepares-for-summer-ipo-da9d1f78?siteid=yhoof2&yptr=yahoo"
+      },
+      {
+        "title": "Can Roblox Corp (RBLX) Exceed Bookings Target After Russia Ban Reversal?",
+        "url": "https://finance.yahoo.com/markets/stocks/articles/roblox-corp-rblx-exceed-bookings-211426491.html"
+      },
+      {
+        "title": "Waymo recalls nearly 4,000 robotaxis after cars enter freeway work zones - Fox Business Fox Business",
+        "url": "https://www.foxbusiness.com/lifestyle/waymo-recalls-nearly-4000-robotaxis-after-cars-enter-freeway-work-zones"
+      },
+      {
+        "title": "Abu Dhabi’s $21 Billion Holding Firm Gets First ‘Buy’ Rating",
+        "url": "https://www.bloomberg.com/news/articles/2026-06-19/abu-dhabi-s-21-billion-holding-firm-gets-first-buy-rating"
+      },
+      {
+        "title": "Environmental damages of the top ten percent consumers exceed global climate and biodiversity funding gaps - Nature Nature.com",
+        "url": "https://www.nature.com/articles/s44458-026-00079-x"
+      },
+      {
+        "title": "Taiwan Semiconductor Manufacturing Company Limited (TSM) In Spotlight Amid Taiwan Chip Curbs on China",
+        "url": "https://finance.yahoo.com/technology/ai/articles/taiwan-semiconductor-manufacturing-company-limited-211938783.html"
+      },
+      {
+        "title": "Is Marvell Technology, Inc. (MRVL) The Best Growth Stock to Buy?",
+        "url": "https://finance.yahoo.com/technology/articles/marvell-technology-inc-mrvl-best-212025235.html"
+      },
+      {
+        "title": "Gold Set for Weekly Loss on Hawkish Fed and Peace Deal Jitters",
+        "url": "https://www.bloomberg.com/news/articles/2026-06-18/gold-set-for-weekly-loss-as-hawkish-fed-outweighs-peace-deal"
+      },
+      {
+        "title": "VS Industry, E&O, Cengild Medical, Ocean Vantage, TWL Holdings, Vestland, Prestar Resources",
+        "url": "https://theedgemalaysia.com/node/807613"
+      },
+      {
+        "title": "How Does Alphabet Inc (GOOGL)’s Metaverse Push Look Like?",
+        "url": "https://finance.yahoo.com/technology/ai/articles/does-alphabet-inc-googl-metaverse-211332301.html"
+      },
+      {
         "title": "Global Stocks End Strong Week on Cautious Note",
         "url": "https://www.bloomberg.com/news/videos/2026-06-19/global-stocks-end-strong-week-on-cautious-note-video"
       },
       {
-        "title": "The Magnum Ice Cream Company and Tim Hortons Announce Strategic Collaboration in Pakistan",
-        "url": "https://news.magnumicecream.com/tmicc-and-tim-hortons-announce-strategic-collaboration-in-pakistan/"
+        "title": "Texas woman says a McMuffin changed her life. Now she’s suing - Yahoo News Canada",
+        "url": "https://www.usatoday.com/story/money/food/2026/06/18/mcdonalds-new-york-sausage-egg-mcmuffin-poisoned/90613158007/"
       },
       {
-        "title": "Best high-yield savings interest rates today, Thursday, June 18, 2026: Top account pays 4.10% APY",
-        "url": "https://finance.yahoo.com/personal-finance/banking/article/best-high-yield-savings-interest-rates-today-thursday-june-18-2026-100000151.html"
+        "title": "Gas prices fall below $4 for the first time since March",
+        "url": "https://www.nbcnews.com/business/consumer/gas-prices-below-4-dollars-rcna350673"
       },
       {
-        "title": "Swift, FleetForce launch CDL training hub at Mobile terminal",
-        "url": "https://finance.yahoo.com/small-business/articles/swift-fleetforce-launch-cdl-training-170000737.html"
-      },
-      {
-        "title": "Best CD rates today, Thursday, June 18, 2026: Lock in up to 4% APY",
-        "url": "https://finance.yahoo.com/personal-finance/banking/article/best-cd-rates-today-thursday-june-18-2026-100000138.html"
-      },
-      {
-        "title": "Target And Hollister Partner Up Chasing Back-To-College Market",
-        "url": "https://www.forbes.com/sites/markfaithfull/2026/06/19/target-and-hollister-partner-up-chasing-back-to-college-market/"
+        "title": "Stocks Sharply Higher as US-Iran Peace Deal Eases Inflation Risks",
+        "url": "https://finance.yahoo.com/markets/stocks/articles/stocks-sharply-higher-us-iran-203423331.html"
       }
     ],
     "risks": [
       {
-        "title": "Iran nuclear deal collapse or prolonged negotiations",
+        "title": "Hawkish Fed and rate-hike bets",
+        "impact": "High",
+        "likelihood": "High",
+        "mitigation": "Reduce duration in bond portfolios; favor floating-rate instruments; hedge with gold or inflation-linked bonds."
+      },
+      {
+        "title": "Geopolitical escalation (Iran, Lebanon, Russia)",
         "impact": "High",
         "likelihood": "Medium",
-        "mitigation": "Diversify energy exposure; overweight renewable energy and defensive sectors; hedge with oil futures or energy ETFs"
+        "mitigation": "Increase exposure to energy and defense stocks; hold cash or safe-haven currencies (CHF, JPY); avoid assets in conflict zones."
       },
       {
-        "title": "Fed policy error: higher-for-longer rates stifling growth",
-        "impact": "High",
-        "likelihood": "Medium",
-        "mitigation": "Reduce duration in bond portfolios; favor floating-rate debt; increase cash allocation; focus on quality equities with pricing power"
-      },
-      {
-        "title": "Geopolitical instability in mining regions (Panama, Ghana, Russia)",
+        "title": "Resource nationalism (Ghana, Russia, Panama)",
         "impact": "Medium",
         "likelihood": "Medium",
-        "mitigation": "Diversify mining exposure across jurisdictions; avoid single-country concentration; monitor regulatory changes"
+        "mitigation": "Diversify mining exposure across jurisdictions; favor companies with strong government relations; consider royalty/streaming models."
       },
       {
-        "title": "Credit market stress from CLO defaults and leveraged finance",
+        "title": "Credit stress and defaults (CLO, Asda, Bain Capital)",
         "impact": "Medium",
+        "likelihood": "Medium",
+        "mitigation": "Avoid high-yield bonds with weak covenants; favor investment-grade credit; monitor CLO and private credit markets."
+      },
+      {
+        "title": "Supply chain disruptions (pharma, energy, semiconductors)",
+        "impact": "Medium",
+        "likelihood": "Medium",
+        "mitigation": "Invest in onshoring and supply chain resilience themes; hold inventory-heavy sectors cautiously; favor companies with diversified sourcing."
+      },
+      {
+        "title": "AI regulation and chip tracking bill",
+        "impact": "Medium",
+        "likelihood": "Medium",
+        "mitigation": "Monitor legislative developments; favor companies with compliance infrastructure; avoid firms heavily reliant on China sales."
+      },
+      {
+        "title": "Political uncertainty (UK, US midterms, Canada)",
+        "impact": "Medium",
+        "likelihood": "Medium",
+        "mitigation": "Reduce exposure to UK bonds and sterling; watch US midterm polls; favor defensive sectors in politically sensitive regions."
+      },
+      {
+        "title": "Valuation froth in growth stocks (SpaceX, Cathie Wood sells)",
+        "impact": "Medium",
+        "likelihood": "Medium",
+        "mitigation": "Take profits on high-multiple growth names; rotate to value or quality; use options for hedging."
+      },
+      {
+        "title": "Bird flu pandemic risk",
+        "impact": "Low",
         "likelihood": "Low",
-        "mitigation": "Reduce exposure to high-yield and leveraged loans; favor investment-grade bonds; monitor Bain Capital CLO situation"
+        "mitigation": "Monitor for human transmission; consider vaccine and antiviral stocks; avoid poultry and travel sectors if outbreak worsens."
       },
       {
-        "title": "SpaceX valuation bubble and post-IPO volatility",
-        "impact": "Medium",
-        "likelihood": "Medium",
-        "mitigation": "Avoid chasing IPO hype; wait for stabilization; consider long-term fundamentals if investing; use dollar-cost averaging"
-      },
-      {
-        "title": "UK political risk after Burnham win",
-        "impact": "Medium",
-        "likelihood": "Medium",
-        "mitigation": "Reduce UK gilt exposure; diversify into US Treasuries or German Bunds; monitor fiscal policy changes"
-      },
-      {
-        "title": "Global income inequality and social unrest",
+        "title": "Environmental damages and climate funding gaps",
         "impact": "Low",
         "likelihood": "Medium",
-        "mitigation": "Invest in companies with strong ESG practices; avoid sectors exposed to consumer backlash; monitor political developments"
-      },
-      {
-        "title": "Supply chain disruptions in pharma and food",
-        "impact": "Medium",
-        "likelihood": "Low",
-        "mitigation": "Diversify suppliers; invest in logistics and automation; consider onshoring beneficiaries"
+        "mitigation": "Increase allocation to ESG and green infrastructure; avoid carbon-intensive sectors; support carbon pricing policies."
       }
     ],
     "opportunities": [
       {
-        "title": "Buy Micron Technology (MU) on AI chip demand strength",
-        "timeframe": "medium-term",
-        "description": "Record high driven by Apple's pricing power and AI memory demand; strong earnings momentum expected MU"
-      },
-      {
-        "title": "Invest in Jio Platforms IPO for India telecom growth",
+        "title": "Buy Nvidia (NVDA) on AI infrastructure buildout",
         "timeframe": "long-term",
-        "description": "India's largest IPO with massive subscriber base and digital ecosystem; strong growth in data consumption JIO"
+        "description": "Nvidia's $10B AI investment and deepening sector presence position it as a key beneficiary of the AI capex cycle. Strong semiconductor ETF inflows support demand. NVDA"
       },
       {
-        "title": "Accumulate utility stocks for passive income",
+        "title": "Invest in Broadcom (AVGO) for data center demand",
         "timeframe": "long-term",
-        "description": "Stable dividends and defensive nature amid rate uncertainty; 3 utility stocks highlighted for years of passive income DUK SO NEE"
+        "description": "Citi touts Broadcom as top chip stock on soaring data center demand. Diversified revenue and strong free cash flow provide downside protection. AVGO"
       },
       {
-        "title": "Buy long-term US Treasuries on pullback",
+        "title": "Buy energy stocks on geopolitical risk and supply constraints",
         "timeframe": "medium-term",
-        "description": "Long bonds were a good investment this week; yields attractive if Fed pauses; hedge against recession risk TLT EDV"
+        "description": "Oil gains on faltering Iran talks and tanker slowdown. Critical storage hubs at low levels. Energy sector offers both income and upside from supply tightness. XOM CVX OXY"
       },
       {
-        "title": "Consider AST SpaceMobile (ASTS) on satellite launch success",
+        "title": "Consider QuantumScape (QS) on solid-state battery deal with Honda",
         "timeframe": "long-term",
-        "description": "Successful Bluebird satellite launches boost direct-to-cell service prospects; strong growth potential in space-based connectivity ASTS"
+        "description": "Partnership validates technology and provides commercialization path. EV battery innovation is a high-growth theme with potential. QS"
       },
       {
-        "title": "Invest in AI data center infrastructure via Everus Construction",
+        "title": "Buy infrastructure stocks for UK grid upgrade and digital infrastructure",
         "timeframe": "medium-term",
-        "description": "IPO stock of the week as AI data center leader; strong demand from cloud and AI companies EVRG"
+        "description": "£7.4bn supply chain hunt for electricity network upgrade and Cordiant's strong NAV return highlight infrastructure investment opportunities. CORD NGG DUK"
       },
       {
-        "title": "Buy gold on dips as hedge against geopolitical risk",
+        "title": "Invest in AI literacy and training companies",
         "timeframe": "medium-term",
-        "description": "Gold prices feeling Fed hangover but Iran deal jitters and inflation concerns support long-term; weekly loss may be buying opportunity GLD IAU"
+        "description": "Gallup data shows AI literacy triples job security. Companies offering AI training and upskilling will benefit from growing demand. COUR UDMY"
       },
       {
-        "title": "Explore money market accounts yielding 4%+ for cash holdings",
+        "title": "Buy Japan equities on BOJ rate hike and Nikkei milestone",
+        "timeframe": "medium-term",
+        "description": "Japan core inflation steady, BOJ may hike to 1%, Nikkei closed above 70,000. Structural reforms and corporate governance improvements support further upside. EWJ DXJ"
+      },
+      {
+        "title": "Consider Reformation IPO for consumer discretionary exposure",
         "timeframe": "short-term",
-        "description": "Best money market accounts offer up to 4.01% APY; safe haven for cash amid volatility"
+        "description": "Celebrity-favorite retailer with strong brand loyalty and sustainable fashion trend. Summer IPO could offer attractive entry if priced reasonably. IPO"
       }
     ],
     "defensive": [
       {
-        "title": "Reduce exposure to oil and energy equities amid Iran deal uncertainty",
+        "title": "Reduce duration in bond portfolios",
         "timeframe": "short-term",
-        "description": "Oil prices volatile; storage levels critically low; peace deal could cause sharp price drop if successful XLE USO"
+        "description": "Hawkish Fed and rate-hike bets increase risk of further yield increases. Short-duration bonds and floating-rate notes offer protection. SHY FLOT"
       },
       {
-        "title": "Hedge against UK political risk by reducing gilt exposure",
-        "timeframe": "short-term",
-        "description": "UK bonds fell on Burnham win; markets speculating on fiscal risks; diversify into US or German bonds IEF SHY"
-      },
-      {
-        "title": "Avoid SpaceX IPO hype and wait for valuation clarity",
-        "timeframe": "short-term",
-        "description": "Post-IPO frenzy losing steam; Michael Burry questions $3 trillion valuation; shares falling; wait for stabilization SPACE"
-      },
-      {
-        "title": "Reduce exposure to high-yield bonds and leveraged loans",
+        "title": "Hedge with gold or inflation-linked bonds",
         "timeframe": "medium-term",
-        "description": "Bain Capital CLO default in Europe signals credit stress; rising rates pressure weaker credits HYG JNK"
+        "description": "Gold set for weekly loss but remains a hedge against geopolitical and inflation risks. TIPS provide direct inflation protection. GLD TIP"
       },
       {
-        "title": "Increase cash allocation to 10-15% for opportunistic buying",
+        "title": "Take profits on high-multiple growth stocks",
         "timeframe": "short-term",
-        "description": "Market volatility from Iran talks, Fed policy, and geopolitical risks; cash provides flexibility to buy dips"
+        "description": "Cathie Wood selling $60M and SpaceX drop signal potential rotation. Reduce exposure to names with high valuations and no earnings. SPAC ARKK"
       },
       {
-        "title": "Diversify across equities globally as per UBS recommendation",
+        "title": "Increase cash allocation",
+        "timeframe": "short-term",
+        "description": "Geopolitical uncertainty, hawkish Fed, and credit stress signals warrant higher cash reserves for opportunistic buying during dips."
+      },
+      {
+        "title": "Buy put options on broad market indices",
+        "timeframe": "short-term",
+        "description": "Stocks stall on Iran talks snag and hawkish Fed. Tail risk from geopolitical escalation or credit event justifies hedging. SPY QQQ"
+      },
+      {
+        "title": "Avoid UK bonds and sterling exposure",
+        "timeframe": "short-term",
+        "description": "UK bonds fall on Burnham win political risk. Asda loss and economic weakness add to negative outlook. GBP GILT"
+      },
+      {
+        "title": "Reduce exposure to gold miners with operational risks",
         "timeframe": "medium-term",
-        "description": "UBS advises diversification across equities to manage concentration risk; consider international and emerging markets VT VXUS"
+        "description": "Alamos Gold output cut after earthquake and Ghana resource nationalism highlight operational and political risks in the sector. AGI GFI"
       }
     ]
   },
@@ -523,41 +564,19 @@
       "avg_chg": 0.52,
       "avg_vol_ratio": 2.82,
       "avg_rs_5d": 1.005,
-      "avg_sentiment": 0.56,
-      "heat_score": 100,
+      "avg_sentiment": 0.15,
+      "heat_score": 94,
       "heat_breakdown": {
         "tech_score": 90.4,
         "rs_bonus": 0.2,
         "macro_bonus": 0.0,
-        "sent_bonus": 8.4,
-        "risk_penalty": 0.0,
+        "sent_bonus": 2.2,
+        "risk_penalty": 8.0,
         "opportunity_boost": 30.0
       },
       "signal": "📈 温和上涨",
       "zone": "mild",
       "stocks": [
-        {
-          "symbol": "DDR",
-          "price": 12.43,
-          "chg_pct": 0.65,
-          "chg_5d": 8.56,
-          "volume": "2.3M",
-          "vol_ratio": 2.97,
-          "turnover": 28794170.28694153,
-          "rs_ratio_5d": 1.081,
-          "rs_ratio_20d": 1.363,
-          "rsi": 88.5,
-          "news_sentiment": 0.56,
-          "sentiment_value": 0.56,
-          "sentiment_source": "sector",
-          "news_freshness": 1.0,
-          "latest_headline": "",
-          "signal": "主升浪 (轻仓)",
-          "zone": "momentum",
-          "ma_bullish": true,
-          "breakout": true,
-          "ai_insight": "🚀 DDR 技术面突破，成交量放大至 3.0倍。大幅跑赢大盘，量价与消息面产生多头共振，短线爆发动能极强。RSI(88)进入超买区间，追高需谨慎。"
-        },
         {
           "symbol": "AD8",
           "price": 2.23,
@@ -569,8 +588,8 @@
           "rs_ratio_5d": 1.147,
           "rs_ratio_20d": 1.004,
           "rsi": 53.1,
-          "news_sentiment": 0.56,
-          "sentiment_value": 0.56,
+          "news_sentiment": 0.15,
+          "sentiment_value": 0.15,
           "sentiment_source": "sector",
           "news_freshness": 1.0,
           "latest_headline": "",
@@ -578,7 +597,29 @@
           "zone": "accumulation",
           "ma_bullish": false,
           "breakout": false,
-          "ai_insight": "📡 AD8 处于多头排列，且消息面显著偏多（0.56分），与技术形态形成共振，建议逢低布局。"
+          "ai_insight": "📡 AD8 底部异常放量。大幅跑赢大盘，疑似主力资金借利好配合悄然建仓，突破拐点临近. "
+        },
+        {
+          "symbol": "WTC",
+          "price": 36.88,
+          "chg_pct": -0.32,
+          "chg_5d": -1.65,
+          "volume": "3.4M",
+          "vol_ratio": 2.18,
+          "turnover": 126640281.0277443,
+          "rs_ratio_5d": 0.979,
+          "rs_ratio_20d": 0.958,
+          "rsi": 52.5,
+          "news_sentiment": 0.15,
+          "sentiment_value": 0.15,
+          "sentiment_source": "sector",
+          "news_freshness": 1.0,
+          "latest_headline": "",
+          "signal": "观望",
+          "zone": "neutral",
+          "ma_bullish": false,
+          "breakout": false,
+          "ai_insight": "🔵 WTC 当前无明显异动信号，持续跟踪中。"
         },
         {
           "symbol": "APX",
@@ -591,8 +632,8 @@
           "rs_ratio_5d": 0.982,
           "rs_ratio_20d": 0.938,
           "rsi": 42.5,
-          "news_sentiment": 0.56,
-          "sentiment_value": 0.56,
+          "news_sentiment": 0.15,
+          "sentiment_value": 0.15,
           "sentiment_source": "sector",
           "news_freshness": 1.0,
           "latest_headline": "",
@@ -613,8 +654,8 @@
           "rs_ratio_5d": 1.061,
           "rs_ratio_20d": 1.002,
           "rsi": 72.6,
-          "news_sentiment": 0.56,
-          "sentiment_value": 0.56,
+          "news_sentiment": 0.15,
+          "sentiment_value": 0.15,
           "sentiment_source": "sector",
           "news_freshness": 1.0,
           "latest_headline": "",
@@ -622,73 +663,7 @@
           "zone": "accumulation",
           "ma_bullish": true,
           "breakout": false,
-          "ai_insight": "📡 TLX 处于多头排列，且消息面显著偏多（0.56分），与技术形态形成共振，建议逢低布局。"
-        },
-        {
-          "symbol": "XRO",
-          "price": 71.88,
-          "chg_pct": 0.34,
-          "chg_5d": -2.2,
-          "volume": "2.1M",
-          "vol_ratio": 2.05,
-          "turnover": 150245079.73903656,
-          "rs_ratio_5d": 0.974,
-          "rs_ratio_20d": 0.918,
-          "rsi": 44.9,
-          "news_sentiment": 0.56,
-          "sentiment_value": 0.56,
-          "sentiment_source": "sector",
-          "news_freshness": 1.0,
-          "latest_headline": "",
-          "signal": "观望",
-          "zone": "neutral",
-          "ma_bullish": false,
-          "breakout": false,
-          "ai_insight": "🔵 XRO 当前无明显异动信号，持续跟踪中。"
-        },
-        {
-          "symbol": "TNE",
-          "price": 29.97,
-          "chg_pct": -2.66,
-          "chg_5d": -4.25,
-          "volume": "2.1M",
-          "vol_ratio": 1.96,
-          "turnover": 62916079.49852371,
-          "rs_ratio_5d": 0.953,
-          "rs_ratio_20d": 1.007,
-          "rsi": 50.9,
-          "news_sentiment": 0.56,
-          "sentiment_value": 0.56,
-          "sentiment_source": "sector",
-          "news_freshness": 1.0,
-          "latest_headline": "",
-          "signal": "观望",
-          "zone": "neutral",
-          "ma_bullish": false,
-          "breakout": false,
-          "ai_insight": "⚠️ TNE 今日下跌 2.7%，量价背离，暂时观望为主。"
-        },
-        {
-          "symbol": "WTC",
-          "price": 36.88,
-          "chg_pct": -0.32,
-          "chg_5d": -1.65,
-          "volume": "3.4M",
-          "vol_ratio": 2.18,
-          "turnover": 126640281.0277443,
-          "rs_ratio_5d": 0.979,
-          "rs_ratio_20d": 0.958,
-          "rsi": 52.5,
-          "news_sentiment": 0.56,
-          "sentiment_value": 0.56,
-          "sentiment_source": "sector",
-          "news_freshness": 1.0,
-          "latest_headline": "",
-          "signal": "观望",
-          "zone": "neutral",
-          "ma_bullish": false,
-          "breakout": false,
-          "ai_insight": "🔵 WTC 当前无明显异动信号，持续跟踪中。"
+          "ai_insight": "📡 TLX 底部异常放量。大幅跑赢大盘，疑似主力资金借利好配合悄然建仓，突破拐点临近. "
         },
         {
           "symbol": "NXT",
@@ -701,8 +676,8 @@
           "rs_ratio_5d": 1.038,
           "rs_ratio_20d": 1.017,
           "rsi": 49.2,
-          "news_sentiment": 0.56,
-          "sentiment_value": 0.56,
+          "news_sentiment": 0.15,
+          "sentiment_value": 0.15,
           "sentiment_source": "sector",
           "news_freshness": 1.0,
           "latest_headline": "",
@@ -710,28 +685,108 @@
           "zone": "accumulation",
           "ma_bullish": false,
           "breakout": false,
-          "ai_insight": "📡 NXT 处于多头排列，且消息面显著偏多（0.56分），与技术形态形成共振，建议逢低布局。"
+          "ai_insight": "📡 NXT 底部异常放量。走势强于大盘，疑似主力资金借利好配合悄然建仓，突破拐点临近. "
+        },
+        {
+          "symbol": "TNE",
+          "price": 29.97,
+          "chg_pct": -2.66,
+          "chg_5d": -4.25,
+          "volume": "2.1M",
+          "vol_ratio": 1.96,
+          "turnover": 62916079.49852371,
+          "rs_ratio_5d": 0.953,
+          "rs_ratio_20d": 1.007,
+          "rsi": 50.9,
+          "news_sentiment": 0.15,
+          "sentiment_value": 0.15,
+          "sentiment_source": "sector",
+          "news_freshness": 1.0,
+          "latest_headline": "",
+          "signal": "观望",
+          "zone": "neutral",
+          "ma_bullish": false,
+          "breakout": false,
+          "ai_insight": "⚠️ TNE 今日下跌 2.7%，量价背离，暂时观望为主。"
+        },
+        {
+          "symbol": "XRO",
+          "price": 71.88,
+          "chg_pct": 0.34,
+          "chg_5d": -2.2,
+          "volume": "2.1M",
+          "vol_ratio": 2.05,
+          "turnover": 150245079.73903656,
+          "rs_ratio_5d": 0.974,
+          "rs_ratio_20d": 0.918,
+          "rsi": 44.9,
+          "news_sentiment": 0.15,
+          "sentiment_value": 0.15,
+          "sentiment_source": "sector",
+          "news_freshness": 1.0,
+          "latest_headline": "",
+          "signal": "观望",
+          "zone": "neutral",
+          "ma_bullish": false,
+          "breakout": false,
+          "ai_insight": "🔵 XRO 当前无明显异动信号，持续跟踪中。"
+        },
+        {
+          "symbol": "DDR",
+          "price": 12.43,
+          "chg_pct": 0.65,
+          "chg_5d": 8.56,
+          "volume": "2.3M",
+          "vol_ratio": 2.97,
+          "turnover": 28794170.28694153,
+          "rs_ratio_5d": 1.081,
+          "rs_ratio_20d": 1.363,
+          "rsi": 88.5,
+          "news_sentiment": 0.15,
+          "sentiment_value": 0.15,
+          "sentiment_source": "sector",
+          "news_freshness": 1.0,
+          "latest_headline": "",
+          "signal": "主升浪 (轻仓)",
+          "zone": "momentum",
+          "ma_bullish": true,
+          "breakout": true,
+          "ai_insight": "🚀 DDR 技术面突破，成交量放大至 3.0倍。大幅跑赢大盘，量价与消息面产生多头共振，短线爆发动能极强。RSI(88)进入超买区间，追高需谨慎。"
         }
       ],
-      "matched_risks": [],
+      "matched_risks": [
+        {
+          "title": "AI regulation and chip tracking bill",
+          "impact": "Medium",
+          "likelihood": "Medium",
+          "mitigation": "Monitor legislative developments; favor companies with compliance infrastructure; avoid firms heavily reliant on China sales.",
+          "match_confidence": "high"
+        }
+      ],
       "matched_opportunities": [
         {
-          "title": "Buy Micron Technology (MU) on AI chip demand strength",
-          "timeframe": "medium-term",
-          "description": "Record high driven by Apple's pricing power and AI memory demand; strong earnings momentum expected MU",
-          "match_confidence": "high"
-        },
-        {
-          "title": "Invest in Jio Platforms IPO for India telecom growth",
+          "title": "Buy Nvidia (NVDA) on AI infrastructure buildout",
           "timeframe": "long-term",
-          "description": "India's largest IPO with massive subscriber base and digital ecosystem; strong growth in data consumption JIO",
+          "description": "Nvidia's $10B AI investment and deepening sector presence position it as a key beneficiary of the AI capex cycle. Strong semiconductor ETF inflows support demand. NVDA",
           "match_confidence": "high"
         },
         {
-          "title": "Invest in AI data center infrastructure via Everus Construction",
-          "timeframe": "medium-term",
-          "description": "IPO stock of the week as AI data center leader; strong demand from cloud and AI companies EVRG",
+          "title": "Invest in Broadcom (AVGO) for data center demand",
+          "timeframe": "long-term",
+          "description": "Citi touts Broadcom as top chip stock on soaring data center demand. Diversified revenue and strong free cash flow provide downside protection. AVGO",
           "match_confidence": "high"
+        },
+        {
+          "title": "Consider QuantumScape (QS) on solid-state battery deal with Honda",
+          "timeframe": "long-term",
+          "description": "Partnership validates technology and provides commercialization path. EV battery innovation is a high-growth theme with potential. QS",
+          "match_confidence": "high"
+        },
+        {
+          "title": "Invest in AI literacy and training companies",
+          "timeframe": "medium-term",
+          "description": "Gallup data shows AI literacy triples job security. Companies offering AI training and upskilling will benefit from growing demand. COUR UDMY",
+          "match_confidence": "low"
         }
       ],
       "matched_defensive": []
@@ -757,6 +812,28 @@
       "signal": "🔥 热点爆发",
       "zone": "hot",
       "stocks": [
+        {
+          "symbol": "QAN",
+          "price": 10.06,
+          "chg_pct": 0.7,
+          "chg_5d": 7.59,
+          "volume": "14.6M",
+          "vol_ratio": 2.6,
+          "turnover": 147193731.11965656,
+          "rs_ratio_5d": 1.071,
+          "rs_ratio_20d": 1.129,
+          "rsi": 67.0,
+          "news_sentiment": 0.0,
+          "sentiment_value": 0.0,
+          "sentiment_source": "sector",
+          "news_freshness": 1.0,
+          "latest_headline": "",
+          "signal": "多头排列",
+          "zone": "watch",
+          "ma_bullish": true,
+          "breakout": false,
+          "ai_insight": "📊 QAN 均线多头排列维持，相对大盘强度为 1.07。消息面情绪得分 0.0，持平偏多，等待资金信号。"
+        },
         {
           "symbol": "TAH",
           "price": 0.88,
@@ -844,31 +921,17 @@
           "ma_bullish": false,
           "breakout": false,
           "ai_insight": "🔵 FLT 当前无明显异动信号，持续跟踪中。"
-        },
-        {
-          "symbol": "QAN",
-          "price": 10.06,
-          "chg_pct": 0.7,
-          "chg_5d": 7.59,
-          "volume": "14.6M",
-          "vol_ratio": 2.6,
-          "turnover": 147193731.11965656,
-          "rs_ratio_5d": 1.071,
-          "rs_ratio_20d": 1.129,
-          "rsi": 67.0,
-          "news_sentiment": 0.0,
-          "sentiment_value": 0.0,
-          "sentiment_source": "sector",
-          "news_freshness": 1.0,
-          "latest_headline": "",
-          "signal": "多头排列",
-          "zone": "watch",
-          "ma_bullish": true,
-          "breakout": false,
-          "ai_insight": "📊 QAN 均线多头排列维持，相对大盘强度为 1.07。消息面情绪得分 0.0，持平偏多，等待资金信号。"
         }
       ],
-      "matched_risks": [],
+      "matched_risks": [
+        {
+          "title": "Bird flu pandemic risk",
+          "impact": "Low",
+          "likelihood": "Low",
+          "mitigation": "Monitor for human transmission; consider vaccine and antiviral stocks; avoid poultry and travel sectors if outbreak worsens.",
+          "match_confidence": "low"
+        }
+      ],
       "matched_opportunities": [],
       "matched_defensive": []
     },
@@ -881,18 +944,62 @@
       "avg_vol_ratio": 3.59,
       "avg_rs_5d": 1.073,
       "avg_sentiment": 0.0,
-      "heat_score": 62,
+      "heat_score": 59,
       "heat_breakdown": {
         "tech_score": 132.5,
         "rs_bonus": 2.2,
         "macro_bonus": 0.0,
         "sent_bonus": 0.0,
-        "risk_penalty": 8.0,
+        "risk_penalty": 11.0,
         "opportunity_boost": 0.0
       },
       "signal": "🔥 热点爆发",
       "zone": "hot",
       "stocks": [
+        {
+          "symbol": "SHL",
+          "price": 20.05,
+          "chg_pct": 1.06,
+          "chg_5d": -0.74,
+          "volume": "3.6M",
+          "vol_ratio": 2.06,
+          "turnover": 72320587.84806824,
+          "rs_ratio_5d": 0.988,
+          "rs_ratio_20d": 1.053,
+          "rsi": 57.6,
+          "news_sentiment": 0.0,
+          "sentiment_value": 0.0,
+          "sentiment_source": "sector",
+          "news_freshness": 1.0,
+          "latest_headline": "",
+          "signal": "观望",
+          "zone": "neutral",
+          "ma_bullish": false,
+          "breakout": false,
+          "ai_insight": "🔵 SHL 当前无明显异动信号，持续跟踪中。"
+        },
+        {
+          "symbol": "RMD",
+          "price": 26.68,
+          "chg_pct": 0.68,
+          "chg_5d": -3.75,
+          "volume": "2.5M",
+          "vol_ratio": 1.18,
+          "turnover": 66832146.80445099,
+          "rs_ratio_5d": 0.958,
+          "rs_ratio_20d": 0.881,
+          "rsi": 36.3,
+          "news_sentiment": 0.0,
+          "sentiment_value": 0.0,
+          "sentiment_source": "sector",
+          "news_freshness": 1.0,
+          "latest_headline": "",
+          "signal": "观望",
+          "zone": "neutral",
+          "ma_bullish": false,
+          "breakout": false,
+          "ai_insight": "🔵 RMD 当前无明显异动信号，持续跟踪中。"
+        },
         {
           "symbol": "COH",
           "price": 118.14,
@@ -916,6 +1023,28 @@
           "ai_insight": "🚀 COH 技术面突破，成交量放大至 3.7倍。大幅跑赢大盘，量价与消息面产生多头共振，短线爆发动能极强。RSI(76)进入超买区间，追高需谨慎。"
         },
         {
+          "symbol": "FPH",
+          "price": 31.53,
+          "chg_pct": -1.13,
+          "chg_5d": -2.17,
+          "volume": "0.5M",
+          "vol_ratio": 0.85,
+          "turnover": 15291325.143007278,
+          "rs_ratio_5d": 0.974,
+          "rs_ratio_20d": 1.116,
+          "rsi": 54.4,
+          "news_sentiment": 0.0,
+          "sentiment_value": 0.0,
+          "sentiment_source": "sector",
+          "news_freshness": 1.0,
+          "latest_headline": "",
+          "signal": "观望",
+          "zone": "neutral",
+          "ma_bullish": false,
+          "breakout": false,
+          "ai_insight": "🔵 FPH 当前无明显异动信号，持续跟踪中。"
+        },
+        {
           "symbol": "SIG",
           "price": 2.76,
           "chg_pct": -1.78,
@@ -936,28 +1065,6 @@
           "ma_bullish": false,
           "breakout": false,
           "ai_insight": "🔵 SIG 当前无明显异动信号，持续跟踪中。"
-        },
-        {
-          "symbol": "RMD",
-          "price": 26.68,
-          "chg_pct": 0.68,
-          "chg_5d": -3.75,
-          "volume": "2.5M",
-          "vol_ratio": 1.18,
-          "turnover": 66832146.80445099,
-          "rs_ratio_5d": 0.958,
-          "rs_ratio_20d": 0.881,
-          "rsi": 36.3,
-          "news_sentiment": 0.0,
-          "sentiment_value": 0.0,
-          "sentiment_source": "sector",
-          "news_freshness": 1.0,
-          "latest_headline": "",
-          "signal": "观望",
-          "zone": "neutral",
-          "ma_bullish": false,
-          "breakout": false,
-          "ai_insight": "🔵 RMD 当前无明显异动信号，持续跟踪中。"
         },
         {
           "symbol": "CSL",
@@ -1002,58 +1109,21 @@
           "ma_bullish": true,
           "breakout": true,
           "ai_insight": "🚀 ANN 技术面突破，成交量放大至 1.6倍。走势强于大盘，量价与消息面产生多头共振，短线爆发动能极强。"
-        },
-        {
-          "symbol": "SHL",
-          "price": 20.05,
-          "chg_pct": 1.06,
-          "chg_5d": -0.74,
-          "volume": "3.6M",
-          "vol_ratio": 2.06,
-          "turnover": 72320587.84806824,
-          "rs_ratio_5d": 0.988,
-          "rs_ratio_20d": 1.053,
-          "rsi": 57.6,
-          "news_sentiment": 0.0,
-          "sentiment_value": 0.0,
-          "sentiment_source": "sector",
-          "news_freshness": 1.0,
-          "latest_headline": "",
-          "signal": "观望",
-          "zone": "neutral",
-          "ma_bullish": false,
-          "breakout": false,
-          "ai_insight": "🔵 SHL 当前无明显异动信号，持续跟踪中。"
-        },
-        {
-          "symbol": "FPH",
-          "price": 31.53,
-          "chg_pct": -1.13,
-          "chg_5d": -2.17,
-          "volume": "0.5M",
-          "vol_ratio": 0.85,
-          "turnover": 15291325.143007278,
-          "rs_ratio_5d": 0.974,
-          "rs_ratio_20d": 1.116,
-          "rsi": 54.4,
-          "news_sentiment": 0.0,
-          "sentiment_value": 0.0,
-          "sentiment_source": "sector",
-          "news_freshness": 1.0,
-          "latest_headline": "",
-          "signal": "观望",
-          "zone": "neutral",
-          "ma_bullish": false,
-          "breakout": false,
-          "ai_insight": "🔵 FPH 当前无明显异动信号，持续跟踪中。"
         }
       ],
       "matched_risks": [
         {
-          "title": "Supply chain disruptions in pharma and food",
+          "title": "Supply chain disruptions (pharma, energy, semiconductors)",
           "impact": "Medium",
+          "likelihood": "Medium",
+          "mitigation": "Invest in onshoring and supply chain resilience themes; hold inventory-heavy sectors cautiously; favor companies with diversified sourcing.",
+          "match_confidence": "high"
+        },
+        {
+          "title": "Bird flu pandemic risk",
+          "impact": "Low",
           "likelihood": "Low",
-          "mitigation": "Diversify suppliers; invest in logistics and automation; consider onshoring beneficiaries",
+          "mitigation": "Monitor for human transmission; consider vaccine and antiviral stocks; avoid poultry and travel sectors if outbreak worsens.",
           "match_confidence": "high"
         }
       ],
@@ -1068,19 +1138,85 @@
       "avg_chg": -0.15,
       "avg_vol_ratio": 2.17,
       "avg_rs_5d": 1.016,
-      "avg_sentiment": -0.04,
-      "heat_score": 58,
+      "avg_sentiment": -0.07,
+      "heat_score": 48,
       "heat_breakdown": {
         "tech_score": 61.7,
         "rs_bonus": 0.5,
         "macro_bonus": 0.0,
-        "sent_bonus": -0.6,
+        "sent_bonus": -1.1,
         "risk_penalty": 23.0,
-        "opportunity_boost": 20.0
+        "opportunity_boost": 10.0
       },
       "signal": "📡 资金潜入",
       "zone": "warming",
       "stocks": [
+        {
+          "symbol": "ANZ",
+          "price": 35.03,
+          "chg_pct": -0.31,
+          "chg_5d": 2.52,
+          "volume": "8.4M",
+          "vol_ratio": 1.65,
+          "turnover": 293552160.43048096,
+          "rs_ratio_5d": 1.02,
+          "rs_ratio_20d": 0.969,
+          "rsi": 48.3,
+          "news_sentiment": -0.07,
+          "sentiment_value": -0.07,
+          "sentiment_source": "sector",
+          "news_freshness": 1.0,
+          "latest_headline": "",
+          "signal": "观望",
+          "zone": "neutral",
+          "ma_bullish": false,
+          "breakout": false,
+          "ai_insight": "🔵 ANZ 当前无明显异动信号，持续跟踪中。"
+        },
+        {
+          "symbol": "CBA",
+          "price": 162.4,
+          "chg_pct": 0.1,
+          "chg_5d": 1.81,
+          "volume": "5.0M",
+          "vol_ratio": 1.97,
+          "turnover": 806829803.2767334,
+          "rs_ratio_5d": 1.013,
+          "rs_ratio_20d": 0.967,
+          "rsi": 43.8,
+          "news_sentiment": -0.07,
+          "sentiment_value": -0.07,
+          "sentiment_source": "sector",
+          "news_freshness": 1.0,
+          "latest_headline": "",
+          "signal": "潜伏区 (轻仓)",
+          "zone": "accumulation",
+          "ma_bullish": false,
+          "breakout": false,
+          "ai_insight": "📡 CBA 底部异常放量。走势强于大盘，疑似主力资金借利好配合悄然建仓，突破拐点临近. "
+        },
+        {
+          "symbol": "BOQ",
+          "price": 6.32,
+          "chg_pct": 0.32,
+          "chg_5d": 1.28,
+          "volume": "4.0M",
+          "vol_ratio": 1.97,
+          "turnover": 25055994.600561142,
+          "rs_ratio_5d": 1.008,
+          "rs_ratio_20d": 0.971,
+          "rsi": 54.2,
+          "news_sentiment": -0.07,
+          "sentiment_value": -0.07,
+          "sentiment_source": "sector",
+          "news_freshness": 1.0,
+          "latest_headline": "",
+          "signal": "观望",
+          "zone": "neutral",
+          "ma_bullish": false,
+          "breakout": false,
+          "ai_insight": "🔵 BOQ 当前无明显异动信号，持续跟踪中。"
+        },
         {
           "symbol": "WBC",
           "price": 35.01,
@@ -1092,8 +1228,8 @@
           "rs_ratio_5d": 0.996,
           "rs_ratio_20d": 0.943,
           "rsi": 41.3,
-          "news_sentiment": -0.04,
-          "sentiment_value": -0.04,
+          "news_sentiment": -0.07,
+          "sentiment_value": -0.07,
           "sentiment_source": "sector",
           "news_freshness": 1.0,
           "latest_headline": "",
@@ -1114,8 +1250,8 @@
           "rs_ratio_5d": 1.026,
           "rs_ratio_20d": 1.016,
           "rsi": 69.9,
-          "news_sentiment": -0.04,
-          "sentiment_value": -0.04,
+          "news_sentiment": -0.07,
+          "sentiment_value": -0.07,
           "sentiment_source": "sector",
           "news_freshness": 1.0,
           "latest_headline": "",
@@ -1124,72 +1260,6 @@
           "ma_bullish": false,
           "breakout": false,
           "ai_insight": "🔵 MQG 当前无明显异动信号，持续跟踪中。"
-        },
-        {
-          "symbol": "NAB",
-          "price": 37.74,
-          "chg_pct": 1.07,
-          "chg_5d": 3.4,
-          "volume": "11.3M",
-          "vol_ratio": 1.63,
-          "turnover": 425147949.84823227,
-          "rs_ratio_5d": 1.029,
-          "rs_ratio_20d": 0.979,
-          "rsi": 53.4,
-          "news_sentiment": -0.04,
-          "sentiment_value": -0.04,
-          "sentiment_source": "sector",
-          "news_freshness": 1.0,
-          "latest_headline": "",
-          "signal": "潜伏区 (轻仓)",
-          "zone": "accumulation",
-          "ma_bullish": false,
-          "breakout": false,
-          "ai_insight": "📡 NAB 底部异常放量。走势强于大盘，疑似主力资金借利好配合悄然建仓，突破拐点临近. "
-        },
-        {
-          "symbol": "SUN",
-          "price": 18.62,
-          "chg_pct": -0.27,
-          "chg_5d": -0.59,
-          "volume": "6.1M",
-          "vol_ratio": 2.1,
-          "turnover": 113268220.86518097,
-          "rs_ratio_5d": 0.99,
-          "rs_ratio_20d": 1.033,
-          "rsi": 73.0,
-          "news_sentiment": -0.04,
-          "sentiment_value": -0.04,
-          "sentiment_source": "sector",
-          "news_freshness": 1.0,
-          "latest_headline": "",
-          "signal": "多头排列",
-          "zone": "watch",
-          "ma_bullish": true,
-          "breakout": false,
-          "ai_insight": "📊 SUN 均线多头排列维持，相对大盘强度为 0.99。消息面情绪得分 -0.0，持平偏多，等待资金信号。"
-        },
-        {
-          "symbol": "CBA",
-          "price": 162.4,
-          "chg_pct": 0.1,
-          "chg_5d": 1.81,
-          "volume": "5.0M",
-          "vol_ratio": 1.97,
-          "turnover": 806829803.2767334,
-          "rs_ratio_5d": 1.013,
-          "rs_ratio_20d": 0.967,
-          "rsi": 43.8,
-          "news_sentiment": -0.04,
-          "sentiment_value": -0.04,
-          "sentiment_source": "sector",
-          "news_freshness": 1.0,
-          "latest_headline": "",
-          "signal": "潜伏区 (轻仓)",
-          "zone": "accumulation",
-          "ma_bullish": false,
-          "breakout": false,
-          "ai_insight": "📡 CBA 底部异常放量。走势强于大盘，疑似主力资金借利好配合悄然建仓，突破拐点临近. "
         },
         {
           "symbol": "BEN",
@@ -1202,8 +1272,8 @@
           "rs_ratio_5d": 1.016,
           "rs_ratio_20d": 0.984,
           "rsi": 57.7,
-          "news_sentiment": -0.04,
-          "sentiment_value": -0.04,
+          "news_sentiment": -0.07,
+          "sentiment_value": -0.07,
           "sentiment_source": "sector",
           "news_freshness": 1.0,
           "latest_headline": "",
@@ -1214,179 +1284,18 @@
           "ai_insight": "📡 BEN 底部异常放量。走势强于大盘，疑似主力资金借利好配合悄然建仓，突破拐点临近. "
         },
         {
-          "symbol": "ANZ",
-          "price": 35.03,
-          "chg_pct": -0.31,
-          "chg_5d": 2.52,
-          "volume": "8.4M",
-          "vol_ratio": 1.65,
-          "turnover": 293552160.43048096,
-          "rs_ratio_5d": 1.02,
-          "rs_ratio_20d": 0.969,
-          "rsi": 48.3,
-          "news_sentiment": -0.04,
-          "sentiment_value": -0.04,
-          "sentiment_source": "sector",
-          "news_freshness": 1.0,
-          "latest_headline": "",
-          "signal": "观望",
-          "zone": "neutral",
-          "ma_bullish": false,
-          "breakout": false,
-          "ai_insight": "🔵 ANZ 当前无明显异动信号，持续跟踪中。"
-        },
-        {
-          "symbol": "BOQ",
-          "price": 6.32,
-          "chg_pct": 0.32,
-          "chg_5d": 1.28,
-          "volume": "4.0M",
-          "vol_ratio": 1.97,
-          "turnover": 25055994.600561142,
-          "rs_ratio_5d": 1.008,
-          "rs_ratio_20d": 0.971,
-          "rsi": 54.2,
-          "news_sentiment": -0.04,
-          "sentiment_value": -0.04,
-          "sentiment_source": "sector",
-          "news_freshness": 1.0,
-          "latest_headline": "",
-          "signal": "观望",
-          "zone": "neutral",
-          "ma_bullish": false,
-          "breakout": false,
-          "ai_insight": "🔵 BOQ 当前无明显异动信号，持续跟踪中。"
-        }
-      ],
-      "matched_risks": [
-        {
-          "title": "Fed policy error: higher-for-longer rates stifling growth",
-          "impact": "High",
-          "likelihood": "Medium",
-          "mitigation": "Reduce duration in bond portfolios; favor floating-rate debt; increase cash allocation; focus on quality equities with pricing power",
-          "match_confidence": "high"
-        },
-        {
-          "title": "Credit market stress from CLO defaults and leveraged finance",
-          "impact": "Medium",
-          "likelihood": "Low",
-          "mitigation": "Reduce exposure to high-yield and leveraged loans; favor investment-grade bonds; monitor Bain Capital CLO situation",
-          "match_confidence": "high"
-        }
-      ],
-      "matched_opportunities": [
-        {
-          "title": "Accumulate utility stocks for passive income",
-          "timeframe": "long-term",
-          "description": "Stable dividends and defensive nature amid rate uncertainty; 3 utility stocks highlighted for years of passive income DUK SO NEE",
-          "match_confidence": "low"
-        },
-        {
-          "title": "Buy long-term US Treasuries on pullback",
-          "timeframe": "medium-term",
-          "description": "Long bonds were a good investment this week; yields attractive if Fed pauses; hedge against recession risk TLT EDV",
-          "match_confidence": "high"
-        },
-        {
-          "title": "Buy gold on dips as hedge against geopolitical risk",
-          "timeframe": "medium-term",
-          "description": "Gold prices feeling Fed hangover but Iran deal jitters and inflation concerns support long-term; weekly loss may be buying opportunity GLD IAU",
-          "match_confidence": "high"
-        }
-      ],
-      "matched_defensive": [
-        {
-          "title": "Reduce exposure to high-yield bonds and leveraged loans",
-          "timeframe": "medium-term",
-          "description": "Bain Capital CLO default in Europe signals credit stress; rising rates pressure weaker credits HYG JNK",
-          "match_confidence": "high"
-        },
-        {
-          "title": "Increase cash allocation to 10-15% for opportunistic buying",
-          "timeframe": "short-term",
-          "description": "Market volatility from Iran talks, Fed policy, and geopolitical risks; cash provides flexibility to buy dips",
-          "match_confidence": "high"
-        }
-      ]
-    },
-    {
-      "name": "黄金 Gold",
-      "type": "industry",
-      "up_count": 0,
-      "down_count": 5,
-      "avg_chg": -3.87,
-      "avg_vol_ratio": 4.07,
-      "avg_rs_5d": 1.096,
-      "avg_sentiment": -0.29,
-      "heat_score": 56,
-      "heat_breakdown": {
-        "tech_score": 37.8,
-        "rs_bonus": 2.9,
-        "macro_bonus": 0.0,
-        "sent_bonus": -4.3,
-        "risk_penalty": 0.0,
-        "opportunity_boost": 20.0
-      },
-      "signal": "🚨 资金流出",
-      "zone": "outflow",
-      "stocks": [
-        {
-          "symbol": "NEM",
-          "price": 143.47,
-          "chg_pct": -6.66,
-          "chg_5d": 4.12,
-          "volume": "1.1M",
-          "vol_ratio": 3.01,
-          "turnover": 153742309.83810425,
-          "rs_ratio_5d": 1.036,
-          "rs_ratio_20d": 0.937,
-          "rsi": 42.9,
-          "news_sentiment": -0.29,
-          "sentiment_value": -0.29,
-          "sentiment_source": "sector",
-          "news_freshness": 1.0,
-          "latest_headline": "",
-          "signal": "观望",
-          "zone": "neutral",
-          "ma_bullish": false,
-          "breakout": false,
-          "ai_insight": "⚠️ NEM 今日下跌 6.7%，量价背离，暂时观望为主。"
-        },
-        {
-          "symbol": "NST",
-          "price": 20.87,
-          "chg_pct": -2.93,
-          "chg_5d": 8.36,
-          "volume": "14.1M",
-          "vol_ratio": 1.75,
-          "turnover": 294869528.7574196,
-          "rs_ratio_5d": 1.079,
-          "rs_ratio_20d": 1.077,
-          "rsi": 59.0,
-          "news_sentiment": -0.29,
-          "sentiment_value": -0.29,
-          "sentiment_source": "sector",
-          "news_freshness": 1.0,
-          "latest_headline": "",
-          "signal": "观望",
-          "zone": "neutral",
-          "ma_bullish": false,
-          "breakout": false,
-          "ai_insight": "⚠️ NST 今日下跌 2.9%，量价背离，暂时观望为主。"
-        },
-        {
-          "symbol": "RRL",
-          "price": 6.94,
-          "chg_pct": -1.98,
-          "chg_5d": 18.63,
-          "volume": "40.0M",
-          "vol_ratio": 8.79,
-          "turnover": 277414405.8672881,
-          "rs_ratio_5d": 1.181,
-          "rs_ratio_20d": 1.083,
-          "rsi": 65.9,
-          "news_sentiment": -0.29,
-          "sentiment_value": -0.29,
+          "symbol": "SUN",
+          "price": 18.62,
+          "chg_pct": -0.27,
+          "chg_5d": -0.59,
+          "volume": "6.1M",
+          "vol_ratio": 2.1,
+          "turnover": 113268220.86518097,
+          "rs_ratio_5d": 0.99,
+          "rs_ratio_20d": 1.033,
+          "rsi": 73.0,
+          "news_sentiment": -0.07,
+          "sentiment_value": -0.07,
           "sentiment_source": "sector",
           "news_freshness": 1.0,
           "latest_headline": "",
@@ -1394,69 +1303,81 @@
           "zone": "watch",
           "ma_bullish": true,
           "breakout": false,
-          "ai_insight": "⚠️ RRL 虽符合多头或突破形态，但最新消息面偏向利空（-0.29分），可能遭遇获利回吐，雷达已自动降级预警。"
+          "ai_insight": "📊 SUN 均线多头排列维持，相对大盘强度为 0.99。消息面情绪得分 -0.1，持平偏多，等待资金信号。"
         },
         {
-          "symbol": "GMD",
-          "price": 5.96,
-          "chg_pct": -4.18,
-          "chg_5d": 12.03,
-          "volume": "7.9M",
-          "vol_ratio": 1.42,
-          "turnover": 46870209.139992714,
-          "rs_ratio_5d": 1.115,
-          "rs_ratio_20d": 0.997,
-          "rsi": 51.7,
-          "news_sentiment": -0.29,
-          "sentiment_value": -0.29,
+          "symbol": "NAB",
+          "price": 37.74,
+          "chg_pct": 1.07,
+          "chg_5d": 3.4,
+          "volume": "11.3M",
+          "vol_ratio": 1.63,
+          "turnover": 425147949.84823227,
+          "rs_ratio_5d": 1.029,
+          "rs_ratio_20d": 0.979,
+          "rsi": 53.4,
+          "news_sentiment": -0.07,
+          "sentiment_value": -0.07,
           "sentiment_source": "sector",
           "news_freshness": 1.0,
           "latest_headline": "",
-          "signal": "观望",
-          "zone": "neutral",
+          "signal": "潜伏区 (轻仓)",
+          "zone": "accumulation",
           "ma_bullish": false,
           "breakout": false,
-          "ai_insight": "⚠️ GMD 今日下跌 4.2%，量价背离，暂时观望为主。"
-        },
-        {
-          "symbol": "EVN",
-          "price": 12.54,
-          "chg_pct": -5.07,
-          "chg_5d": 6.72,
-          "volume": "23.5M",
-          "vol_ratio": 2.92,
-          "turnover": 294898313.58291245,
-          "rs_ratio_5d": 1.062,
-          "rs_ratio_20d": 1.038,
-          "rsi": 53.5,
-          "news_sentiment": -0.29,
-          "sentiment_value": -0.29,
-          "sentiment_source": "sector",
-          "news_freshness": 1.0,
-          "latest_headline": "",
-          "signal": "观望",
-          "zone": "neutral",
-          "ma_bullish": false,
-          "breakout": false,
-          "ai_insight": "⚠️ EVN 今日下跌 5.1%，量价背离，暂时观望为主。"
+          "ai_insight": "📡 NAB 底部异常放量。走势强于大盘，疑似主力资金借利好配合悄然建仓，突破拐点临近. "
         }
       ],
-      "matched_risks": [],
+      "matched_risks": [
+        {
+          "title": "Hawkish Fed and rate-hike bets",
+          "impact": "High",
+          "likelihood": "High",
+          "mitigation": "Reduce duration in bond portfolios; favor floating-rate instruments; hedge with gold or inflation-linked bonds.",
+          "match_confidence": "high"
+        },
+        {
+          "title": "Credit stress and defaults (CLO, Asda, Bain Capital)",
+          "impact": "Medium",
+          "likelihood": "Medium",
+          "mitigation": "Avoid high-yield bonds with weak covenants; favor investment-grade credit; monitor CLO and private credit markets.",
+          "match_confidence": "high"
+        }
+      ],
       "matched_opportunities": [
         {
-          "title": "Buy gold on dips as hedge against geopolitical risk",
+          "title": "Buy Japan equities on BOJ rate hike and Nikkei milestone",
           "timeframe": "medium-term",
-          "description": "Gold prices feeling Fed hangover but Iran deal jitters and inflation concerns support long-term; weekly loss may be buying opportunity GLD IAU",
-          "match_confidence": "high"
-        },
-        {
-          "title": "Explore money market accounts yielding 4%+ for cash holdings",
-          "timeframe": "short-term",
-          "description": "Best money market accounts offer up to 4.01% APY; safe haven for cash amid volatility",
+          "description": "Japan core inflation steady, BOJ may hike to 1%, Nikkei closed above 70,000. Structural reforms and corporate governance improvements support further upside. EWJ DXJ",
           "match_confidence": "high"
         }
       ],
-      "matched_defensive": []
+      "matched_defensive": [
+        {
+          "title": "Reduce duration in bond portfolios",
+          "timeframe": "short-term",
+          "description": "Hawkish Fed and rate-hike bets increase risk of further yield increases. Short-duration bonds and floating-rate notes offer protection. SHY FLOT",
+          "match_confidence": "high"
+        },
+        {
+          "title": "Hedge with gold or inflation-linked bonds",
+          "timeframe": "medium-term",
+          "description": "Gold set for weekly loss but remains a hedge against geopolitical and inflation risks. TIPS provide direct inflation protection. GLD TIP",
+          "match_confidence": "high"
+        },
+        {
+          "title": "Increase cash allocation",
+          "timeframe": "short-term",
+          "description": "Geopolitical uncertainty, hawkish Fed, and credit stress signals warrant higher cash reserves for opportunistic buying during dips.",
+          "match_confidence": "high"
+        },
+        {
+          "title": "Buy put options on broad market indices",
+          "timeframe": "short-term",
+          "description": "Stocks stall on Iran talks snag and hawkish Fed. Tail risk from geopolitical escalation or credit event justifies hedging. SPY QQQ",
+          "match_confidence": "high"
+        }
+      ]
     },
     {
       "name": "地产/基建 Real Estate",
@@ -1466,40 +1387,40 @@
       "avg_chg": -0.68,
       "avg_vol_ratio": 1.98,
       "avg_rs_5d": 0.995,
-      "avg_sentiment": 0.0,
-      "heat_score": 45,
+      "avg_sentiment": -0.05,
+      "heat_score": 43,
       "heat_breakdown": {
         "tech_score": 35.6,
         "rs_bonus": -0.1,
         "macro_bonus": 0.0,
-        "sent_bonus": 0.0,
-        "risk_penalty": 0.0,
-        "opportunity_boost": 10.0
+        "sent_bonus": -0.8,
+        "risk_penalty": 11.0,
+        "opportunity_boost": 20.0
       },
       "signal": "❄️ 冷淡",
       "zone": "cold",
       "stocks": [
         {
-          "symbol": "GPT",
-          "price": 4.98,
-          "chg_pct": 0.4,
-          "chg_5d": -2.54,
-          "volume": "9.9M",
-          "vol_ratio": 1.88,
-          "turnover": 49546309.02976322,
-          "rs_ratio_5d": 0.97,
-          "rs_ratio_20d": 1.022,
-          "rsi": 56.8,
-          "news_sentiment": 0.0,
-          "sentiment_value": 0.0,
+          "symbol": "SGP",
+          "price": 4.3,
+          "chg_pct": 1.65,
+          "chg_5d": 1.65,
+          "volume": "25.9M",
+          "vol_ratio": 1.96,
+          "turnover": 111357268.339468,
+          "rs_ratio_5d": 1.012,
+          "rs_ratio_20d": 1.048,
+          "rsi": 57.6,
+          "news_sentiment": -0.05,
+          "sentiment_value": -0.05,
           "sentiment_source": "sector",
           "news_freshness": 1.0,
           "latest_headline": "",
-          "signal": "观望",
-          "zone": "neutral",
-          "ma_bullish": false,
+          "signal": "潜伏区 (轻仓)",
+          "zone": "accumulation",
+          "ma_bullish": true,
           "breakout": false,
-          "ai_insight": "🔵 GPT 当前无明显异动信号，持续跟踪中。"
+          "ai_insight": "📡 SGP 底部异常放量。走势强于大盘，疑似主力资金借利好配合悄然建仓，突破拐点临近. "
         },
         {
           "symbol": "SCG",
@@ -1512,8 +1433,8 @@
           "rs_ratio_5d": 0.983,
           "rs_ratio_20d": 1.006,
           "rsi": 48.1,
-          "news_sentiment": 0.0,
-          "sentiment_value": 0.0,
+          "news_sentiment": -0.05,
+          "sentiment_value": -0.05,
           "sentiment_source": "sector",
           "news_freshness": 1.0,
           "latest_headline": "",
@@ -1534,8 +1455,8 @@
           "rs_ratio_5d": 0.98,
           "rs_ratio_20d": 0.928,
           "rsi": 59.3,
-          "news_sentiment": 0.0,
-          "sentiment_value": 0.0,
+          "news_sentiment": -0.05,
+          "sentiment_value": -0.05,
           "sentiment_source": "sector",
           "news_freshness": 1.0,
           "latest_headline": "",
@@ -1544,28 +1465,6 @@
           "ma_bullish": false,
           "breakout": false,
           "ai_insight": "🔵 DXS 当前无明显异动信号，持续跟踪中。"
-        },
-        {
-          "symbol": "CHC",
-          "price": 23.27,
-          "chg_pct": 0.22,
-          "chg_5d": 2.33,
-          "volume": "3.6M",
-          "vol_ratio": 2.06,
-          "turnover": 83011444.95298767,
-          "rs_ratio_5d": 1.019,
-          "rs_ratio_20d": 1.181,
-          "rsi": 83.1,
-          "news_sentiment": 0.0,
-          "sentiment_value": 0.0,
-          "sentiment_source": "sector",
-          "news_freshness": 1.0,
-          "latest_headline": "",
-          "signal": "观望",
-          "zone": "neutral",
-          "ma_bullish": false,
-          "breakout": false,
-          "ai_insight": "🔵 CHC 当前无明显异动信号，持续跟踪中。"
         },
         {
           "symbol": "GMG",
@@ -1578,8 +1477,8 @@
           "rs_ratio_5d": 0.995,
           "rs_ratio_20d": 0.998,
           "rsi": 48.4,
-          "news_sentiment": 0.0,
-          "sentiment_value": 0.0,
+          "news_sentiment": -0.05,
+          "sentiment_value": -0.05,
           "sentiment_source": "sector",
           "news_freshness": 1.0,
           "latest_headline": "",
@@ -1588,28 +1487,6 @@
           "ma_bullish": false,
           "breakout": false,
           "ai_insight": "⚠️ GMG 今日下跌 2.5%，量价背离，暂时观望为主。"
-        },
-        {
-          "symbol": "SGP",
-          "price": 4.3,
-          "chg_pct": 1.65,
-          "chg_5d": 1.65,
-          "volume": "25.9M",
-          "vol_ratio": 1.96,
-          "turnover": 111357268.339468,
-          "rs_ratio_5d": 1.012,
-          "rs_ratio_20d": 1.048,
-          "rsi": 57.6,
-          "news_sentiment": 0.0,
-          "sentiment_value": 0.0,
-          "sentiment_source": "sector",
-          "news_freshness": 1.0,
-          "latest_headline": "",
-          "signal": "潜伏区 (轻仓)",
-          "zone": "accumulation",
-          "ma_bullish": true,
-          "breakout": false,
-          "ai_insight": "📡 SGP 底部异常放量。走势强于大盘，疑似主力资金借利好配合悄然建仓，突破拐点临近. "
         },
         {
           "symbol": "VCX",
@@ -1622,8 +1499,8 @@
           "rs_ratio_5d": 0.992,
           "rs_ratio_20d": 0.985,
           "rsi": 55.3,
-          "news_sentiment": 0.0,
-          "sentiment_value": 0.0,
+          "news_sentiment": -0.05,
+          "sentiment_value": -0.05,
           "sentiment_source": "sector",
           "news_freshness": 1.0,
           "latest_headline": "",
@@ -1632,75 +1509,20 @@
           "ma_bullish": false,
           "breakout": false,
           "ai_insight": "🔵 VCX 当前无明显异动信号，持续跟踪中。"
-        }
-      ],
-      "matched_risks": [],
-      "matched_opportunities": [
-        {
-          "title": "Invest in AI data center infrastructure via Everus Construction",
-          "timeframe": "medium-term",
-          "description": "IPO stock of the week as AI data center leader; strong demand from cloud and AI companies EVRG",
-          "match_confidence": "high"
-        }
-      ],
-      "matched_defensive": []
-    },
-    {
-      "name": "消费/零售 Consumer",
-      "type": "industry",
-      "up_count": 3,
-      "down_count": 4,
-      "avg_chg": 0.18,
-      "avg_vol_ratio": 2.08,
-      "avg_rs_5d": 0.99,
-      "avg_sentiment": 0.0,
-      "heat_score": 28,
-      "heat_breakdown": {
-        "tech_score": 32.2,
-        "rs_bonus": -0.3,
-        "macro_bonus": 0.0,
-        "sent_bonus": 0.0,
-        "risk_penalty": 3.0,
-        "opportunity_boost": 0.0
-      },
-      "signal": "📈 温和上涨",
-      "zone": "mild",
-      "stocks": [
-        {
-          "symbol": "COL",
-          "price": 23.66,
-          "chg_pct": 1.24,
-          "chg_5d": -1.46,
-          "volume": "5.5M",
-          "vol_ratio": 1.74,
-          "turnover": 130850043.9361229,
-          "rs_ratio_5d": 0.981,
-          "rs_ratio_20d": 1.078,
-          "rsi": 72.9,
-          "news_sentiment": 0.0,
-          "sentiment_value": 0.0,
-          "sentiment_source": "sector",
-          "news_freshness": 1.0,
-          "latest_headline": "",
-          "signal": "多头排列",
-          "zone": "watch",
-          "ma_bullish": true,
-          "breakout": false,
-          "ai_insight": "📊 COL 均线多头排列维持，相对大盘强度为 0.98。消息面情绪得分 0.0，持平偏多，等待资金信号。"
         },
         {
-          "symbol": "JBH",
-          "price": 77.96,
-          "chg_pct": -0.7,
-          "chg_5d": 0.93,
-          "volume": "0.8M",
-          "vol_ratio": 1.51,
-          "turnover": 61813625.71408844,
-          "rs_ratio_5d": 1.005,
-          "rs_ratio_20d": 1.059,
-          "rsi": 59.6,
-          "news_sentiment": 0.0,
-          "sentiment_value": 0.0,
+          "symbol": "GPT",
+          "price": 4.98,
+          "chg_pct": 0.4,
+          "chg_5d": -2.54,
+          "volume": "9.9M",
+          "vol_ratio": 1.88,
+          "turnover": 49546309.02976322,
+          "rs_ratio_5d": 0.97,
+          "rs_ratio_20d": 1.022,
+          "rsi": 56.8,
+          "news_sentiment": -0.05,
+          "sentiment_value": -0.05,
           "sentiment_source": "sector",
           "news_freshness": 1.0,
           "latest_headline": "",
@@ -1708,65 +1530,21 @@
           "zone": "neutral",
           "ma_bullish": false,
           "breakout": false,
-          "ai_insight": "🔵 JBH 当前无明显异动信号，持续跟踪中。"
+          "ai_insight": "🔵 GPT 当前无明显异动信号，持续跟踪中。"
         },
         {
-          "symbol": "SUL",
-          "price": 13.12,
-          "chg_pct": 1.94,
-          "chg_5d": 6.93,
-          "volume": "0.9M",
-          "vol_ratio": 1.78,
-          "turnover": 12030003.415066719,
-          "rs_ratio_5d": 1.064,
-          "rs_ratio_20d": 1.148,
-          "rsi": 73.1,
-          "news_sentiment": 0.0,
-          "sentiment_value": 0.0,
-          "sentiment_source": "sector",
-          "news_freshness": 1.0,
-          "latest_headline": "",
-          "signal": "多头排列",
-          "zone": "watch",
-          "ma_bullish": true,
-          "breakout": false,
-          "ai_insight": "📊 SUL 均线多头排列维持，相对大盘强度为 1.06。消息面情绪得分 0.0，持平偏多，等待资金信号。"
-        },
-        {
-          "symbol": "WES",
-          "price": 85.76,
-          "chg_pct": -0.02,
-          "chg_5d": -0.82,
-          "volume": "3.4M",
-          "vol_ratio": 1.58,
-          "turnover": 294949058.227005,
-          "rs_ratio_5d": 0.987,
-          "rs_ratio_20d": 1.121,
-          "rsi": 77.7,
-          "news_sentiment": 0.0,
-          "sentiment_value": 0.0,
-          "sentiment_source": "sector",
-          "news_freshness": 1.0,
-          "latest_headline": "",
-          "signal": "多头排列",
-          "zone": "watch",
-          "ma_bullish": true,
-          "breakout": false,
-          "ai_insight": "📊 WES 均线多头排列维持，相对大盘强度为 0.99。消息面情绪得分 0.0，持平偏多，等待资金信号。RSI(78)进入超买区间，追高需谨慎。"
-        },
-        {
-          "symbol": "MTS",
-          "price": 3.18,
-          "chg_pct": -0.62,
-          "chg_5d": -0.93,
-          "volume": "22.7M",
-          "vol_ratio": 5.04,
-          "turnover": 72170855.17507052,
-          "rs_ratio_5d": 0.986,
-          "rs_ratio_20d": 1.039,
-          "rsi": 58.2,
-          "news_sentiment": 0.0,
-          "sentiment_value": 0.0,
+          "symbol": "CHC",
+          "price": 23.27,
+          "chg_pct": 0.22,
+          "chg_5d": 2.33,
+          "volume": "3.6M",
+          "vol_ratio": 2.06,
+          "turnover": 83011444.95298767,
+          "rs_ratio_5d": 1.019,
+          "rs_ratio_20d": 1.181,
+          "rsi": 83.1,
+          "news_sentiment": -0.05,
+          "sentiment_value": -0.05,
           "sentiment_source": "sector",
           "news_freshness": 1.0,
           "latest_headline": "",
@@ -1774,63 +1552,39 @@
           "zone": "neutral",
           "ma_bullish": false,
           "breakout": false,
-          "ai_insight": "🔵 MTS 当前无明显异动信号，持续跟踪中。"
-        },
-        {
-          "symbol": "TWE",
-          "price": 4.76,
-          "chg_pct": -1.04,
-          "chg_5d": -2.06,
-          "volume": "9.3M",
-          "vol_ratio": 1.96,
-          "turnover": 44313403.01078415,
-          "rs_ratio_5d": 0.975,
-          "rs_ratio_20d": 1.027,
-          "rsi": 72.4,
-          "news_sentiment": 0.0,
-          "sentiment_value": 0.0,
-          "sentiment_source": "sector",
-          "news_freshness": 1.0,
-          "latest_headline": "",
-          "signal": "观望",
-          "zone": "neutral",
-          "ma_bullish": false,
-          "breakout": false,
-          "ai_insight": "🔵 TWE 当前无明显异动信号，持续跟踪中。"
-        },
-        {
-          "symbol": "WOW",
-          "price": 38.32,
-          "chg_pct": 0.52,
-          "chg_5d": -0.03,
-          "volume": "5.1M",
-          "vol_ratio": 2.18,
-          "turnover": 195575928.36245728,
-          "rs_ratio_5d": 0.995,
-          "rs_ratio_20d": 1.086,
-          "rsi": 76.2,
-          "news_sentiment": 0.0,
-          "sentiment_value": 0.0,
-          "sentiment_source": "sector",
-          "news_freshness": 1.0,
-          "latest_headline": "",
-          "signal": "多头排列",
-          "zone": "watch",
-          "ma_bullish": true,
-          "breakout": false,
-          "ai_insight": "📊 WOW 均线多头排列维持，相对大盘强度为 1.00。消息面情绪得分 0.0，持平偏多，等待资金信号。RSI(76)进入超买区间，追高需谨慎。"
+          "ai_insight": "🔵 CHC 当前无明显异动信号，持续跟踪中。"
         }
       ],
       "matched_risks": [
         {
-          "title": "Global income inequality and social unrest",
+          "title": "AI regulation and chip tracking bill",
+          "impact": "Medium",
+          "likelihood": "Medium",
+          "mitigation": "Monitor legislative developments; favor companies with compliance infrastructure; avoid firms heavily reliant on China sales.",
+          "match_confidence": "high"
+        },
+        {
+          "title": "Environmental damages and climate funding gaps",
           "impact": "Low",
           "likelihood": "Medium",
-          "mitigation": "Invest in companies with strong ESG practices; avoid sectors exposed to consumer backlash; monitor political developments",
+          "mitigation": "Increase allocation to ESG and green infrastructure; avoid carbon-intensive sectors; support carbon pricing policies.",
           "match_confidence": "high"
         }
       ],
-      "matched_opportunities": [],
+      "matched_opportunities": [
+        {
+          "title": "Buy Nvidia (NVDA) on AI infrastructure buildout",
+          "timeframe": "long-term",
+          "description": "Nvidia's $10B AI investment and deepening sector presence position it as a key beneficiary of the AI capex cycle. Strong semiconductor ETF inflows support demand. NVDA",
+          "match_confidence": "high"
+        },
+        {
+          "title": "Buy infrastructure stocks for UK grid upgrade and digital infrastructure",
+          "timeframe": "medium-term",
+          "description": "£7.4bn supply chain hunt for electricity network upgrade and Cordiant's strong NAV return highlight infrastructure investment opportunities. CORD NGG DUK",
+          "match_confidence": "high"
+        }
+      ],
       "matched_defensive": []
     },
     {
@@ -1842,29 +1596,29 @@
       "avg_vol_ratio": 4.22,
       "avg_rs_5d": 1.041,
       "avg_sentiment": -0.2,
-      "heat_score": 24,
+      "heat_score": 39,
       "heat_breakdown": {
         "tech_score": 49.5,
         "rs_bonus": 1.2,
         "macro_bonus": -8.4,
         "sent_bonus": -3.0,
-        "risk_penalty": 15.0,
+        "risk_penalty": 0.0,
         "opportunity_boost": 0.0
       },
       "signal": "🚨 资金流出",
       "zone": "outflow",
       "stocks": [
         {
-          "symbol": "PDN",
-          "price": 10.02,
-          "chg_pct": -0.69,
-          "chg_5d": 3.19,
-          "volume": "15.1M",
-          "vol_ratio": 4.64,
-          "turnover": 151744460.07244492,
-          "rs_ratio_5d": 1.027,
-          "rs_ratio_20d": 0.937,
-          "rsi": 40.7,
+          "symbol": "DYL",
+          "price": 1.55,
+          "chg_pct": -9.88,
+          "chg_5d": 9.54,
+          "volume": "20.2M",
+          "vol_ratio": 3.39,
+          "turnover": 31338288.085918665,
+          "rs_ratio_5d": 1.09,
+          "rs_ratio_20d": 0.977,
+          "rsi": 48.6,
           "news_sentiment": -0.2,
           "sentiment_value": -0.2,
           "sentiment_source": "sector",
@@ -1874,73 +1628,7 @@
           "zone": "neutral",
           "ma_bullish": false,
           "breakout": false,
-          "ai_insight": "🔵 PDN 当前无明显异动信号，持续跟踪中。"
-        },
-        {
-          "symbol": "BOE",
-          "price": 1.19,
-          "chg_pct": -1.65,
-          "chg_5d": 6.25,
-          "volume": "7.1M",
-          "vol_ratio": 1.38,
-          "turnover": 8448066.25622034,
-          "rs_ratio_5d": 1.058,
-          "rs_ratio_20d": 0.965,
-          "rsi": 42.9,
-          "news_sentiment": -0.2,
-          "sentiment_value": -0.2,
-          "sentiment_source": "sector",
-          "news_freshness": 1.0,
-          "latest_headline": "",
-          "signal": "观望",
-          "zone": "neutral",
-          "ma_bullish": false,
-          "breakout": false,
-          "ai_insight": "🔵 BOE 当前无明显异动信号，持续跟踪中。"
-        },
-        {
-          "symbol": "PEN",
-          "price": 0.49,
-          "chg_pct": -6.67,
-          "chg_5d": 22.5,
-          "volume": "3.4M",
-          "vol_ratio": 0.99,
-          "turnover": 1683480.2927651405,
-          "rs_ratio_5d": 1.219,
-          "rs_ratio_20d": 1.244,
-          "rsi": 63.5,
-          "news_sentiment": -0.2,
-          "sentiment_value": -0.2,
-          "sentiment_source": "sector",
-          "news_freshness": 1.0,
-          "latest_headline": "",
-          "signal": "多头排列",
-          "zone": "watch",
-          "ma_bullish": true,
-          "breakout": false,
-          "ai_insight": "⚠️ PEN 虽符合多头或突破形态，但最新消息面偏向利空（-0.2分），可能遭遇获利回吐，雷达已自动降级预警。"
-        },
-        {
-          "symbol": "LOT",
-          "price": 0.66,
-          "chg_pct": 0.0,
-          "chg_5d": 26.92,
-          "volume": "0.0M",
-          "vol_ratio": 0.0,
-          "turnover": 0.0,
-          "rs_ratio_5d": 1.263,
-          "rs_ratio_20d": 1.057,
-          "rsi": 53.9,
-          "news_sentiment": -0.2,
-          "sentiment_value": -0.2,
-          "sentiment_source": "sector",
-          "news_freshness": 1.0,
-          "latest_headline": "",
-          "signal": "观望",
-          "zone": "neutral",
-          "ma_bullish": false,
-          "breakout": false,
-          "ai_insight": "🔵 LOT 当前无明显异动信号，持续跟踪中。"
+          "ai_insight": "⚠️ DYL 今日下跌 9.9%，量价背离，暂时观望为主。"
         },
         {
           "symbol": "BMN",
@@ -1965,16 +1653,16 @@
           "ai_insight": "⚠️ BMN 今日下跌 3.4%，量价背离，暂时观望为主。"
         },
         {
-          "symbol": "DYL",
-          "price": 1.55,
-          "chg_pct": -9.88,
-          "chg_5d": 9.54,
-          "volume": "20.2M",
-          "vol_ratio": 3.39,
-          "turnover": 31338288.085918665,
-          "rs_ratio_5d": 1.09,
-          "rs_ratio_20d": 0.977,
-          "rsi": 48.6,
+          "symbol": "BOE",
+          "price": 1.19,
+          "chg_pct": -1.65,
+          "chg_5d": 6.25,
+          "volume": "7.1M",
+          "vol_ratio": 1.38,
+          "turnover": 8448066.25622034,
+          "rs_ratio_5d": 1.058,
+          "rs_ratio_20d": 0.965,
+          "rsi": 42.9,
           "news_sentiment": -0.2,
           "sentiment_value": -0.2,
           "sentiment_source": "sector",
@@ -1984,18 +1672,76 @@
           "zone": "neutral",
           "ma_bullish": false,
           "breakout": false,
-          "ai_insight": "⚠️ DYL 今日下跌 9.9%，量价背离，暂时观望为主。"
-        }
-      ],
-      "matched_risks": [
+          "ai_insight": "🔵 BOE 当前无明显异动信号，持续跟踪中。"
+        },
         {
-          "title": "Iran nuclear deal collapse or prolonged negotiations",
-          "impact": "High",
-          "likelihood": "Medium",
-          "mitigation": "Diversify energy exposure; overweight renewable energy and defensive sectors; hedge with oil futures or energy ETFs",
-          "match_confidence": "high"
+          "symbol": "LOT",
+          "price": 0.66,
+          "chg_pct": 0.0,
+          "chg_5d": 26.92,
+          "volume": "0.0M",
+          "vol_ratio": 0.0,
+          "turnover": 0.0,
+          "rs_ratio_5d": 1.263,
+          "rs_ratio_20d": 1.057,
+          "rsi": 53.9,
+          "news_sentiment": -0.2,
+          "sentiment_value": -0.2,
+          "sentiment_source": "sector",
+          "news_freshness": 1.0,
+          "latest_headline": "",
+          "signal": "观望",
+          "zone": "neutral",
+          "ma_bullish": false,
+          "breakout": false,
+          "ai_insight": "🔵 LOT 当前无明显异动信号，持续跟踪中。"
+        },
+        {
+          "symbol": "PDN",
+          "price": 10.02,
+          "chg_pct": -0.69,
+          "chg_5d": 3.19,
+          "volume": "15.1M",
+          "vol_ratio": 4.64,
+          "turnover": 151744460.07244492,
+          "rs_ratio_5d": 1.027,
+          "rs_ratio_20d": 0.937,
+          "rsi": 40.7,
+          "news_sentiment": -0.2,
+          "sentiment_value": -0.2,
+          "sentiment_source": "sector",
+          "news_freshness": 1.0,
+          "latest_headline": "",
+          "signal": "观望",
+          "zone": "neutral",
+          "ma_bullish": false,
+          "breakout": false,
+          "ai_insight": "🔵 PDN 当前无明显异动信号，持续跟踪中。"
+        },
+        {
+          "symbol": "PEN",
+          "price": 0.49,
+          "chg_pct": -6.67,
+          "chg_5d": 22.5,
+          "volume": "3.4M",
+          "vol_ratio": 0.99,
+          "turnover": 1683480.2927651405,
+          "rs_ratio_5d": 1.219,
+          "rs_ratio_20d": 1.244,
+          "rsi": 63.5,
+          "news_sentiment": -0.2,
+          "sentiment_value": -0.2,
+          "sentiment_source": "sector",
+          "news_freshness": 1.0,
+          "latest_headline": "",
+          "signal": "多头排列",
+          "zone": "watch",
+          "ma_bullish": true,
+          "breakout": false,
+          "ai_insight": "⚠️ PEN 虽符合多头或突破形态，但最新消息面偏向利空（-0.2分），可能遭遇获利回吐，雷达已自动降级预警。"
         }
       ],
+      "matched_risks": [],
       "matched_opportunities": [],
       "matched_defensive": []
     },
@@ -2007,40 +1753,40 @@
       "avg_chg": -2.53,
       "avg_vol_ratio": 1.83,
       "avg_rs_5d": 0.936,
-      "avg_sentiment": 0.0,
-      "heat_score": 21,
+      "avg_sentiment": 0.25,
+      "heat_score": 35,
       "heat_breakdown": {
         "tech_score": 32.3,
         "rs_bonus": -1.9,
         "macro_bonus": -8.4,
-        "sent_bonus": 0.0,
+        "sent_bonus": 3.8,
         "risk_penalty": 0.0,
-        "opportunity_boost": 0.0
+        "opportunity_boost": 10.0
       },
       "signal": "🚨 资金流出",
       "zone": "outflow",
       "stocks": [
         {
-          "symbol": "LTR",
-          "price": 1.98,
-          "chg_pct": -2.94,
-          "chg_5d": -9.17,
-          "volume": "70.3M",
-          "vol_ratio": 3.45,
-          "turnover": 139206186.26098347,
-          "rs_ratio_5d": 0.904,
-          "rs_ratio_20d": 0.86,
-          "rsi": 34.6,
-          "news_sentiment": 0.0,
-          "sentiment_value": 0.0,
+          "symbol": "CXO",
+          "price": 0.31,
+          "chg_pct": 5.17,
+          "chg_5d": 8.93,
+          "volume": "38.1M",
+          "vol_ratio": 1.52,
+          "turnover": 11626075.367643178,
+          "rs_ratio_5d": 1.084,
+          "rs_ratio_20d": 0.977,
+          "rsi": 52.2,
+          "news_sentiment": 0.25,
+          "sentiment_value": 0.25,
           "sentiment_source": "sector",
           "news_freshness": 1.0,
           "latest_headline": "",
-          "signal": "观望",
-          "zone": "neutral",
+          "signal": "潜伏区 (轻仓)",
+          "zone": "accumulation",
           "ma_bullish": false,
           "breakout": false,
-          "ai_insight": "⚠️ LTR 今日下跌 2.9%，量价背离，暂时观望为主。"
+          "ai_insight": "📡 CXO 底部异常放量。大幅跑赢大盘，疑似主力资金借利好配合悄然建仓，突破拐点临近. "
         },
         {
           "symbol": "PLS",
@@ -2053,8 +1799,8 @@
           "rs_ratio_5d": 0.898,
           "rs_ratio_20d": 0.933,
           "rsi": 40.3,
-          "news_sentiment": 0.0,
-          "sentiment_value": 0.0,
+          "news_sentiment": 0.25,
+          "sentiment_value": 0.25,
           "sentiment_source": "sector",
           "news_freshness": 1.0,
           "latest_headline": "",
@@ -2063,6 +1809,28 @@
           "ma_bullish": false,
           "breakout": false,
           "ai_insight": "⚠️ PLS 今日下跌 4.7%，量价背离，暂时观望为主。"
+        },
+        {
+          "symbol": "LTR",
+          "price": 1.98,
+          "chg_pct": -2.94,
+          "chg_5d": -9.17,
+          "volume": "70.3M",
+          "vol_ratio": 3.45,
+          "turnover": 139206186.26098347,
+          "rs_ratio_5d": 0.904,
+          "rs_ratio_20d": 0.86,
+          "rsi": 34.6,
+          "news_sentiment": 0.25,
+          "sentiment_value": 0.25,
+          "sentiment_source": "sector",
+          "news_freshness": 1.0,
+          "latest_headline": "",
+          "signal": "观望",
+          "zone": "neutral",
+          "ma_bullish": false,
+          "breakout": false,
+          "ai_insight": "⚠️ LTR 今日下跌 2.9%，量价背离，暂时观望为主。"
         },
         {
           "symbol": "LYC",
@@ -2075,8 +1843,8 @@
           "rs_ratio_5d": 1.018,
           "rs_ratio_20d": 0.957,
           "rsi": 41.3,
-          "news_sentiment": 0.0,
-          "sentiment_value": 0.0,
+          "news_sentiment": 0.25,
+          "sentiment_value": 0.25,
           "sentiment_source": "sector",
           "news_freshness": 1.0,
           "latest_headline": "",
@@ -2097,8 +1865,8 @@
           "rs_ratio_5d": 1.172,
           "rs_ratio_20d": 0.96,
           "rsi": 51.4,
-          "news_sentiment": 0.0,
-          "sentiment_value": 0.0,
+          "news_sentiment": 0.25,
+          "sentiment_value": 0.25,
           "sentiment_source": "sector",
           "news_freshness": 1.0,
           "latest_headline": "",
@@ -2119,8 +1887,8 @@
           "rs_ratio_5d": 0.918,
           "rs_ratio_20d": 0.88,
           "rsi": 31.5,
-          "news_sentiment": 0.0,
-          "sentiment_value": 0.0,
+          "news_sentiment": 0.25,
+          "sentiment_value": 0.25,
           "sentiment_source": "sector",
           "news_freshness": 1.0,
           "latest_headline": "",
@@ -2129,33 +1897,370 @@
           "ma_bullish": false,
           "breakout": false,
           "ai_insight": "⚠️ IGO 今日下跌 5.4%，量价背离，暂时观望为主。"
-        },
-        {
-          "symbol": "CXO",
-          "price": 0.31,
-          "chg_pct": 5.17,
-          "chg_5d": 8.93,
-          "volume": "38.1M",
-          "vol_ratio": 1.52,
-          "turnover": 11626075.367643178,
-          "rs_ratio_5d": 1.084,
-          "rs_ratio_20d": 0.977,
-          "rsi": 52.2,
-          "news_sentiment": 0.0,
-          "sentiment_value": 0.0,
-          "sentiment_source": "sector",
-          "news_freshness": 1.0,
-          "latest_headline": "",
-          "signal": "潜伏区 (轻仓)",
-          "zone": "accumulation",
-          "ma_bullish": false,
-          "breakout": false,
-          "ai_insight": "📡 CXO 底部异常放量。大幅跑赢大盘，疑似主力资金借利好配合悄然建仓，突破拐点临近. "
         }
       ],
       "matched_risks": [],
-      "matched_opportunities": [],
+      "matched_opportunities": [
+        {
+          "title": "Consider QuantumScape (QS) on solid-state battery deal with Honda",
+          "timeframe": "long-term",
+          "description": "Partnership validates technology and provides commercialization path. EV battery innovation is a high-growth theme with potential. QS",
+          "match_confidence": "high"
+        }
+      ],
       "matched_defensive": []
+    },
+    {
+      "name": "消费/零售 Consumer",
+      "type": "industry",
+      "up_count": 3,
+      "down_count": 4,
+      "avg_chg": 0.18,
+      "avg_vol_ratio": 2.08,
+      "avg_rs_5d": 0.99,
+      "avg_sentiment": -0.8,
+      "heat_score": 21,
+      "heat_breakdown": {
+        "tech_score": 32.2,
+        "rs_bonus": -0.3,
+        "macro_bonus": 0.0,
+        "sent_bonus": -12.0,
+        "risk_penalty": 8.0,
+        "opportunity_boost": 10.0
+      },
+      "signal": "📈 温和上涨",
+      "zone": "mild",
+      "stocks": [
+        {
+          "symbol": "SUL",
+          "price": 13.12,
+          "chg_pct": 1.94,
+          "chg_5d": 6.93,
+          "volume": "0.9M",
+          "vol_ratio": 1.78,
+          "turnover": 12030003.415066719,
+          "rs_ratio_5d": 1.064,
+          "rs_ratio_20d": 1.148,
+          "rsi": 73.1,
+          "news_sentiment": -0.8,
+          "sentiment_value": -0.8,
+          "sentiment_source": "sector",
+          "news_freshness": 1.0,
+          "latest_headline": "",
+          "signal": "多头排列",
+          "zone": "watch",
+          "ma_bullish": true,
+          "breakout": false,
+          "ai_insight": "⚠️ SUL 虽符合多头或突破形态，但最新消息面偏向利空（-0.8分），可能遭遇获利回吐，雷达已自动降级预警。"
+        },
+        {
+          "symbol": "WOW",
+          "price": 38.32,
+          "chg_pct": 0.52,
+          "chg_5d": -0.03,
+          "volume": "5.1M",
+          "vol_ratio": 2.18,
+          "turnover": 195575928.36245728,
+          "rs_ratio_5d": 0.995,
+          "rs_ratio_20d": 1.086,
+          "rsi": 76.2,
+          "news_sentiment": -0.8,
+          "sentiment_value": -0.8,
+          "sentiment_source": "sector",
+          "news_freshness": 1.0,
+          "latest_headline": "",
+          "signal": "多头排列",
+          "zone": "watch",
+          "ma_bullish": true,
+          "breakout": false,
+          "ai_insight": "⚠️ WOW 虽符合多头或突破形态，但最新消息面偏向利空（-0.8分），可能遭遇获利回吐，雷达已自动降级预警。"
+        },
+        {
+          "symbol": "MTS",
+          "price": 3.18,
+          "chg_pct": -0.62,
+          "chg_5d": -0.93,
+          "volume": "22.7M",
+          "vol_ratio": 5.04,
+          "turnover": 72170855.17507052,
+          "rs_ratio_5d": 0.986,
+          "rs_ratio_20d": 1.039,
+          "rsi": 58.2,
+          "news_sentiment": -0.8,
+          "sentiment_value": -0.8,
+          "sentiment_source": "sector",
+          "news_freshness": 1.0,
+          "latest_headline": "",
+          "signal": "观望",
+          "zone": "neutral",
+          "ma_bullish": false,
+          "breakout": false,
+          "ai_insight": "🔵 MTS 当前无明显异动信号，持续跟踪中。"
+        },
+        {
+          "symbol": "COL",
+          "price": 23.66,
+          "chg_pct": 1.24,
+          "chg_5d": -1.46,
+          "volume": "5.5M",
+          "vol_ratio": 1.74,
+          "turnover": 130850043.9361229,
+          "rs_ratio_5d": 0.981,
+          "rs_ratio_20d": 1.078,
+          "rsi": 72.9,
+          "news_sentiment": -0.8,
+          "sentiment_value": -0.8,
+          "sentiment_source": "sector",
+          "news_freshness": 1.0,
+          "latest_headline": "",
+          "signal": "多头排列",
+          "zone": "watch",
+          "ma_bullish": true,
+          "breakout": false,
+          "ai_insight": "⚠️ COL 虽符合多头或突破形态，但最新消息面偏向利空（-0.8分），可能遭遇获利回吐，雷达已自动降级预警。"
+        },
+        {
+          "symbol": "TWE",
+          "price": 4.76,
+          "chg_pct": -1.04,
+          "chg_5d": -2.06,
+          "volume": "9.3M",
+          "vol_ratio": 1.96,
+          "turnover": 44313403.01078415,
+          "rs_ratio_5d": 0.975,
+          "rs_ratio_20d": 1.027,
+          "rsi": 72.4,
+          "news_sentiment": -0.8,
+          "sentiment_value": -0.8,
+          "sentiment_source": "sector",
+          "news_freshness": 1.0,
+          "latest_headline": "",
+          "signal": "观望",
+          "zone": "neutral",
+          "ma_bullish": false,
+          "breakout": false,
+          "ai_insight": "🔵 TWE 当前无明显异动信号，持续跟踪中。"
+        },
+        {
+          "symbol": "JBH",
+          "price": 77.96,
+          "chg_pct": -0.7,
+          "chg_5d": 0.93,
+          "volume": "0.8M",
+          "vol_ratio": 1.51,
+          "turnover": 61813625.71408844,
+          "rs_ratio_5d": 1.005,
+          "rs_ratio_20d": 1.059,
+          "rsi": 59.6,
+          "news_sentiment": -0.8,
+          "sentiment_value": -0.8,
+          "sentiment_source": "sector",
+          "news_freshness": 1.0,
+          "latest_headline": "",
+          "signal": "观望",
+          "zone": "neutral",
+          "ma_bullish": false,
+          "breakout": false,
+          "ai_insight": "🔵 JBH 当前无明显异动信号，持续跟踪中。"
+        },
+        {
+          "symbol": "WES",
+          "price": 85.76,
+          "chg_pct": -0.02,
+          "chg_5d": -0.82,
+          "volume": "3.4M",
+          "vol_ratio": 1.58,
+          "turnover": 294949058.227005,
+          "rs_ratio_5d": 0.987,
+          "rs_ratio_20d": 1.121,
+          "rsi": 77.7,
+          "news_sentiment": -0.8,
+          "sentiment_value": -0.8,
+          "sentiment_source": "sector",
+          "news_freshness": 1.0,
+          "latest_headline": "",
+          "signal": "多头排列",
+          "zone": "watch",
+          "ma_bullish": true,
+          "breakout": false,
+          "ai_insight": "⚠️ WES 虽符合多头或突破形态，但最新消息面偏向利空（-0.8分），可能遭遇获利回吐，雷达已自动降级预警。"
+        }
+      ],
+      "matched_risks": [
+        {
+          "title": "AI regulation and chip tracking bill",
+          "impact": "Medium",
+          "likelihood": "Medium",
+          "mitigation": "Monitor legislative developments; favor companies with compliance infrastructure; avoid firms heavily reliant on China sales.",
+          "match_confidence": "high"
+        }
+      ],
+      "matched_opportunities": [
+        {
+          "title": "Consider Reformation IPO for consumer discretionary exposure",
+          "timeframe": "short-term",
+          "description": "Celebrity-favorite retailer with strong brand loyalty and sustainable fashion trend. Summer IPO could offer attractive entry if priced reasonably. IPO",
+          "match_confidence": "high"
+        }
+      ],
+      "matched_defensive": []
+    },
+    {
+      "name": "黄金 Gold",
+      "type": "industry",
+      "up_count": 0,
+      "down_count": 5,
+      "avg_chg": -3.87,
+      "avg_vol_ratio": 4.07,
+      "avg_rs_5d": 1.096,
+      "avg_sentiment": -0.36,
+      "heat_score": 20,
+      "heat_breakdown": {
+        "tech_score": 37.8,
+        "rs_bonus": 2.9,
+        "macro_bonus": 0.0,
+        "sent_bonus": -5.4,
+        "risk_penalty": 15.0,
+        "opportunity_boost": 0.0
+      },
+      "signal": "🚨 资金流出",
+      "zone": "outflow",
+      "stocks": [
+        {
+          "symbol": "EVN",
+          "price": 12.54,
+          "chg_pct": -5.07,
+          "chg_5d": 6.72,
+          "volume": "23.5M",
+          "vol_ratio": 2.92,
+          "turnover": 294898313.58291245,
+          "rs_ratio_5d": 1.062,
+          "rs_ratio_20d": 1.038,
+          "rsi": 53.5,
+          "news_sentiment": -0.36,
+          "sentiment_value": -0.36,
+          "sentiment_source": "sector",
+          "news_freshness": 1.0,
+          "latest_headline": "",
+          "signal": "观望",
+          "zone": "neutral",
+          "ma_bullish": false,
+          "breakout": false,
+          "ai_insight": "⚠️ EVN 今日下跌 5.1%，量价背离，暂时观望为主。"
+        },
+        {
+          "symbol": "NEM",
+          "price": 143.47,
+          "chg_pct": -6.66,
+          "chg_5d": 4.12,
+          "volume": "1.1M",
+          "vol_ratio": 3.01,
+          "turnover": 153742309.83810425,
+          "rs_ratio_5d": 1.036,
+          "rs_ratio_20d": 0.937,
+          "rsi": 42.9,
+          "news_sentiment": -0.36,
+          "sentiment_value": -0.36,
+          "sentiment_source": "sector",
+          "news_freshness": 1.0,
+          "latest_headline": "",
+          "signal": "观望",
+          "zone": "neutral",
+          "ma_bullish": false,
+          "breakout": false,
+          "ai_insight": "⚠️ NEM 今日下跌 6.7%，量价背离，暂时观望为主。"
+        },
+        {
+          "symbol": "GMD",
+          "price": 5.96,
+          "chg_pct": -4.18,
+          "chg_5d": 12.03,
+          "volume": "7.9M",
+          "vol_ratio": 1.42,
+          "turnover": 46870209.139992714,
+          "rs_ratio_5d": 1.115,
+          "rs_ratio_20d": 0.997,
+          "rsi": 51.7,
+          "news_sentiment": -0.36,
+          "sentiment_value": -0.36,
+          "sentiment_source": "sector",
+          "news_freshness": 1.0,
+          "latest_headline": "",
+          "signal": "观望",
+          "zone": "neutral",
+          "ma_bullish": false,
+          "breakout": false,
+          "ai_insight": "⚠️ GMD 今日下跌 4.2%，量价背离，暂时观望为主。"
+        },
+        {
+          "symbol": "NST",
+          "price": 20.87,
+          "chg_pct": -2.93,
+          "chg_5d": 8.36,
+          "volume": "14.1M",
+          "vol_ratio": 1.75,
+          "turnover": 294869528.7574196,
+          "rs_ratio_5d": 1.079,
+          "rs_ratio_20d": 1.077,
+          "rsi": 59.0,
+          "news_sentiment": -0.36,
+          "sentiment_value": -0.36,
+          "sentiment_source": "sector",
+          "news_freshness": 1.0,
+          "latest_headline": "",
+          "signal": "观望",
+          "zone": "neutral",
+          "ma_bullish": false,
+          "breakout": false,
+          "ai_insight": "⚠️ NST 今日下跌 2.9%，量价背离，暂时观望为主。"
+        },
+        {
+          "symbol": "RRL",
+          "price": 6.94,
+          "chg_pct": -1.98,
+          "chg_5d": 18.63,
+          "volume": "40.0M",
+          "vol_ratio": 8.79,
+          "turnover": 277414405.8672881,
+          "rs_ratio_5d": 1.181,
+          "rs_ratio_20d": 1.083,
+          "rsi": 65.9,
+          "news_sentiment": -0.36,
+          "sentiment_value": -0.36,
+          "sentiment_source": "sector",
+          "news_freshness": 1.0,
+          "latest_headline": "",
+          "signal": "多头排列",
+          "zone": "watch",
+          "ma_bullish": true,
+          "breakout": false,
+          "ai_insight": "⚠️ RRL 虽符合多头或突破形态，但最新消息面偏向利空（-0.36分），可能遭遇获利回吐，雷达已自动降级预警。"
+        }
+      ],
+      "matched_risks": [
+        {
+          "title": "Hawkish Fed and rate-hike bets",
+          "impact": "High",
+          "likelihood": "High",
+          "mitigation": "Reduce duration in bond portfolios; favor floating-rate instruments; hedge with gold or inflation-linked bonds.",
+          "match_confidence": "high"
+        }
+      ],
+      "matched_opportunities": [],
+      "matched_defensive": [
+        {
+          "title": "Hedge with gold or inflation-linked bonds",
+          "timeframe": "medium-term",
+          "description": "Gold set for weekly loss but remains a hedge against geopolitical and inflation risks. TIPS provide direct inflation protection. GLD TIP",
+          "match_confidence": "high"
+        },
+        {
+          "title": "Reduce exposure to gold miners with operational risks",
+          "timeframe": "medium-term",
+          "description": "Alamos Gold output cut after earthquake and Ghana resource nationalism highlight operational and political risks in the sector. AGI GFI",
+          "match_confidence": "high"
+        }
+      ]
     },
     {
       "name": "能源 Energy",
@@ -2165,32 +2270,32 @@
       "avg_chg": 0.79,
       "avg_vol_ratio": 2.14,
       "avg_rs_5d": 0.923,
-      "avg_sentiment": 0.16,
-      "heat_score": 13,
+      "avg_sentiment": -0.02,
+      "heat_score": 12,
       "heat_breakdown": {
         "tech_score": 36.8,
         "rs_bonus": -2.3,
         "macro_bonus": -8.4,
-        "sent_bonus": 2.4,
-        "risk_penalty": 15.0,
-        "opportunity_boost": 0.0
+        "sent_bonus": -0.3,
+        "risk_penalty": 23.0,
+        "opportunity_boost": 10.0
       },
       "signal": "🔶 跑输大盘",
       "zone": "lagging",
       "stocks": [
         {
-          "symbol": "YAL",
-          "price": 5.99,
-          "chg_pct": 3.28,
-          "chg_5d": -8.55,
-          "volume": "7.0M",
-          "vol_ratio": 1.76,
-          "turnover": 41914376.47842407,
-          "rs_ratio_5d": 0.91,
-          "rs_ratio_20d": 0.871,
-          "rsi": 35.3,
-          "news_sentiment": 0.16,
-          "sentiment_value": 0.16,
+          "symbol": "ORG",
+          "price": 10.75,
+          "chg_pct": -0.83,
+          "chg_5d": -3.07,
+          "volume": "9.0M",
+          "vol_ratio": 2.31,
+          "turnover": 96882429.25,
+          "rs_ratio_5d": 0.965,
+          "rs_ratio_20d": 0.946,
+          "rsi": 45.8,
+          "news_sentiment": -0.02,
+          "sentiment_value": -0.02,
           "sentiment_source": "sector",
           "news_freshness": 1.0,
           "latest_headline": "",
@@ -2198,7 +2303,7 @@
           "zone": "neutral",
           "ma_bullish": false,
           "breakout": false,
-          "ai_insight": "🔵 YAL 当前无明显异动信号，持续跟踪中。"
+          "ai_insight": "🔵 ORG 当前无明显异动信号，持续跟踪中。"
         },
         {
           "symbol": "STO",
@@ -2211,8 +2316,8 @@
           "rs_ratio_5d": 0.9,
           "rs_ratio_20d": 0.877,
           "rsi": 31.4,
-          "news_sentiment": 0.16,
-          "sentiment_value": 0.16,
+          "news_sentiment": -0.02,
+          "sentiment_value": -0.02,
           "sentiment_source": "sector",
           "news_freshness": 1.0,
           "latest_headline": "",
@@ -2223,18 +2328,18 @@
           "ai_insight": "🔵 STO 当前无明显异动信号，持续跟踪中。"
         },
         {
-          "symbol": "WDS",
-          "price": 29.03,
-          "chg_pct": 1.43,
-          "chg_5d": -7.04,
-          "volume": "13.7M",
-          "vol_ratio": 2.48,
-          "turnover": 397837725.36004066,
-          "rs_ratio_5d": 0.925,
-          "rs_ratio_20d": 0.891,
-          "rsi": 37.0,
-          "news_sentiment": 0.16,
-          "sentiment_value": 0.16,
+          "symbol": "YAL",
+          "price": 5.99,
+          "chg_pct": 3.28,
+          "chg_5d": -8.55,
+          "volume": "7.0M",
+          "vol_ratio": 1.76,
+          "turnover": 41914376.47842407,
+          "rs_ratio_5d": 0.91,
+          "rs_ratio_20d": 0.871,
+          "rsi": 35.3,
+          "news_sentiment": -0.02,
+          "sentiment_value": -0.02,
           "sentiment_source": "sector",
           "news_freshness": 1.0,
           "latest_headline": "",
@@ -2242,29 +2347,7 @@
           "zone": "neutral",
           "ma_bullish": false,
           "breakout": false,
-          "ai_insight": "🔵 WDS 当前无明显异动信号，持续跟踪中。"
-        },
-        {
-          "symbol": "ORG",
-          "price": 10.75,
-          "chg_pct": -0.83,
-          "chg_5d": -3.07,
-          "volume": "9.0M",
-          "vol_ratio": 2.31,
-          "turnover": 96882429.25,
-          "rs_ratio_5d": 0.965,
-          "rs_ratio_20d": 0.946,
-          "rsi": 45.8,
-          "news_sentiment": 0.16,
-          "sentiment_value": 0.16,
-          "sentiment_source": "sector",
-          "news_freshness": 1.0,
-          "latest_headline": "",
-          "signal": "观望",
-          "zone": "neutral",
-          "ma_bullish": false,
-          "breakout": false,
-          "ai_insight": "🔵 ORG 当前无明显异动信号，持续跟踪中。"
+          "ai_insight": "🔵 YAL 当前无明显异动信号，持续跟踪中。"
         },
         {
           "symbol": "BPT",
@@ -2277,8 +2360,8 @@
           "rs_ratio_5d": 0.894,
           "rs_ratio_20d": 0.831,
           "rsi": 27.5,
-          "news_sentiment": 0.16,
-          "sentiment_value": 0.16,
+          "news_sentiment": -0.02,
+          "sentiment_value": -0.02,
           "sentiment_source": "sector",
           "news_freshness": 1.0,
           "latest_headline": "",
@@ -2287,28 +2370,6 @@
           "ma_bullish": false,
           "breakout": false,
           "ai_insight": "⚠️ BPT 今日下跌 2.5%，量价背离，暂时观望为主。RSI(27)进入超卖区间，反弹概率较大。"
-        },
-        {
-          "symbol": "NHC",
-          "price": 5.49,
-          "chg_pct": 1.29,
-          "chg_5d": -9.11,
-          "volume": "6.1M",
-          "vol_ratio": 2.11,
-          "turnover": 33340878.409996033,
-          "rs_ratio_5d": 0.905,
-          "rs_ratio_20d": 0.981,
-          "rsi": 38.9,
-          "news_sentiment": 0.16,
-          "sentiment_value": 0.16,
-          "sentiment_source": "sector",
-          "news_freshness": 1.0,
-          "latest_headline": "",
-          "signal": "观望",
-          "zone": "neutral",
-          "ma_bullish": false,
-          "breakout": false,
-          "ai_insight": "🔵 NHC 当前无明显异动信号，持续跟踪中。"
         },
         {
           "symbol": "WHC",
@@ -2321,8 +2382,8 @@
           "rs_ratio_5d": 0.915,
           "rs_ratio_20d": 0.972,
           "rsi": 39.3,
-          "news_sentiment": 0.16,
-          "sentiment_value": 0.16,
+          "news_sentiment": -0.02,
+          "sentiment_value": -0.02,
           "sentiment_source": "sector",
           "news_freshness": 1.0,
           "latest_headline": "",
@@ -2331,26 +2392,77 @@
           "ma_bullish": false,
           "breakout": false,
           "ai_insight": "🔵 WHC 当前无明显异动信号，持续跟踪中。"
+        },
+        {
+          "symbol": "NHC",
+          "price": 5.49,
+          "chg_pct": 1.29,
+          "chg_5d": -9.11,
+          "volume": "6.1M",
+          "vol_ratio": 2.11,
+          "turnover": 33340878.409996033,
+          "rs_ratio_5d": 0.905,
+          "rs_ratio_20d": 0.981,
+          "rsi": 38.9,
+          "news_sentiment": -0.02,
+          "sentiment_value": -0.02,
+          "sentiment_source": "sector",
+          "news_freshness": 1.0,
+          "latest_headline": "",
+          "signal": "观望",
+          "zone": "neutral",
+          "ma_bullish": false,
+          "breakout": false,
+          "ai_insight": "🔵 NHC 当前无明显异动信号，持续跟踪中。"
+        },
+        {
+          "symbol": "WDS",
+          "price": 29.03,
+          "chg_pct": 1.43,
+          "chg_5d": -7.04,
+          "volume": "13.7M",
+          "vol_ratio": 2.48,
+          "turnover": 397837725.36004066,
+          "rs_ratio_5d": 0.925,
+          "rs_ratio_20d": 0.891,
+          "rsi": 37.0,
+          "news_sentiment": -0.02,
+          "sentiment_value": -0.02,
+          "sentiment_source": "sector",
+          "news_freshness": 1.0,
+          "latest_headline": "",
+          "signal": "观望",
+          "zone": "neutral",
+          "ma_bullish": false,
+          "breakout": false,
+          "ai_insight": "🔵 WDS 当前无明显异动信号，持续跟踪中。"
         }
       ],
       "matched_risks": [
         {
-          "title": "Iran nuclear deal collapse or prolonged negotiations",
+          "title": "Geopolitical escalation (Iran, Lebanon, Russia)",
           "impact": "High",
           "likelihood": "Medium",
-          "mitigation": "Diversify energy exposure; overweight renewable energy and defensive sectors; hedge with oil futures or energy ETFs",
+          "mitigation": "Increase exposure to energy and defense stocks; hold cash or safe-haven currencies (CHF, JPY); avoid assets in conflict zones.",
+          "match_confidence": "high"
+        },
+        {
+          "title": "Supply chain disruptions (pharma, energy, semiconductors)",
+          "impact": "Medium",
+          "likelihood": "Medium",
+          "mitigation": "Invest in onshoring and supply chain resilience themes; hold inventory-heavy sectors cautiously; favor companies with diversified sourcing.",
           "match_confidence": "high"
         }
       ],
-      "matched_opportunities": [],
-      "matched_defensive": [
+      "matched_opportunities": [
         {
-          "title": "Reduce exposure to oil and energy equities amid Iran deal uncertainty",
-          "timeframe": "short-term",
-          "description": "Oil prices volatile; storage levels critically low; peace deal could cause sharp price drop if successful XLE USO",
+          "title": "Buy energy stocks on geopolitical risk and supply constraints",
+          "timeframe": "medium-term",
+          "description": "Oil gains on faltering Iran talks and tanker slowdown. Critical storage hubs at low levels. Energy sector offers both income and upside from supply tightness. XOM CVX OXY",
           "match_confidence": "high"
         }
-      ]
+      ],
+      "matched_defensive": []
     },
     {
       "name": "矿业资源 Mining",
@@ -2374,6 +2486,28 @@
       "zone": "outflow",
       "stocks": [
         {
+          "symbol": "S32",
+          "price": 4.13,
+          "chg_pct": -2.82,
+          "chg_5d": -8.63,
+          "volume": "22.1M",
+          "vol_ratio": 1.35,
+          "turnover": 91473955.94471264,
+          "rs_ratio_5d": 0.91,
+          "rs_ratio_20d": 0.975,
+          "rsi": 25.0,
+          "news_sentiment": 0.0,
+          "sentiment_value": 0.0,
+          "sentiment_source": "sector",
+          "news_freshness": 1.0,
+          "latest_headline": "",
+          "signal": "观望",
+          "zone": "neutral",
+          "ma_bullish": false,
+          "breakout": false,
+          "ai_insight": "⚠️ S32 今日下跌 2.8%，量价背离，暂时观望为主。RSI(25)进入超卖区间，反弹概率较大。"
+        },
+        {
           "symbol": "RIO",
           "price": 177.37,
           "chg_pct": -3.12,
@@ -2396,16 +2530,16 @@
           "ai_insight": "⚠️ RIO 今日下跌 3.1%，量价背离，暂时观望为主。"
         },
         {
-          "symbol": "MIN",
-          "price": 69.15,
-          "chg_pct": -2.29,
-          "chg_5d": 1.42,
-          "volume": "2.3M",
-          "vol_ratio": 2.39,
-          "turnover": 160481733.09122467,
-          "rs_ratio_5d": 1.01,
-          "rs_ratio_20d": 0.976,
-          "rsi": 40.6,
+          "symbol": "BHP",
+          "price": 61.4,
+          "chg_pct": -5.6,
+          "chg_5d": -2.43,
+          "volume": "37.9M",
+          "vol_ratio": 4.04,
+          "turnover": 2324659870.3711624,
+          "rs_ratio_5d": 0.971,
+          "rs_ratio_20d": 1.015,
+          "rsi": 47.3,
           "news_sentiment": 0.0,
           "sentiment_value": 0.0,
           "sentiment_source": "sector",
@@ -2415,29 +2549,7 @@
           "zone": "neutral",
           "ma_bullish": false,
           "breakout": false,
-          "ai_insight": "⚠️ MIN 今日下跌 2.3%，量价背离，暂时观望为主。"
-        },
-        {
-          "symbol": "FMG",
-          "price": 19.75,
-          "chg_pct": -1.1,
-          "chg_5d": -2.28,
-          "volume": "9.6M",
-          "vol_ratio": 1.51,
-          "turnover": 190393535.25,
-          "rs_ratio_5d": 0.973,
-          "rs_ratio_20d": 0.889,
-          "rsi": 26.3,
-          "news_sentiment": 0.0,
-          "sentiment_value": 0.0,
-          "sentiment_source": "sector",
-          "news_freshness": 1.0,
-          "latest_headline": "",
-          "signal": "观望",
-          "zone": "neutral",
-          "ma_bullish": false,
-          "breakout": false,
-          "ai_insight": "🔵 FMG 当前无明显异动信号，持续跟踪中。"
+          "ai_insight": "⚠️ BHP 今日下跌 5.6%，量价背离，暂时观望为主。"
         },
         {
           "symbol": "29M",
@@ -2462,16 +2574,16 @@
           "ai_insight": "⚠️ 29M 今日下跌 6.8%，量价背离，暂时观望为主。"
         },
         {
-          "symbol": "S32",
-          "price": 4.13,
-          "chg_pct": -2.82,
-          "chg_5d": -8.63,
-          "volume": "22.1M",
-          "vol_ratio": 1.35,
-          "turnover": 91473955.94471264,
-          "rs_ratio_5d": 0.91,
-          "rs_ratio_20d": 0.975,
-          "rsi": 25.0,
+          "symbol": "FMG",
+          "price": 19.75,
+          "chg_pct": -1.1,
+          "chg_5d": -2.28,
+          "volume": "9.6M",
+          "vol_ratio": 1.51,
+          "turnover": 190393535.25,
+          "rs_ratio_5d": 0.973,
+          "rs_ratio_20d": 0.889,
+          "rsi": 26.3,
           "news_sentiment": 0.0,
           "sentiment_value": 0.0,
           "sentiment_source": "sector",
@@ -2481,7 +2593,29 @@
           "zone": "neutral",
           "ma_bullish": false,
           "breakout": false,
-          "ai_insight": "⚠️ S32 今日下跌 2.8%，量价背离，暂时观望为主。RSI(25)进入超卖区间，反弹概率较大。"
+          "ai_insight": "🔵 FMG 当前无明显异动信号，持续跟踪中。"
+        },
+        {
+          "symbol": "MIN",
+          "price": 69.15,
+          "chg_pct": -2.29,
+          "chg_5d": 1.42,
+          "volume": "2.3M",
+          "vol_ratio": 2.39,
+          "turnover": 160481733.09122467,
+          "rs_ratio_5d": 1.01,
+          "rs_ratio_20d": 0.976,
+          "rsi": 40.6,
+          "news_sentiment": 0.0,
+          "sentiment_value": 0.0,
+          "sentiment_source": "sector",
+          "news_freshness": 1.0,
+          "latest_headline": "",
+          "signal": "观望",
+          "zone": "neutral",
+          "ma_bullish": false,
+          "breakout": false,
+          "ai_insight": "⚠️ MIN 今日下跌 2.3%，量价背离，暂时观望为主。"
         },
         {
           "symbol": "SFR",
@@ -2504,36 +2638,14 @@
           "ma_bullish": false,
           "breakout": false,
           "ai_insight": "⚠️ SFR 今日下跌 2.5%，量价背离，暂时观望为主。"
-        },
-        {
-          "symbol": "BHP",
-          "price": 61.4,
-          "chg_pct": -5.6,
-          "chg_5d": -2.43,
-          "volume": "37.9M",
-          "vol_ratio": 4.04,
-          "turnover": 2324659870.3711624,
-          "rs_ratio_5d": 0.971,
-          "rs_ratio_20d": 1.015,
-          "rsi": 47.3,
-          "news_sentiment": 0.0,
-          "sentiment_value": 0.0,
-          "sentiment_source": "sector",
-          "news_freshness": 1.0,
-          "latest_headline": "",
-          "signal": "观望",
-          "zone": "neutral",
-          "ma_bullish": false,
-          "breakout": false,
-          "ai_insight": "⚠️ BHP 今日下跌 5.6%，量价背离，暂时观望为主。"
         }
       ],
       "matched_risks": [
         {
-          "title": "Geopolitical instability in mining regions (Panama, Ghana, Russia)",
+          "title": "Resource nationalism (Ghana, Russia, Panama)",
           "impact": "Medium",
           "likelihood": "Medium",
-          "mitigation": "Diversify mining exposure across jurisdictions; avoid single-country concentration; monitor regulatory changes",
+          "mitigation": "Diversify mining exposure across jurisdictions; favor companies with strong government relations; consider royalty/streaming models.",
           "match_confidence": "high"
         }
       ],
@@ -2548,15 +2660,15 @@
       "avg_chg": 0.56,
       "avg_vol_ratio": 3.47,
       "avg_rs_5d": 1.028,
-      "avg_sentiment": 0.5,
+      "avg_sentiment": 0.35,
       "heat_score": 100,
       "heat_breakdown": {
         "tech_score": 75.4,
         "rs_bonus": 0.8,
         "macro_bonus": 0.0,
-        "sent_bonus": 7.5,
-        "risk_penalty": 24.0,
-        "opportunity_boost": 50.0
+        "sent_bonus": 5.2,
+        "risk_penalty": 35.0,
+        "opportunity_boost": 60.0
       },
       "signal": "📡 资金潜入",
       "zone": "warming",
@@ -2572,8 +2684,8 @@
           "rs_ratio_5d": 0.976,
           "rs_ratio_20d": 0.871,
           "rsi": 34.9,
-          "news_sentiment": 0.5,
-          "sentiment_value": 0.5,
+          "news_sentiment": 0.35,
+          "sentiment_value": 0.35,
           "sentiment_source": "sector",
           "news_freshness": 1.0,
           "latest_headline": "",
@@ -2594,8 +2706,8 @@
           "rs_ratio_5d": 1.104,
           "rs_ratio_20d": 1.595,
           "rsi": 87.5,
-          "news_sentiment": 0.5,
-          "sentiment_value": 0.5,
+          "news_sentiment": 0.35,
+          "sentiment_value": 0.35,
           "sentiment_source": "sector",
           "news_freshness": 1.0,
           "latest_headline": "",
@@ -2603,51 +2715,7 @@
           "zone": "accumulation",
           "ma_bullish": true,
           "breakout": false,
-          "ai_insight": "📡 MP1 处于多头排列，且消息面显著偏多（0.50分），与技术形态形成共振，建议逢低布局。RSI(88)进入超买区间，追高需谨慎。"
-        },
-        {
-          "symbol": "BRN",
-          "price": 0.17,
-          "chg_pct": 6.25,
-          "chg_5d": -2.86,
-          "volume": "5.5M",
-          "vol_ratio": 0.75,
-          "turnover": 937676.4898629189,
-          "rs_ratio_5d": 0.967,
-          "rs_ratio_20d": 1.146,
-          "rsi": 52.6,
-          "news_sentiment": 0.5,
-          "sentiment_value": 0.5,
-          "sentiment_source": "sector",
-          "news_freshness": 1.0,
-          "latest_headline": "",
-          "signal": "观望",
-          "zone": "neutral",
-          "ma_bullish": false,
-          "breakout": false,
-          "ai_insight": "🔵 BRN 当前无明显异动信号，持续跟踪中。"
-        },
-        {
-          "symbol": "TNE",
-          "price": 29.97,
-          "chg_pct": -2.66,
-          "chg_5d": -4.25,
-          "volume": "2.1M",
-          "vol_ratio": 1.96,
-          "turnover": 62916079.49852371,
-          "rs_ratio_5d": 0.953,
-          "rs_ratio_20d": 1.007,
-          "rsi": 50.9,
-          "news_sentiment": 0.56,
-          "sentiment_value": 0.56,
-          "sentiment_source": "sector",
-          "news_freshness": 1.0,
-          "latest_headline": "",
-          "signal": "观望",
-          "zone": "neutral",
-          "ma_bullish": false,
-          "breakout": false,
-          "ai_insight": "⚠️ TNE 今日下跌 2.7%，量价背离，暂时观望为主。"
+          "ai_insight": "📡 MP1 处于多头排列，且消息面显著偏多（0.35分），与技术形态形成共振，建议逢低布局。RSI(88)进入超买区间，追高需谨慎。"
         },
         {
           "symbol": "NXT",
@@ -2660,8 +2728,8 @@
           "rs_ratio_5d": 1.038,
           "rs_ratio_20d": 1.017,
           "rsi": 49.2,
-          "news_sentiment": 0.56,
-          "sentiment_value": 0.56,
+          "news_sentiment": 0.15,
+          "sentiment_value": 0.15,
           "sentiment_source": "sector",
           "news_freshness": 1.0,
           "latest_headline": "",
@@ -2669,87 +2737,145 @@
           "zone": "accumulation",
           "ma_bullish": false,
           "breakout": false,
-          "ai_insight": "📡 NXT 处于多头排列，且消息面显著偏多（0.56分），与技术形态形成共振，建议逢低布局。"
+          "ai_insight": "📡 NXT 底部异常放量。走势强于大盘，疑似主力资金借利好配合悄然建仓，突破拐点临近. "
+        },
+        {
+          "symbol": "TNE",
+          "price": 29.97,
+          "chg_pct": -2.66,
+          "chg_5d": -4.25,
+          "volume": "2.1M",
+          "vol_ratio": 1.96,
+          "turnover": 62916079.49852371,
+          "rs_ratio_5d": 0.953,
+          "rs_ratio_20d": 1.007,
+          "rsi": 50.9,
+          "news_sentiment": 0.15,
+          "sentiment_value": 0.15,
+          "sentiment_source": "sector",
+          "news_freshness": 1.0,
+          "latest_headline": "",
+          "signal": "观望",
+          "zone": "neutral",
+          "ma_bullish": false,
+          "breakout": false,
+          "ai_insight": "⚠️ TNE 今日下跌 2.7%，量价背离，暂时观望为主。"
+        },
+        {
+          "symbol": "BRN",
+          "price": 0.17,
+          "chg_pct": 6.25,
+          "chg_5d": -2.86,
+          "volume": "5.5M",
+          "vol_ratio": 0.75,
+          "turnover": 937676.4898629189,
+          "rs_ratio_5d": 0.967,
+          "rs_ratio_20d": 1.146,
+          "rsi": 52.6,
+          "news_sentiment": 0.35,
+          "sentiment_value": 0.35,
+          "sentiment_source": "sector",
+          "news_freshness": 1.0,
+          "latest_headline": "",
+          "signal": "观望",
+          "zone": "neutral",
+          "ma_bullish": false,
+          "breakout": false,
+          "ai_insight": "🔵 BRN 当前无明显异动信号，持续跟踪中。"
         }
       ],
       "matched_risks": [
         {
-          "title": "Credit market stress from CLO defaults and leveraged finance",
-          "impact": "Medium",
-          "likelihood": "Low",
-          "mitigation": "Reduce exposure to high-yield and leveraged loans; favor investment-grade bonds; monitor Bain Capital CLO situation",
-          "match_confidence": "high"
-        },
-        {
-          "title": "SpaceX valuation bubble and post-IPO volatility",
+          "title": "Credit stress and defaults (CLO, Asda, Bain Capital)",
           "impact": "Medium",
           "likelihood": "Medium",
-          "mitigation": "Avoid chasing IPO hype; wait for stabilization; consider long-term fundamentals if investing; use dollar-cost averaging",
+          "mitigation": "Avoid high-yield bonds with weak covenants; favor investment-grade credit; monitor CLO and private credit markets.",
           "match_confidence": "high"
         },
         {
-          "title": "Supply chain disruptions in pharma and food",
+          "title": "Supply chain disruptions (pharma, energy, semiconductors)",
           "impact": "Medium",
-          "likelihood": "Low",
-          "mitigation": "Diversify suppliers; invest in logistics and automation; consider onshoring beneficiaries",
+          "likelihood": "Medium",
+          "mitigation": "Invest in onshoring and supply chain resilience themes; hold inventory-heavy sectors cautiously; favor companies with diversified sourcing.",
+          "match_confidence": "high"
+        },
+        {
+          "title": "AI regulation and chip tracking bill",
+          "impact": "Medium",
+          "likelihood": "Medium",
+          "mitigation": "Monitor legislative developments; favor companies with compliance infrastructure; avoid firms heavily reliant on China sales.",
+          "match_confidence": "high"
+        },
+        {
+          "title": "Political uncertainty (UK, US midterms, Canada)",
+          "impact": "Medium",
+          "likelihood": "Medium",
+          "mitigation": "Reduce exposure to UK bonds and sterling; watch US midterm polls; favor defensive sectors in politically sensitive regions.",
+          "match_confidence": "high"
+        },
+        {
+          "title": "Environmental damages and climate funding gaps",
+          "impact": "Low",
+          "likelihood": "Medium",
+          "mitigation": "Increase allocation to ESG and green infrastructure; avoid carbon-intensive sectors; support carbon pricing policies.",
           "match_confidence": "high"
         }
       ],
       "matched_opportunities": [
         {
-          "title": "Buy Micron Technology (MU) on AI chip demand strength",
-          "timeframe": "medium-term",
-          "description": "Record high driven by Apple's pricing power and AI memory demand; strong earnings momentum expected MU",
-          "match_confidence": "high"
-        },
-        {
-          "title": "Accumulate utility stocks for passive income",
+          "title": "Buy Nvidia (NVDA) on AI infrastructure buildout",
           "timeframe": "long-term",
-          "description": "Stable dividends and defensive nature amid rate uncertainty; 3 utility stocks highlighted for years of passive income DUK SO NEE",
+          "description": "Nvidia's $10B AI investment and deepening sector presence position it as a key beneficiary of the AI capex cycle. Strong semiconductor ETF inflows support demand. NVDA",
           "match_confidence": "high"
         },
         {
-          "title": "Buy long-term US Treasuries on pullback",
-          "timeframe": "medium-term",
-          "description": "Long bonds were a good investment this week; yields attractive if Fed pauses; hedge against recession risk TLT EDV",
+          "title": "Invest in Broadcom (AVGO) for data center demand",
+          "timeframe": "long-term",
+          "description": "Citi touts Broadcom as top chip stock on soaring data center demand. Diversified revenue and strong free cash flow provide downside protection. AVGO",
           "match_confidence": "high"
         },
         {
-          "title": "Invest in AI data center infrastructure via Everus Construction",
+          "title": "Buy energy stocks on geopolitical risk and supply constraints",
           "timeframe": "medium-term",
-          "description": "IPO stock of the week as AI data center leader; strong demand from cloud and AI companies EVRG",
+          "description": "Oil gains on faltering Iran talks and tanker slowdown. Critical storage hubs at low levels. Energy sector offers both income and upside from supply tightness. XOM CVX OXY",
           "match_confidence": "high"
         },
         {
-          "title": "Buy gold on dips as hedge against geopolitical risk",
+          "title": "Buy infrastructure stocks for UK grid upgrade and digital infrastructure",
           "timeframe": "medium-term",
-          "description": "Gold prices feeling Fed hangover but Iran deal jitters and inflation concerns support long-term; weekly loss may be buying opportunity GLD IAU",
+          "description": "£7.4bn supply chain hunt for electricity network upgrade and Cordiant's strong NAV return highlight infrastructure investment opportunities. CORD NGG DUK",
+          "match_confidence": "high"
+        },
+        {
+          "title": "Invest in AI literacy and training companies",
+          "timeframe": "medium-term",
+          "description": "Gallup data shows AI literacy triples job security. Companies offering AI training and upskilling will benefit from growing demand. COUR UDMY",
+          "match_confidence": "high"
+        },
+        {
+          "title": "Consider Reformation IPO for consumer discretionary exposure",
+          "timeframe": "short-term",
+          "description": "Celebrity-favorite retailer with strong brand loyalty and sustainable fashion trend. Summer IPO could offer attractive entry if priced reasonably. IPO",
           "match_confidence": "high"
         }
       ],
       "matched_defensive": [
         {
-          "title": "Reduce exposure to oil and energy equities amid Iran deal uncertainty",
-          "timeframe": "short-term",
-          "description": "Oil prices volatile; storage levels critically low; peace deal could cause sharp price drop if successful XLE USO",
-          "match_confidence": "high"
-        },
-        {
-          "title": "Hedge against UK political risk by reducing gilt exposure",
-          "timeframe": "short-term",
-          "description": "UK bonds fell on Burnham win; markets speculating on fiscal risks; diversify into US or German bonds IEF SHY",
-          "match_confidence": "high"
-        },
-        {
-          "title": "Avoid SpaceX IPO hype and wait for valuation clarity",
-          "timeframe": "short-term",
-          "description": "Post-IPO frenzy losing steam; Michael Burry questions $3 trillion valuation; shares falling; wait for stabilization SPACE",
-          "match_confidence": "high"
-        },
-        {
-          "title": "Reduce exposure to high-yield bonds and leveraged loans",
+          "title": "Hedge with gold or inflation-linked bonds",
           "timeframe": "medium-term",
-          "description": "Bain Capital CLO default in Europe signals credit stress; rising rates pressure weaker credits HYG JNK",
+          "description": "Gold set for weekly loss but remains a hedge against geopolitical and inflation risks. TIPS provide direct inflation protection. GLD TIP",
+          "match_confidence": "high"
+        },
+        {
+          "title": "Increase cash allocation",
+          "timeframe": "short-term",
+          "description": "Geopolitical uncertainty, hawkish Fed, and credit stress signals warrant higher cash reserves for opportunistic buying during dips.",
+          "match_confidence": "high"
+        },
+        {
+          "title": "Buy put options on broad market indices",
+          "timeframe": "short-term",
+          "description": "Stocks stall on Iran talks snag and hawkish Fed. Tail risk from geopolitical escalation or credit event justifies hedging. SPY QQQ",
           "match_confidence": "high"
         }
       ]
@@ -2833,8 +2959,8 @@
       "rs_ratio_5d": 1.081,
       "rs_ratio_20d": 1.363,
       "rsi": 88.5,
-      "news_sentiment": 0.56,
-      "sentiment_value": 0.56,
+      "news_sentiment": 0.15,
+      "sentiment_value": 0.15,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -2899,8 +3025,8 @@
       "rs_ratio_5d": 1.147,
       "rs_ratio_20d": 1.004,
       "rsi": 53.1,
-      "news_sentiment": 0.56,
-      "sentiment_value": 0.56,
+      "news_sentiment": 0.15,
+      "sentiment_value": 0.15,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -2908,7 +3034,7 @@
       "zone": "accumulation",
       "ma_bullish": false,
       "breakout": false,
-      "ai_insight": "📡 AD8 处于多头排列，且消息面显著偏多（0.56分），与技术形态形成共振，建议逢低布局。"
+      "ai_insight": "📡 AD8 底部异常放量。大幅跑赢大盘，疑似主力资金借利好配合悄然建仓，突破拐点临近. "
     },
     {
       "symbol": "NXT",
@@ -2921,8 +3047,8 @@
       "rs_ratio_5d": 1.038,
       "rs_ratio_20d": 1.017,
       "rsi": 49.2,
-      "news_sentiment": 0.56,
-      "sentiment_value": 0.56,
+      "news_sentiment": 0.15,
+      "sentiment_value": 0.15,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -2930,7 +3056,7 @@
       "zone": "accumulation",
       "ma_bullish": false,
       "breakout": false,
-      "ai_insight": "📡 NXT 处于多头排列，且消息面显著偏多（0.56分），与技术形态形成共振，建议逢低布局。"
+      "ai_insight": "📡 NXT 底部异常放量。走势强于大盘，疑似主力资金借利好配合悄然建仓，突破拐点临近. "
     },
     {
       "symbol": "WEB",
@@ -2965,8 +3091,8 @@
       "rs_ratio_5d": 1.016,
       "rs_ratio_20d": 0.984,
       "rsi": 57.7,
-      "news_sentiment": -0.04,
-      "sentiment_value": -0.04,
+      "news_sentiment": -0.07,
+      "sentiment_value": -0.07,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -2987,8 +3113,8 @@
       "rs_ratio_5d": 1.018,
       "rs_ratio_20d": 0.957,
       "rsi": 41.3,
-      "news_sentiment": 0.0,
-      "sentiment_value": 0.0,
+      "news_sentiment": 0.25,
+      "sentiment_value": 0.25,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -3009,8 +3135,8 @@
       "rs_ratio_5d": 1.013,
       "rs_ratio_20d": 0.967,
       "rsi": 43.8,
-      "news_sentiment": -0.04,
-      "sentiment_value": -0.04,
+      "news_sentiment": -0.07,
+      "sentiment_value": -0.07,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -3031,8 +3157,8 @@
       "rs_ratio_5d": 1.012,
       "rs_ratio_20d": 1.048,
       "rsi": 57.6,
-      "news_sentiment": 0.0,
-      "sentiment_value": 0.0,
+      "news_sentiment": -0.05,
+      "sentiment_value": -0.05,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -3053,8 +3179,8 @@
       "rs_ratio_5d": 1.029,
       "rs_ratio_20d": 0.979,
       "rsi": 53.4,
-      "news_sentiment": -0.04,
-      "sentiment_value": -0.04,
+      "news_sentiment": -0.07,
+      "sentiment_value": -0.07,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -3075,8 +3201,8 @@
       "rs_ratio_5d": 1.061,
       "rs_ratio_20d": 1.002,
       "rsi": 72.6,
-      "news_sentiment": 0.56,
-      "sentiment_value": 0.56,
+      "news_sentiment": 0.15,
+      "sentiment_value": 0.15,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -3084,7 +3210,7 @@
       "zone": "accumulation",
       "ma_bullish": true,
       "breakout": false,
-      "ai_insight": "📡 TLX 处于多头排列，且消息面显著偏多（0.56分），与技术形态形成共振，建议逢低布局。"
+      "ai_insight": "📡 TLX 底部异常放量。大幅跑赢大盘，疑似主力资金借利好配合悄然建仓，突破拐点临近. "
     },
     {
       "symbol": "CXO",
@@ -3097,8 +3223,8 @@
       "rs_ratio_5d": 1.084,
       "rs_ratio_20d": 0.977,
       "rsi": 52.2,
-      "news_sentiment": 0.0,
-      "sentiment_value": 0.0,
+      "news_sentiment": 0.25,
+      "sentiment_value": 0.25,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -3119,8 +3245,8 @@
       "rs_ratio_5d": 1.104,
       "rs_ratio_20d": 1.595,
       "rsi": 87.5,
-      "news_sentiment": 0.5,
-      "sentiment_value": 0.5,
+      "news_sentiment": 0.35,
+      "sentiment_value": 0.35,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -3128,7 +3254,7 @@
       "zone": "accumulation",
       "ma_bullish": true,
       "breakout": false,
-      "ai_insight": "📡 MP1 处于多头排列，且消息面显著偏多（0.50分），与技术形态形成共振，建议逢低布局。RSI(88)进入超买区间，追高需谨慎。"
+      "ai_insight": "📡 MP1 处于多头排列，且消息面显著偏多（0.35分），与技术形态形成共振，建议逢低布局。RSI(88)进入超买区间，追高需谨慎。"
     },
     {
       "symbol": "RRL",
@@ -3141,8 +3267,8 @@
       "rs_ratio_5d": 1.181,
       "rs_ratio_20d": 1.083,
       "rsi": 65.9,
-      "news_sentiment": -0.29,
-      "sentiment_value": -0.29,
+      "news_sentiment": -0.36,
+      "sentiment_value": -0.36,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -3150,7 +3276,7 @@
       "zone": "watch",
       "ma_bullish": true,
       "breakout": false,
-      "ai_insight": "⚠️ RRL 虽符合多头或突破形态，但最新消息面偏向利空（-0.29分），可能遭遇获利回吐，雷达已自动降级预警。"
+      "ai_insight": "⚠️ RRL 虽符合多头或突破形态，但最新消息面偏向利空（-0.36分），可能遭遇获利回吐，雷达已自动降级预警。"
     },
     {
       "symbol": "QAN",
@@ -3185,8 +3311,8 @@
       "rs_ratio_5d": 0.995,
       "rs_ratio_20d": 1.086,
       "rsi": 76.2,
-      "news_sentiment": 0.0,
-      "sentiment_value": 0.0,
+      "news_sentiment": -0.8,
+      "sentiment_value": -0.8,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -3194,7 +3320,7 @@
       "zone": "watch",
       "ma_bullish": true,
       "breakout": false,
-      "ai_insight": "📊 WOW 均线多头排列维持，相对大盘强度为 1.00。消息面情绪得分 0.0，持平偏多，等待资金信号。RSI(76)进入超买区间，追高需谨慎。"
+      "ai_insight": "⚠️ WOW 虽符合多头或突破形态，但最新消息面偏向利空（-0.8分），可能遭遇获利回吐，雷达已自动降级预警。"
     },
     {
       "symbol": "SUN",
@@ -3207,8 +3333,8 @@
       "rs_ratio_5d": 0.99,
       "rs_ratio_20d": 1.033,
       "rsi": 73.0,
-      "news_sentiment": -0.04,
-      "sentiment_value": -0.04,
+      "news_sentiment": -0.07,
+      "sentiment_value": -0.07,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -3216,7 +3342,7 @@
       "zone": "watch",
       "ma_bullish": true,
       "breakout": false,
-      "ai_insight": "📊 SUN 均线多头排列维持，相对大盘强度为 0.99。消息面情绪得分 -0.0，持平偏多，等待资金信号。"
+      "ai_insight": "📊 SUN 均线多头排列维持，相对大盘强度为 0.99。消息面情绪得分 -0.1，持平偏多，等待资金信号。"
     },
     {
       "symbol": "SUL",
@@ -3229,8 +3355,8 @@
       "rs_ratio_5d": 1.064,
       "rs_ratio_20d": 1.148,
       "rsi": 73.1,
-      "news_sentiment": 0.0,
-      "sentiment_value": 0.0,
+      "news_sentiment": -0.8,
+      "sentiment_value": -0.8,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -3238,7 +3364,7 @@
       "zone": "watch",
       "ma_bullish": true,
       "breakout": false,
-      "ai_insight": "📊 SUL 均线多头排列维持，相对大盘强度为 1.06。消息面情绪得分 0.0，持平偏多，等待资金信号。"
+      "ai_insight": "⚠️ SUL 虽符合多头或突破形态，但最新消息面偏向利空（-0.8分），可能遭遇获利回吐，雷达已自动降级预警。"
     },
     {
       "symbol": "COL",
@@ -3251,8 +3377,8 @@
       "rs_ratio_5d": 0.981,
       "rs_ratio_20d": 1.078,
       "rsi": 72.9,
-      "news_sentiment": 0.0,
-      "sentiment_value": 0.0,
+      "news_sentiment": -0.8,
+      "sentiment_value": -0.8,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -3260,7 +3386,7 @@
       "zone": "watch",
       "ma_bullish": true,
       "breakout": false,
-      "ai_insight": "📊 COL 均线多头排列维持，相对大盘强度为 0.98。消息面情绪得分 0.0，持平偏多，等待资金信号。"
+      "ai_insight": "⚠️ COL 虽符合多头或突破形态，但最新消息面偏向利空（-0.8分），可能遭遇获利回吐，雷达已自动降级预警。"
     },
     {
       "symbol": "WES",
@@ -3273,8 +3399,8 @@
       "rs_ratio_5d": 0.987,
       "rs_ratio_20d": 1.121,
       "rsi": 77.7,
-      "news_sentiment": 0.0,
-      "sentiment_value": 0.0,
+      "news_sentiment": -0.8,
+      "sentiment_value": -0.8,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -3282,7 +3408,7 @@
       "zone": "watch",
       "ma_bullish": true,
       "breakout": false,
-      "ai_insight": "📊 WES 均线多头排列维持，相对大盘强度为 0.99。消息面情绪得分 0.0，持平偏多，等待资金信号。RSI(78)进入超买区间，追高需谨慎。"
+      "ai_insight": "⚠️ WES 虽符合多头或突破形态，但最新消息面偏向利空（-0.8分），可能遭遇获利回吐，雷达已自动降级预警。"
     },
     {
       "symbol": "PEN",
@@ -3317,8 +3443,8 @@
       "rs_ratio_5d": 0.986,
       "rs_ratio_20d": 1.039,
       "rsi": 58.2,
-      "news_sentiment": 0.0,
-      "sentiment_value": 0.0,
+      "news_sentiment": -0.8,
+      "sentiment_value": -0.8,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -3383,8 +3509,8 @@
       "rs_ratio_5d": 0.904,
       "rs_ratio_20d": 0.86,
       "rsi": 34.6,
-      "news_sentiment": 0.0,
-      "sentiment_value": 0.0,
+      "news_sentiment": 0.25,
+      "sentiment_value": 0.25,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -3393,28 +3519,6 @@
       "ma_bullish": false,
       "breakout": false,
       "ai_insight": "⚠️ LTR 今日下跌 2.9%，量价背离，暂时观望为主。"
-    },
-    {
-      "symbol": "RIO",
-      "price": 177.37,
-      "chg_pct": -3.12,
-      "chg_5d": -3.77,
-      "volume": "4.5M",
-      "vol_ratio": 3.39,
-      "turnover": 796886317.732544,
-      "rs_ratio_5d": 0.958,
-      "rs_ratio_20d": 0.954,
-      "rsi": 41.0,
-      "news_sentiment": 0.0,
-      "sentiment_value": 0.0,
-      "sentiment_source": "sector",
-      "news_freshness": 1.0,
-      "latest_headline": "",
-      "signal": "观望",
-      "zone": "neutral",
-      "ma_bullish": false,
-      "breakout": false,
-      "ai_insight": "⚠️ RIO 今日下跌 3.1%，量价背离，暂时观望为主。"
     },
     {
       "symbol": "DYL",
@@ -3439,6 +3543,28 @@
       "ai_insight": "⚠️ DYL 今日下跌 9.9%，量价背离，暂时观望为主。"
     },
     {
+      "symbol": "RIO",
+      "price": 177.37,
+      "chg_pct": -3.12,
+      "chg_5d": -3.77,
+      "volume": "4.5M",
+      "vol_ratio": 3.39,
+      "turnover": 796886317.732544,
+      "rs_ratio_5d": 0.958,
+      "rs_ratio_20d": 0.954,
+      "rsi": 41.0,
+      "news_sentiment": 0.0,
+      "sentiment_value": 0.0,
+      "sentiment_source": "sector",
+      "news_freshness": 1.0,
+      "latest_headline": "",
+      "signal": "观望",
+      "zone": "neutral",
+      "ma_bullish": false,
+      "breakout": false,
+      "ai_insight": "⚠️ RIO 今日下跌 3.1%，量价背离，暂时观望为主。"
+    },
+    {
       "symbol": "MQG",
       "price": 249.82,
       "chg_pct": -1.17,
@@ -3449,8 +3575,8 @@
       "rs_ratio_5d": 1.026,
       "rs_ratio_20d": 1.016,
       "rsi": 69.9,
-      "news_sentiment": -0.04,
-      "sentiment_value": -0.04,
+      "news_sentiment": -0.07,
+      "sentiment_value": -0.07,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -3471,8 +3597,8 @@
       "rs_ratio_5d": 1.036,
       "rs_ratio_20d": 0.937,
       "rsi": 42.9,
-      "news_sentiment": -0.29,
-      "sentiment_value": -0.29,
+      "news_sentiment": -0.36,
+      "sentiment_value": -0.36,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -3493,8 +3619,8 @@
       "rs_ratio_5d": 1.062,
       "rs_ratio_20d": 1.038,
       "rsi": 53.5,
-      "news_sentiment": -0.29,
-      "sentiment_value": -0.29,
+      "news_sentiment": -0.36,
+      "sentiment_value": -0.36,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -3515,8 +3641,8 @@
       "rs_ratio_5d": 0.925,
       "rs_ratio_20d": 0.891,
       "rsi": 37.0,
-      "news_sentiment": 0.16,
-      "sentiment_value": 0.16,
+      "news_sentiment": -0.02,
+      "sentiment_value": -0.02,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -3537,8 +3663,8 @@
       "rs_ratio_5d": 0.98,
       "rs_ratio_20d": 0.928,
       "rsi": 59.3,
-      "news_sentiment": 0.0,
-      "sentiment_value": 0.0,
+      "news_sentiment": -0.05,
+      "sentiment_value": -0.05,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -3581,8 +3707,8 @@
       "rs_ratio_5d": 0.965,
       "rs_ratio_20d": 0.946,
       "rsi": 45.8,
-      "news_sentiment": 0.16,
-      "sentiment_value": 0.16,
+      "news_sentiment": -0.02,
+      "sentiment_value": -0.02,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -3603,8 +3729,8 @@
       "rs_ratio_5d": 0.979,
       "rs_ratio_20d": 0.958,
       "rsi": 52.5,
-      "news_sentiment": 0.56,
-      "sentiment_value": 0.56,
+      "news_sentiment": 0.15,
+      "sentiment_value": 0.15,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -3625,8 +3751,8 @@
       "rs_ratio_5d": 0.905,
       "rs_ratio_20d": 0.981,
       "rsi": 38.9,
-      "news_sentiment": 0.16,
-      "sentiment_value": 0.16,
+      "news_sentiment": -0.02,
+      "sentiment_value": -0.02,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -3635,28 +3761,6 @@
       "ma_bullish": false,
       "breakout": false,
       "ai_insight": "🔵 NHC 当前无明显异动信号，持续跟踪中。"
-    },
-    {
-      "symbol": "CHC",
-      "price": 23.27,
-      "chg_pct": 0.22,
-      "chg_5d": 2.33,
-      "volume": "3.6M",
-      "vol_ratio": 2.06,
-      "turnover": 83011444.95298767,
-      "rs_ratio_5d": 1.019,
-      "rs_ratio_20d": 1.181,
-      "rsi": 83.1,
-      "news_sentiment": 0.0,
-      "sentiment_value": 0.0,
-      "sentiment_source": "sector",
-      "news_freshness": 1.0,
-      "latest_headline": "",
-      "signal": "观望",
-      "zone": "neutral",
-      "ma_bullish": false,
-      "breakout": false,
-      "ai_insight": "🔵 CHC 当前无明显异动信号，持续跟踪中。"
     },
     {
       "symbol": "SHL",
@@ -3681,6 +3785,28 @@
       "ai_insight": "🔵 SHL 当前无明显异动信号，持续跟踪中。"
     },
     {
+      "symbol": "CHC",
+      "price": 23.27,
+      "chg_pct": 0.22,
+      "chg_5d": 2.33,
+      "volume": "3.6M",
+      "vol_ratio": 2.06,
+      "turnover": 83011444.95298767,
+      "rs_ratio_5d": 1.019,
+      "rs_ratio_20d": 1.181,
+      "rsi": 83.1,
+      "news_sentiment": -0.05,
+      "sentiment_value": -0.05,
+      "sentiment_source": "sector",
+      "news_freshness": 1.0,
+      "latest_headline": "",
+      "signal": "观望",
+      "zone": "neutral",
+      "ma_bullish": false,
+      "breakout": false,
+      "ai_insight": "🔵 CHC 当前无明显异动信号，持续跟踪中。"
+    },
+    {
       "symbol": "XRO",
       "price": 71.88,
       "chg_pct": 0.34,
@@ -3691,8 +3817,8 @@
       "rs_ratio_5d": 0.974,
       "rs_ratio_20d": 0.918,
       "rsi": 44.9,
-      "news_sentiment": 0.56,
-      "sentiment_value": 0.56,
+      "news_sentiment": 0.15,
+      "sentiment_value": 0.15,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -3713,8 +3839,8 @@
       "rs_ratio_5d": 0.992,
       "rs_ratio_20d": 0.985,
       "rsi": 55.3,
-      "news_sentiment": 0.0,
-      "sentiment_value": 0.0,
+      "news_sentiment": -0.05,
+      "sentiment_value": -0.05,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -3735,8 +3861,8 @@
       "rs_ratio_5d": 0.983,
       "rs_ratio_20d": 1.006,
       "rsi": 48.1,
-      "news_sentiment": 0.0,
-      "sentiment_value": 0.0,
+      "news_sentiment": -0.05,
+      "sentiment_value": -0.05,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -3745,28 +3871,6 @@
       "ma_bullish": false,
       "breakout": false,
       "ai_insight": "🔵 SCG 当前无明显异动信号，持续跟踪中。"
-    },
-    {
-      "symbol": "WBC",
-      "price": 35.01,
-      "chg_pct": -0.43,
-      "chg_5d": 0.03,
-      "volume": "11.1M",
-      "vol_ratio": 1.97,
-      "turnover": 390088193.2381973,
-      "rs_ratio_5d": 0.996,
-      "rs_ratio_20d": 0.943,
-      "rsi": 41.3,
-      "news_sentiment": -0.04,
-      "sentiment_value": -0.04,
-      "sentiment_source": "sector",
-      "news_freshness": 1.0,
-      "latest_headline": "",
-      "signal": "观望",
-      "zone": "neutral",
-      "ma_bullish": false,
-      "breakout": false,
-      "ai_insight": "🔵 WBC 当前无明显异动信号，持续跟踪中。"
     },
     {
       "symbol": "BOQ",
@@ -3779,8 +3883,8 @@
       "rs_ratio_5d": 1.008,
       "rs_ratio_20d": 0.971,
       "rsi": 54.2,
-      "news_sentiment": -0.04,
-      "sentiment_value": -0.04,
+      "news_sentiment": -0.07,
+      "sentiment_value": -0.07,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -3791,18 +3895,18 @@
       "ai_insight": "🔵 BOQ 当前无明显异动信号，持续跟踪中。"
     },
     {
-      "symbol": "TWE",
-      "price": 4.76,
-      "chg_pct": -1.04,
-      "chg_5d": -2.06,
-      "volume": "9.3M",
-      "vol_ratio": 1.96,
-      "turnover": 44313403.01078415,
-      "rs_ratio_5d": 0.975,
-      "rs_ratio_20d": 1.027,
-      "rsi": 72.4,
-      "news_sentiment": 0.0,
-      "sentiment_value": 0.0,
+      "symbol": "WBC",
+      "price": 35.01,
+      "chg_pct": -0.43,
+      "chg_5d": 0.03,
+      "volume": "11.1M",
+      "vol_ratio": 1.97,
+      "turnover": 390088193.2381973,
+      "rs_ratio_5d": 0.996,
+      "rs_ratio_20d": 0.943,
+      "rsi": 41.3,
+      "news_sentiment": -0.07,
+      "sentiment_value": -0.07,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -3810,7 +3914,7 @@
       "zone": "neutral",
       "ma_bullish": false,
       "breakout": false,
-      "ai_insight": "🔵 TWE 当前无明显异动信号，持续跟踪中。"
+      "ai_insight": "🔵 WBC 当前无明显异动信号，持续跟踪中。"
     },
     {
       "symbol": "TNE",
@@ -3823,8 +3927,8 @@
       "rs_ratio_5d": 0.953,
       "rs_ratio_20d": 1.007,
       "rsi": 50.9,
-      "news_sentiment": 0.56,
-      "sentiment_value": 0.56,
+      "news_sentiment": 0.15,
+      "sentiment_value": 0.15,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -3835,18 +3939,18 @@
       "ai_insight": "⚠️ TNE 今日下跌 2.7%，量价背离，暂时观望为主。"
     },
     {
-      "symbol": "GPT",
-      "price": 4.98,
-      "chg_pct": 0.4,
-      "chg_5d": -2.54,
-      "volume": "9.9M",
-      "vol_ratio": 1.88,
-      "turnover": 49546309.02976322,
-      "rs_ratio_5d": 0.97,
-      "rs_ratio_20d": 1.022,
-      "rsi": 56.8,
-      "news_sentiment": 0.0,
-      "sentiment_value": 0.0,
+      "symbol": "TWE",
+      "price": 4.76,
+      "chg_pct": -1.04,
+      "chg_5d": -2.06,
+      "volume": "9.3M",
+      "vol_ratio": 1.96,
+      "turnover": 44313403.01078415,
+      "rs_ratio_5d": 0.975,
+      "rs_ratio_20d": 1.027,
+      "rsi": 72.4,
+      "news_sentiment": -0.8,
+      "sentiment_value": -0.8,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -3854,7 +3958,7 @@
       "zone": "neutral",
       "ma_bullish": false,
       "breakout": false,
-      "ai_insight": "🔵 GPT 当前无明显异动信号，持续跟踪中。"
+      "ai_insight": "🔵 TWE 当前无明显异动信号，持续跟踪中。"
     },
     {
       "symbol": "GMG",
@@ -3867,8 +3971,8 @@
       "rs_ratio_5d": 0.995,
       "rs_ratio_20d": 0.998,
       "rsi": 48.4,
-      "news_sentiment": 0.0,
-      "sentiment_value": 0.0,
+      "news_sentiment": -0.05,
+      "sentiment_value": -0.05,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -3877,6 +3981,28 @@
       "ma_bullish": false,
       "breakout": false,
       "ai_insight": "⚠️ GMG 今日下跌 2.5%，量价背离，暂时观望为主。"
+    },
+    {
+      "symbol": "GPT",
+      "price": 4.98,
+      "chg_pct": 0.4,
+      "chg_5d": -2.54,
+      "volume": "9.9M",
+      "vol_ratio": 1.88,
+      "turnover": 49546309.02976322,
+      "rs_ratio_5d": 0.97,
+      "rs_ratio_20d": 1.022,
+      "rsi": 56.8,
+      "news_sentiment": -0.05,
+      "sentiment_value": -0.05,
+      "sentiment_source": "sector",
+      "news_freshness": 1.0,
+      "latest_headline": "",
+      "signal": "观望",
+      "zone": "neutral",
+      "ma_bullish": false,
+      "breakout": false,
+      "ai_insight": "🔵 GPT 当前无明显异动信号，持续跟踪中。"
     },
     {
       "symbol": "FLT",
@@ -3911,8 +4037,8 @@
       "rs_ratio_5d": 0.91,
       "rs_ratio_20d": 0.871,
       "rsi": 35.3,
-      "news_sentiment": 0.16,
-      "sentiment_value": 0.16,
+      "news_sentiment": -0.02,
+      "sentiment_value": -0.02,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -3933,8 +4059,8 @@
       "rs_ratio_5d": 0.894,
       "rs_ratio_20d": 0.831,
       "rsi": 27.5,
-      "news_sentiment": 0.16,
-      "sentiment_value": 0.16,
+      "news_sentiment": -0.02,
+      "sentiment_value": -0.02,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -3955,8 +4081,8 @@
       "rs_ratio_5d": 1.079,
       "rs_ratio_20d": 1.077,
       "rsi": 59.0,
-      "news_sentiment": -0.29,
-      "sentiment_value": -0.29,
+      "news_sentiment": -0.36,
+      "sentiment_value": -0.36,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -3977,8 +4103,8 @@
       "rs_ratio_5d": 1.172,
       "rs_ratio_20d": 0.96,
       "rsi": 51.4,
-      "news_sentiment": 0.0,
-      "sentiment_value": 0.0,
+      "news_sentiment": 0.25,
+      "sentiment_value": 0.25,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -3999,8 +4125,8 @@
       "rs_ratio_5d": 1.02,
       "rs_ratio_20d": 0.969,
       "rsi": 48.3,
-      "news_sentiment": -0.04,
-      "sentiment_value": -0.04,
+      "news_sentiment": -0.07,
+      "sentiment_value": -0.07,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -4009,28 +4135,6 @@
       "ma_bullish": false,
       "breakout": false,
       "ai_insight": "🔵 ANZ 当前无明显异动信号，持续跟踪中。"
-    },
-    {
-      "symbol": "JBH",
-      "price": 77.96,
-      "chg_pct": -0.7,
-      "chg_5d": 0.93,
-      "volume": "0.8M",
-      "vol_ratio": 1.51,
-      "turnover": 61813625.71408844,
-      "rs_ratio_5d": 1.005,
-      "rs_ratio_20d": 1.059,
-      "rsi": 59.6,
-      "news_sentiment": 0.0,
-      "sentiment_value": 0.0,
-      "sentiment_source": "sector",
-      "news_freshness": 1.0,
-      "latest_headline": "",
-      "signal": "观望",
-      "zone": "neutral",
-      "ma_bullish": false,
-      "breakout": false,
-      "ai_insight": "🔵 JBH 当前无明显异动信号，持续跟踪中。"
     },
     {
       "symbol": "FMG",
@@ -4053,6 +4157,28 @@
       "ma_bullish": false,
       "breakout": false,
       "ai_insight": "🔵 FMG 当前无明显异动信号，持续跟踪中。"
+    },
+    {
+      "symbol": "JBH",
+      "price": 77.96,
+      "chg_pct": -0.7,
+      "chg_5d": 0.93,
+      "volume": "0.8M",
+      "vol_ratio": 1.51,
+      "turnover": 61813625.71408844,
+      "rs_ratio_5d": 1.005,
+      "rs_ratio_20d": 1.059,
+      "rsi": 59.6,
+      "news_sentiment": -0.8,
+      "sentiment_value": -0.8,
+      "sentiment_source": "sector",
+      "news_freshness": 1.0,
+      "latest_headline": "",
+      "signal": "观望",
+      "zone": "neutral",
+      "ma_bullish": false,
+      "breakout": false,
+      "ai_insight": "🔵 JBH 当前无明显异动信号，持续跟踪中。"
     },
     {
       "symbol": "SFR",
@@ -4087,8 +4213,8 @@
       "rs_ratio_5d": 0.9,
       "rs_ratio_20d": 0.877,
       "rsi": 31.4,
-      "news_sentiment": 0.16,
-      "sentiment_value": 0.16,
+      "news_sentiment": -0.02,
+      "sentiment_value": -0.02,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -4109,8 +4235,8 @@
       "rs_ratio_5d": 1.115,
       "rs_ratio_20d": 0.997,
       "rsi": 51.7,
-      "news_sentiment": -0.29,
-      "sentiment_value": -0.29,
+      "news_sentiment": -0.36,
+      "sentiment_value": -0.36,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -4241,8 +4367,8 @@
       "rs_ratio_5d": 0.918,
       "rs_ratio_20d": 0.88,
       "rsi": 31.5,
-      "news_sentiment": 0.0,
-      "sentiment_value": 0.0,
+      "news_sentiment": 0.25,
+      "sentiment_value": 0.25,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -4263,8 +4389,8 @@
       "rs_ratio_5d": 0.915,
       "rs_ratio_20d": 0.972,
       "rsi": 39.3,
-      "news_sentiment": 0.16,
-      "sentiment_value": 0.16,
+      "news_sentiment": -0.02,
+      "sentiment_value": -0.02,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -4285,8 +4411,8 @@
       "rs_ratio_5d": 0.898,
       "rs_ratio_20d": 0.933,
       "rsi": 40.3,
-      "news_sentiment": 0.0,
-      "sentiment_value": 0.0,
+      "news_sentiment": 0.25,
+      "sentiment_value": 0.25,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -4329,8 +4455,8 @@
       "rs_ratio_5d": 0.976,
       "rs_ratio_20d": 0.871,
       "rsi": 34.9,
-      "news_sentiment": 0.5,
-      "sentiment_value": 0.5,
+      "news_sentiment": 0.35,
+      "sentiment_value": 0.35,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -4351,8 +4477,8 @@
       "rs_ratio_5d": 0.967,
       "rs_ratio_20d": 1.146,
       "rsi": 52.6,
-      "news_sentiment": 0.5,
-      "sentiment_value": 0.5,
+      "news_sentiment": 0.35,
+      "sentiment_value": 0.35,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -4395,8 +4521,8 @@
       "rs_ratio_5d": 0.982,
       "rs_ratio_20d": 0.938,
       "rsi": 42.5,
-      "news_sentiment": 0.56,
-      "sentiment_value": 0.56,
+      "news_sentiment": 0.15,
+      "sentiment_value": 0.15,
       "sentiment_source": "sector",
       "news_freshness": 1.0,
       "latest_headline": "",
@@ -5012,8 +5138,8 @@
         "rs_ratio_5d": 1.081,
         "rs_ratio_20d": 1.363,
         "rsi": 88.5,
-        "news_sentiment": 0.56,
-        "sentiment_value": 0.56,
+        "news_sentiment": 0.15,
+        "sentiment_value": 0.15,
         "sentiment_source": "sector",
         "news_freshness": 1.0,
         "latest_headline": "",
@@ -5080,8 +5206,8 @@
         "rs_ratio_5d": 1.147,
         "rs_ratio_20d": 1.004,
         "rsi": 53.1,
-        "news_sentiment": 0.56,
-        "sentiment_value": 0.56,
+        "news_sentiment": 0.15,
+        "sentiment_value": 0.15,
         "sentiment_source": "sector",
         "news_freshness": 1.0,
         "latest_headline": "",
@@ -5089,7 +5215,7 @@
         "zone": "accumulation",
         "ma_bullish": false,
         "breakout": false,
-        "ai_insight": "📡 AD8 处于多头排列，且消息面显著偏多（0.56分），与技术形态形成共振，建议逢低布局。"
+        "ai_insight": "📡 AD8 底部异常放量。大幅跑赢大盘，疑似主力资金借利好配合悄然建仓，突破拐点临近. "
       },
       {
         "symbol": "NXT",
@@ -5102,8 +5228,8 @@
         "rs_ratio_5d": 1.038,
         "rs_ratio_20d": 1.017,
         "rsi": 49.2,
-        "news_sentiment": 0.56,
-        "sentiment_value": 0.56,
+        "news_sentiment": 0.15,
+        "sentiment_value": 0.15,
         "sentiment_source": "sector",
         "news_freshness": 1.0,
         "latest_headline": "",
@@ -5111,7 +5237,7 @@
         "zone": "accumulation",
         "ma_bullish": false,
         "breakout": false,
-        "ai_insight": "📡 NXT 处于多头排列，且消息面显著偏多（0.56分），与技术形态形成共振，建议逢低布局。"
+        "ai_insight": "📡 NXT 底部异常放量。走势强于大盘，疑似主力资金借利好配合悄然建仓，突破拐点临近. "
       },
       {
         "symbol": "WEB",
@@ -5146,8 +5272,8 @@
         "rs_ratio_5d": 1.016,
         "rs_ratio_20d": 0.984,
         "rsi": 57.7,
-        "news_sentiment": -0.04,
-        "sentiment_value": -0.04,
+        "news_sentiment": -0.07,
+        "sentiment_value": -0.07,
         "sentiment_source": "sector",
         "news_freshness": 1.0,
         "latest_headline": "",
@@ -5168,8 +5294,8 @@
         "rs_ratio_5d": 1.018,
         "rs_ratio_20d": 0.957,
         "rsi": 41.3,
-        "news_sentiment": 0.0,
-        "sentiment_value": 0.0,
+        "news_sentiment": 0.25,
+        "sentiment_value": 0.25,
         "sentiment_source": "sector",
         "news_freshness": 1.0,
         "latest_headline": "",
@@ -5190,8 +5316,8 @@
         "rs_ratio_5d": 1.013,
         "rs_ratio_20d": 0.967,
         "rsi": 43.8,
-        "news_sentiment": -0.04,
-        "sentiment_value": -0.04,
+        "news_sentiment": -0.07,
+        "sentiment_value": -0.07,
         "sentiment_source": "sector",
         "news_freshness": 1.0,
         "latest_headline": "",
@@ -5212,8 +5338,8 @@
         "rs_ratio_5d": 1.012,
         "rs_ratio_20d": 1.048,
         "rsi": 57.6,
-        "news_sentiment": 0.0,
-        "sentiment_value": 0.0,
+        "news_sentiment": -0.05,
+        "sentiment_value": -0.05,
         "sentiment_source": "sector",
         "news_freshness": 1.0,
         "latest_headline": "",
@@ -5234,8 +5360,8 @@
         "rs_ratio_5d": 1.029,
         "rs_ratio_20d": 0.979,
         "rsi": 53.4,
-        "news_sentiment": -0.04,
-        "sentiment_value": -0.04,
+        "news_sentiment": -0.07,
+        "sentiment_value": -0.07,
         "sentiment_source": "sector",
         "news_freshness": 1.0,
         "latest_headline": "",
@@ -5256,8 +5382,8 @@
         "rs_ratio_5d": 1.061,
         "rs_ratio_20d": 1.002,
         "rsi": 72.6,
-        "news_sentiment": 0.56,
-        "sentiment_value": 0.56,
+        "news_sentiment": 0.15,
+        "sentiment_value": 0.15,
         "sentiment_source": "sector",
         "news_freshness": 1.0,
         "latest_headline": "",
@@ -5265,7 +5391,7 @@
         "zone": "accumulation",
         "ma_bullish": true,
         "breakout": false,
-        "ai_insight": "📡 TLX 处于多头排列，且消息面显著偏多（0.56分），与技术形态形成共振，建议逢低布局。"
+        "ai_insight": "📡 TLX 底部异常放量。大幅跑赢大盘，疑似主力资金借利好配合悄然建仓，突破拐点临近. "
       },
       {
         "symbol": "CXO",
@@ -5278,8 +5404,8 @@
         "rs_ratio_5d": 1.084,
         "rs_ratio_20d": 0.977,
         "rsi": 52.2,
-        "news_sentiment": 0.0,
-        "sentiment_value": 0.0,
+        "news_sentiment": 0.25,
+        "sentiment_value": 0.25,
         "sentiment_source": "sector",
         "news_freshness": 1.0,
         "latest_headline": "",
@@ -5300,8 +5426,8 @@
         "rs_ratio_5d": 1.104,
         "rs_ratio_20d": 1.595,
         "rsi": 87.5,
-        "news_sentiment": 0.5,
-        "sentiment_value": 0.5,
+        "news_sentiment": 0.35,
+        "sentiment_value": 0.35,
         "sentiment_source": "sector",
         "news_freshness": 1.0,
         "latest_headline": "",
@@ -5309,7 +5435,7 @@
         "zone": "accumulation",
         "ma_bullish": true,
         "breakout": false,
-        "ai_insight": "📡 MP1 处于多头排列，且消息面显著偏多（0.50分），与技术形态形成共振，建议逢低布局。RSI(88)进入超买区间，追高需谨慎。"
+        "ai_insight": "📡 MP1 处于多头排列，且消息面显著偏多（0.35分），与技术形态形成共振，建议逢低布局。RSI(88)进入超买区间，追高需谨慎。"
       }
     ]
   }

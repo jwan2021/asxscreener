@@ -16,18 +16,18 @@ A high-performance quantitative analysis terminal and backtesting dashboard for 
    - Bloomberg-style interactive detail sidebar displaying matched global risks, catalysts (opportunities/defensive setups), and detailed constituent stock listings.
 
 3. **Global Macro & Intelligence (全球宏观与舆情)**
-   - Integrates global macro indicators (10Y US Treasury yields, AUD/USD exchange rates) and financial intelligence (headlines, market scores) scraped from Waneye.com.
+   - Integrates global macro indicators (10Y US Treasury yields, AUD/USD exchange rates) and financial intelligence scraped from Waneye.com.
 
-4. **Multi-Period Backtesting (多维度量化回测)**
-   - Performs historical calculations for **1D, 3D, 5D, and 10D holding periods** for both **Stocks** and **Sectors**.
-   - Computes dynamic win rates, sample sizes, and average returns on the fly on the client side.
-   - Implements a **180-day sliding window** to keep backtesting payloads lightweight and scalable.
+4. **Multi-Period & Multi-Version Backtesting (多维度与多参数版本回测)**
+   - Calculates historical performance over **1D, 3D, 5D, and 10D holding periods** for both **Stocks** and **Sectors**.
+   - Supports two distinct Return Models: **Theoretical (Close-to-Close)** and **Executable (Next Open-to-Close)** with double-side transaction fee penalties.
+   - Evaluates **Top-N Equal-Weight Portfolios** compounded equity curves with maximum drawdown metrics.
+   - centralizes strategy parameters in a git-fingerprinted `ALGO_VERSION` registry enabling historical backtests selection on the frontend.
 
 5. **Premium UI/UX Design (极简现代暗黑终端)**
-   - Highly responsive React frontend with localization tabs (中文 / English).
-   - High-fidelity custom SVG holding period return curves.
-   - Modern customized narrow scrollbars designed specifically for dark themes.
-   - Interactive data-list filters allowing search/select by Ticker, Sector Name, and Signal Date (defaults to the last 30 days of data on load).
+   - Highly responsive React frontend with localization tabs (中文 / English) and built-in Vercel Web Analytics.
+   - High-fidelity custom SVG holding period return curves and compounded portfolio equity curves.
+   - Interactive data-list filters allowing search/select by Ticker, Sector, Signal Date, and Strategy parameters versions.
 
 ---
 
@@ -40,18 +40,29 @@ graph TD
     B -->|Fetch Macro Info| D[Waneye.com / Yahoo Finance]
     B -->|Write snap/signals| E[(Neon PostgreSQL)]
     E --> F(backtest_engine.py)
-    F -->|Verify & Shift Returns| F
-    F -->|Export static JSON| G[public/backtest.json]
+    F -->|1. Fetch prices & sync yfinance| F1[backtest_loader.py]
+    F -->|2. Run portfolio Top-N| F2[backtest_portfolio.py]
+    F -->|3. Fallback mock generator| F3[backtest_mock.py]
+    F1 -->|Export version JSONs| G["public/backtest_{version}.json"]
+    F -->|Export registry JSON| G2[public/backtest_versions.json]
     B -->|Export static JSON| H[public/data.json]
     G --> I[React Frontend Dashboard]
+    G2 --> I
     H --> I
-    I -->|Deploy static build| J[GitHub Pages]
+    I -->|Deploy static build| J[GitHub Pages / Vercel]
 ```
 
-* **Frontend**: React (Vite, HSL-tailored vanilla CSS theme, responsive SVG charts, local storage language caching).
+### Stack Components
+* **Frontend**: React (Vite, HSL-tailored vanilla CSS theme, responsive SVG charts, Vercel Web Analytics).
 * **Backend**: Python 3 (pandas, numpy, psycopg2-binary, yfinance).
 * **Database**: Neon Serverless PostgreSQL.
 * **Deployment/Automation**: GitHub Actions (CI/CD) and GitHub Pages (Static Web Hosting).
+* **Modular Backtester Structure**:
+  - `backtest_engine.py`: Main entry point orchestrating multiversion executions.
+  - `backtest_loader.py`: Safely loads historical daily prices and synchronizes Yahoo Finance downloads.
+  - `backtest_portfolio.py`: Simulates Top-N rebalancing portfolio performance.
+  - `backtest_mock.py`: Automatically provides simulation fallbacks in offline environments.
+
 
 ---
 

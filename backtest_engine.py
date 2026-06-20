@@ -3,154 +3,237 @@ import json
 import psycopg2
 import pandas as pd
 import numpy as np
+import warnings
+warnings.filterwarnings("ignore", category=UserWarning, module="pandas")
 
-def run_backtest(algo_version="v1.2.0"):
-    """
-    Queries database for historical signals, aligns price sequences using standard Trading Calendar
-    built from Benchmark (^AORD), calculates alpha relative returns, implements transaction cost penalty,
-    uses constituent-based average returns for sector backtesting, and writes to public/backtest.json.
-    """
+from dotenv import load_dotenv
+load_dotenv()
+from strategy_config import ALGO_VERSION, STRATEGY_CONFIG
+from backtest_mock import generate_offline_backtest_data
+from backtest_loader import get_price_history_for_backtest
+from backtest_portfolio import run_portfolio_backtest
+
+def run_backtest(algo_version=None):
+    """Calculates canonical backtest metrics supporting next_open, sector benchmarks, and Top-N portfolios."""
+    if algo_version is None:
+        algo_version = ALGO_VERSION
+        
+    cfg = STRATEGY_CONFIG["backtest_engine"]
     db_url = os.environ.get("DATABASE_URL")
-    if not db_url:
-        print("[BACKTEST] DATABASE_URL not set. Skipping backtest generation.")
-        return
-
-    print("\n[BACKTEST] Running historical backtest calculations...")
+    
     conn = None
-    try:
-        conn = psycopg2.connect(db_url)
-        
-        # Load all historical signals for the current algorithm version
-        query = """
-            SELECT date, symbol, price, signal, zone 
-            FROM stock_signals 
-            WHERE algo_version = %s 
-            ORDER BY symbol, date ASC;
-        """
-        df = pd.read_sql(query, conn, params=(algo_version,))
-        
-        # Load sector signals for the current algorithm version
-        sector_query = """
-            SELECT date, sector_name, avg_chg, signal, zone 
-            FROM sector_signals 
-            WHERE algo_version = %s 
-            ORDER BY sector_name, date ASC;
-        """
-        df_sector = pd.read_sql(sector_query, conn, params=(algo_version,))
-        
-        if df.empty:
-            print("[BACKTEST] No stock signals found in DB for this version.")
-            write_empty_backtest("No historical signals in database.")
-            return
-
-        # 1. Establishment of canonical Trading Calendar from Benchmark (^AORD)
-        import yfinance as yf
+    offline_mode = False
+    
+    if not db_url:
+        print("[BACKTEST] DATABASE_URL not set. Running in Offline Fallback Simulation Mode.")
+        offline_mode = True
+    else:
+        print("\n[BACKTEST] Connecting to PostgreSQL database...")
         try:
-            print("  Downloading benchmark index (^AORD) history...")
-            aord_ticker = yf.Ticker("^AORD")
-            aord_df = aord_ticker.history(period="2y")
-            if aord_df.empty:
-                aord_df = yf.Ticker("^AXJO").history(period="2y")
+            conn = psycopg2.connect(db_url)
         except Exception as e:
-            print(f"  ⚠️ Benchmark download failed: {e}. Falling back to DB date sequence.")
-            unique_db_dates = sorted(df['date'].unique())
-            aord_df = pd.DataFrame(index=pd.to_datetime(unique_db_dates))
-            aord_df['Close'] = 1.0
+            print(f"[BACKTEST] Failed to connect to DB: {e}. Falling back to Offline Mode.")
+            offline_mode = True
+
+    try:
+        if offline_mode:
+            df, df_sector, price_data = generate_offline_backtest_data(algo_version)
+        else:
+            # Load signals
+            query = """
+                SELECT date, symbol, price, signal, zone 
+                FROM stock_signals 
+                WHERE algo_version = %s 
+                ORDER BY symbol, date ASC;
+            """
+            df = pd.read_sql(query, conn, params=(algo_version,))
             
-        aord_df.index = pd.to_datetime(aord_df.index).tz_localize(None).normalize()
-        benchmark_df = aord_df[['Close']].rename(columns={'Close': 'benchmark_price'}).sort_index()
-        benchmark_df = benchmark_df[~benchmark_df.index.duplicated(keep='first')]
+            sector_query = """
+                SELECT date, sector_name, avg_chg, signal, zone, heat_score
+                FROM sector_signals 
+                WHERE algo_version = %s 
+                ORDER BY sector_name, date ASC;
+            """
+            df_sector = pd.read_sql(sector_query, conn, params=(algo_version,))
+            
+            if df.empty:
+                print("[BACKTEST] No signals found in DB for this version. Initializing offline mode.")
+                df, df_sector, price_data = generate_offline_backtest_data(algo_version)
+                offline_mode = True
+            
+        # Parse sector benchmarks
+        from stock_analyzer import SECTOR_META, SECTORS
+        unique_benchmarks = list({meta.get("benchmark", "^AORD") for meta in SECTOR_META.values()})
+        if "^AORD" not in unique_benchmarks:
+            unique_benchmarks.append("^AORD")
+            
+        unique_symbols = sorted(df['symbol'].unique())
+        
+        # Load daily prices for symbols & benchmarks
+        if offline_mode:
+            price_df = price_data
+        else:
+            price_df = get_price_history_for_backtest(conn, unique_symbols, unique_benchmarks, df['date'].min(), df['date'].max())
+            if price_df.empty:
+                print("[BACKTEST] Price history is empty from database & API. Falling back to offline mock prices.")
+                _, _, price_df = generate_offline_backtest_data(algo_version)
 
-        # Calculate benchmark returns over future trading days
-        benchmark_df['bench_ret_1d'] = (benchmark_df['benchmark_price'].shift(-1) - benchmark_df['benchmark_price']) / benchmark_df['benchmark_price'] * 100
-        benchmark_df['bench_ret_3d'] = (benchmark_df['benchmark_price'].shift(-3) - benchmark_df['benchmark_price']) / benchmark_df['benchmark_price'] * 100
-        benchmark_df['bench_ret_5d'] = (benchmark_df['benchmark_price'].shift(-5) - benchmark_df['benchmark_price']) / benchmark_df['benchmark_price'] * 100
-        benchmark_df['bench_ret_10d'] = (benchmark_df['benchmark_price'].shift(-10) - benchmark_df['benchmark_price']) / benchmark_df['benchmark_price'] * 100
+            
+        # Set canonical calendar index using ^AORD or index benchmarks
+        benchmark_aord = price_df[price_df['symbol'] == '^AORD'].copy()
+        if benchmark_aord.empty:
+            benchmark_aord = price_df[price_df['symbol'] == 'XFJ'].copy()  # fallback index
+        if benchmark_aord.empty:
+            # Fallback date list
+            dates_sorted = sorted(df['date'].unique())
+            benchmark_aord = pd.DataFrame(index=pd.to_datetime(dates_sorted))
+            benchmark_aord['close'] = 1.0
+            
+        benchmark_aord.index = pd.DatetimeIndex(pd.to_datetime(benchmark_aord['date'] if 'date' in benchmark_aord.columns else benchmark_aord.index)).tz_localize(None).normalize()
+        benchmark_aord = benchmark_aord[['close']].rename(columns={'close': 'benchmark_price'}).sort_index()
+        benchmark_aord = benchmark_aord[~benchmark_aord.index.duplicated(keep='first')]
 
-        # 2. Reindexing individual stock price sequences onto the canonical calendar
+        # Group and pivot daily prices
+        price_df['date'] = pd.to_datetime(price_df['date']).dt.tz_localize(None).dt.normalize()
+        price_close_df = price_df[['date', 'symbol', 'close']].copy().drop_duplicates(subset=['date', 'symbol'])
+        price_open_df = price_df[['date', 'symbol', 'open']].copy().drop_duplicates(subset=['date', 'symbol'])
+        
+        close_pivot = price_close_df.pivot(index='date', columns='symbol', values='close')
+        open_pivot = price_open_df.pivot(index='date', columns='symbol', values='open')
+        
+        # Reindex canonical calendar
+        full_dates = benchmark_aord.index.union(close_pivot.index).sort_values()
+        benchmark_aord = benchmark_aord.reindex(full_dates).ffill()
+        close_pivot = close_pivot.reindex(full_dates).ffill()
+        open_pivot = open_pivot.reindex(full_dates).ffill()
+        
+        # Calculate shifts for Close-to-Close returns
+        ret_1d_mat = (close_pivot.shift(-1) - close_pivot) / close_pivot * 100
+        ret_3d_mat = (close_pivot.shift(-3) - close_pivot) / close_pivot * 100
+        ret_5d_mat = (close_pivot.shift(-5) - close_pivot) / close_pivot * 100
+        ret_10d_mat = (close_pivot.shift(-10) - close_pivot) / close_pivot * 100
+        
+        # Calculate shifts next_open-to-Close returns
+        # Using next day close as fallback if open prices are missing
+        if open_pivot.empty:
+            open_pivot = close_pivot
+            
+        ret_1d_exec_mat = (close_pivot.shift(-1) - open_pivot.shift(-1)) / open_pivot.shift(-1) * 100
+        ret_3d_exec_mat = (close_pivot.shift(-3) - open_pivot.shift(-1)) / open_pivot.shift(-1) * 100
+        ret_5d_exec_mat = (close_pivot.shift(-5) - open_pivot.shift(-1)) / open_pivot.shift(-1) * 100
+        ret_10d_exec_mat = (close_pivot.shift(-10) - open_pivot.shift(-1)) / open_pivot.shift(-1) * 100
+        
+        # Flatten and stack back to long format
+        aligned_metrics = pd.concat([
+            close_pivot.stack().rename('aligned_price'),
+            ret_1d_mat.stack().rename('ret_1d'),
+            ret_3d_mat.stack().rename('ret_3d'),
+            ret_5d_mat.stack().rename('ret_5d'),
+            ret_10d_mat.stack().rename('ret_10d'),
+            ret_1d_exec_mat.stack().rename('ret_1d_executable'),
+            ret_3d_exec_mat.stack().rename('ret_3d_executable'),
+            ret_5d_exec_mat.stack().rename('ret_5d_executable'),
+            ret_10d_exec_mat.stack().rename('ret_10d_executable')
+        ], axis=1).reset_index()
+        
+        aligned_metrics.columns = [
+            'date', 'symbol', 'aligned_price',
+            'ret_1d', 'ret_3d', 'ret_5d', 'ret_10d',
+            'ret_1d_executable', 'ret_3d_executable', 'ret_5d_executable', 'ret_10d_executable'
+        ]
+        
+        # Merge back to df signals
         df['date'] = pd.to_datetime(df['date']).dt.tz_localize(None).dt.normalize()
-        price_df = df[['date', 'symbol', 'price']].copy()
-        price_df['price'] = pd.to_numeric(price_df['price'])
-        price_df = price_df.drop_duplicates(subset=['date', 'symbol'])
+        df_merged = pd.merge(
+            df.drop(columns=['ret_1d', 'ret_3d', 'ret_5d', 'ret_10d', 'ret_1d_executable', 'ret_3d_executable', 'ret_5d_executable', 'ret_10d_executable'], errors='ignore'),
+            aligned_metrics, on=['date', 'symbol'], how='inner'
+        )
         
-        # Pivot to wider format: index=date, columns=symbol, values=price
-        price_pivot = price_df.pivot(index='date', columns='symbol', values='price')
-        
-        # Build joint date range to avoid date clipping
-        full_dates = benchmark_df.index.union(price_pivot.index).sort_values()
-        benchmark_df = benchmark_df.reindex(full_dates).ffill()
-        price_pivot = price_pivot.reindex(full_dates).ffill()
-
-        # Calculate actual N-trading-day shifts
-        ret_1d_mat = (price_pivot.shift(-1) - price_pivot) / price_pivot * 100
-        ret_3d_mat = (price_pivot.shift(-3) - price_pivot) / price_pivot * 100
-        ret_5d_mat = (price_pivot.shift(-5) - price_pivot) / price_pivot * 100
-        ret_10d_mat = (price_pivot.shift(-10) - price_pivot) / price_pivot * 100
-
-        # Flatten/Stack back to long format
-        ret_1d_s = ret_1d_mat.stack().rename('ret_1d')
-        ret_3d_s = ret_3d_mat.stack().rename('ret_3d')
-        ret_5d_s = ret_5d_mat.stack().rename('ret_5d')
-        ret_10d_s = ret_10d_mat.stack().rename('ret_10d')
-        aligned_prices = price_pivot.stack().rename('aligned_price')
-
-        aligned_metrics = pd.concat([aligned_prices, ret_1d_s, ret_3d_s, ret_5d_s, ret_10d_s], axis=1).reset_index()
-        aligned_metrics.columns = ['date', 'symbol', 'aligned_price', 'ret_1d', 'ret_3d', 'ret_5d', 'ret_10d']
-
-        # Join the calculated metrics back to the original df
-        df_merged = pd.merge(df.drop(columns=['ret_1d', 'ret_3d', 'ret_5d', 'ret_10d'], errors='ignore'),
-                             aligned_metrics, on=['date', 'symbol'], how='inner')
-
-        # Add corresponding benchmark returns
-        df_merged = pd.merge(df_merged, benchmark_df[['bench_ret_1d', 'bench_ret_3d', 'bench_ret_5d', 'bench_ret_10d']],
-                             left_on='date', right_index=True, how='left')
-
-        # Calculate Stock Alpha returns
-        df_merged['alpha_1d'] = df_merged['ret_1d'] - df_merged['bench_ret_1d']
-        df_merged['alpha_3d'] = df_merged['ret_3d'] - df_merged['bench_ret_3d']
-        df_merged['alpha_5d'] = df_merged['ret_5d'] - df_merged['bench_ret_5d']
-        df_merged['alpha_10d'] = df_merged['ret_10d'] - df_merged['bench_ret_10d']
-
-        # 3. Calculate Sector performance from actual component stocks
-        from stock_analyzer import SECTORS
-        CLEAN_SECTORS = {k: [s.replace(".AX", "") for s in v] for k, v in SECTORS.items()}
-        
-        symbol_to_sector = {}
-        for sec_name, symbols in CLEAN_SECTORS.items():
-            for sym in symbols:
-                symbol_to_sector[sym] = sec_name
+        # Compute benchmark index returns over future days
+        bench_cols = {}
+        for bench_sym in unique_benchmarks:
+            clean_bench = bench_sym.replace(".AX", "")
+            bench_df = price_df[price_df['symbol'] == clean_bench].copy()
+            if bench_df.empty:
+                bench_df = benchmark_aord.copy()
+            else:
+                bench_df.index = pd.DatetimeIndex(pd.to_datetime(bench_df['date'])).tz_localize(None).normalize()
+                bench_df = bench_df[['close']].rename(columns={'close': 'close_price'}).sort_index()
+                bench_df = bench_df[~bench_df.index.duplicated(keep='first')]
                 
+            bench_df = bench_df.reindex(full_dates).ffill()
+            close_b = bench_df['close_price'] if 'close_price' in bench_df.columns else bench_df['benchmark_price']
+            
+            bench_cols[clean_bench] = pd.DataFrame({
+                'bench_ret_1d': (close_b.shift(-1) - close_b) / close_b * 100,
+                'bench_ret_3d': (close_b.shift(-3) - close_b) / close_b * 100,
+                'bench_ret_5d': (close_b.shift(-5) - close_b) / close_b * 100,
+                'bench_ret_10d': (close_b.shift(-10) - close_b) / close_b * 100
+            })
+            
+        bench_combined_rows = []
+        for bench_sym, b_df in bench_cols.items():
+            b_df = b_df.reset_index().rename(columns={'index': 'date'})
+            b_df['benchmark_symbol'] = bench_sym
+            bench_combined_rows.append(b_df)
+            
+        bench_combined = pd.concat(bench_combined_rows, ignore_index=True)
+        
+        # Map stock symbol to sector specific benchmark
+        symbol_to_bench = {}
+        symbol_to_sector = {}
+        for sec_name, symbols in SECTORS.items():
+            bench_ticker = SECTOR_META.get(sec_name, {}).get("benchmark", "^AORD").replace(".AX", "")
+            for sym in symbols:
+                clean_s = sym.replace(".AX", "")
+                symbol_to_bench[clean_s] = bench_ticker
+                symbol_to_sector[clean_s] = sec_name
+                
+        df_merged['benchmark_symbol'] = df_merged['symbol'].map(symbol_to_bench).fillna("^AORD")
         df_merged['sector_name'] = df_merged['symbol'].map(symbol_to_sector)
         
-        # Calculate daily sector returns by averaging constituent stock returns
+        # Join benchmarks
+        df_merged = pd.merge(df_merged, bench_combined, on=['date', 'benchmark_symbol'], how='left')
+        
+        # Compute Alpha Returns
+        for p in ['1d', '3d', '5d', '10d']:
+            df_merged['alpha_' + p] = df_merged['ret_' + p] - df_merged['bench_ret_' + p]
+            df_merged['alpha_' + p + '_executable'] = df_merged['ret_' + p + '_executable'] - df_merged['bench_ret_' + p]
+            
+        # Calculate Sector Daily returns
         sector_daily_returns = df_merged.groupby(['date', 'sector_name'])[[
             'ret_1d', 'ret_3d', 'ret_5d', 'ret_10d',
-            'alpha_1d', 'alpha_3d', 'alpha_5d', 'alpha_10d'
+            'ret_1d_executable', 'ret_3d_executable', 'ret_5d_executable', 'ret_10d_executable',
+            'alpha_1d', 'alpha_3d', 'alpha_5d', 'alpha_10d',
+            'alpha_1d_executable', 'alpha_3d_executable', 'alpha_5d_executable', 'alpha_10d_executable'
         ]].mean().reset_index()
-
-        # Join component-based sector returns to df_sector
-        df_sector['date'] = pd.to_datetime(df_sector['date']).dt.tz_localize(None).dt.normalize()
-        df_sector_merged = pd.merge(df_sector.drop(columns=['ret_1d', 'ret_3d', 'ret_5d', 'ret_10d'], errors='ignore'),
-                                    sector_daily_returns, on=['date', 'sector_name'], how='inner')
-        df_sector_merged = pd.merge(df_sector_merged, benchmark_df[['bench_ret_1d', 'bench_ret_3d', 'bench_ret_5d', 'bench_ret_10d']],
-                                    left_on='date', right_index=True, how='left')
-
-        # 4. Filters & Dynamic Sliding Window Constraint (Issue 10)
-        periods = [('1d', 'ret_1d', 'bench_ret_1d', 'alpha_1d'),
-                   ('3d', 'ret_3d', 'bench_ret_3d', 'alpha_3d'),
-                   ('5d', 'ret_5d', 'bench_ret_5d', 'alpha_5d'),
-                   ('10d', 'ret_10d', 'bench_ret_10d', 'alpha_10d')]
         
+        # Join sector returns to df_sector
+        df_sector['date'] = pd.to_datetime(df_sector['date']).dt.tz_localize(None).dt.normalize()
+        df_sector_merged = pd.merge(
+            df_sector.drop(columns=['ret_1d', 'ret_3d', 'ret_5d', 'ret_10d', 'ret_1d_executable', 'ret_3d_executable', 'ret_5d_executable', 'ret_10d_executable'], errors='ignore'),
+            sector_daily_returns, on=['date', 'sector_name'], how='inner'
+        )
+        
+        sector_to_bench = {sec_name: meta.get("benchmark", "^AORD").replace(".AX", "") for sec_name, meta in SECTOR_META.items()}
+        df_sector_merged['benchmark_symbol'] = df_sector_merged['sector_name'].map(sector_to_bench).fillna("^AORD")
+        df_sector_merged = pd.merge(df_sector_merged, bench_combined, on=['date', 'benchmark_symbol'], how='left')
+        
+        # Sector Alphas
+        for p in ['1d', '3d', '5d', '10d']:
+            df_sector_merged['alpha_' + p] = df_sector_merged['ret_' + p] - df_sector_merged['bench_ret_' + p]
+            df_sector_merged['alpha_' + p + '_executable'] = df_sector_merged['ret_' + p + '_executable'] - df_sector_merged['bench_ret_' + p]
+
+        # Filters & Dynamic sliding window constraint
         def is_trigger_signal(sig):
             if not sig:
                 return False
             base_triggers = ['主升浪 ▶', '主升浪(超买) ▶', 'V型反转 ⚡', '潜伏区 ◉', '消息共振 ◉', '主升浪 (轻仓)', '潜伏区 (轻仓)']
             return any(base in sig for base in base_triggers)
 
-        MIN_SAMPLE_SIZE = 30
+        MIN_SAMPLE_SIZE = cfg["min_sample_size"]
         max_date = df_merged['date'].max()
         
-        # Try 180 days -> 360 days -> All time
         cutoff_date = max_date - pd.Timedelta(days=180)
         signals_df = df_merged[df_merged['signal'].apply(is_trigger_signal) & (df_merged['date'] >= cutoff_date)].copy()
         
@@ -161,123 +244,201 @@ def run_backtest(algo_version="v1.2.0"):
         if len(signals_df) < MIN_SAMPLE_SIZE:
             signals_df = df_merged[df_merged['signal'].apply(is_trigger_signal)].copy()
             
-        # 5. Apply Transaction Cost Penalty for Win Rate (Issue 9)
-        TRANSACTION_COST_PCT = 0.2
-        double_cost = TRANSACTION_COST_PCT * 2
-
+        # Double side cost penalty
+        double_cost = cfg["transaction_cost_pct"] * 2
+        
         def get_confidence(size):
             return "high" if size >= 100 else ("medium" if size >= 50 else "low")
-
+            
+        periods_config = [
+            ('1d', 'ret_1d', 'bench_ret_1d', 'alpha_1d'),
+            ('3d', 'ret_3d', 'bench_ret_3d', 'alpha_3d'),
+            ('5d', 'ret_5d', 'bench_ret_5d', 'alpha_5d'),
+            ('10d', 'ret_10d', 'bench_ret_10d', 'alpha_10d')
+        ]
+        
         overall_stats = {}
         zone_stats = {"momentum": {}, "accumulation": {}}
         liquidity_stats = {"normal": {}, "low": {}}
         historical_logs = []
         status_flag = "success"
-
+        
         if len(signals_df) < MIN_SAMPLE_SIZE:
             status_flag = "insufficient_data"
-            overall_stats = {p[0]: {"win_rate": 0.0, "avg_return": 0.0, "avg_benchmark_return": 0.0, "avg_alpha": 0.0, "sample_size": 0, "confidence": "low"} for p in periods}
-            zone_stats = {z: {p[0]: {"win_rate": 0.0, "avg_return": 0.0, "avg_benchmark_return": 0.0, "avg_alpha": 0.0, "sample_size": 0, "confidence": "low"} for p in periods} for z in zone_stats}
-            liquidity_stats = {l: {p[0]: {"win_rate": 0.0, "avg_return": 0.0, "avg_benchmark_return": 0.0, "avg_alpha": 0.0, "sample_size": 0, "confidence": "low"} for p in periods} for l in liquidity_stats}
+            overall_stats = {p[0]: {"win_rate": 0.0, "avg_return": 0.0, "avg_benchmark_return": 0.0, "avg_alpha": 0.0, "sample_size": 0, "confidence": "low"} for p in periods_config}
+            zone_stats = {z: {p[0]: {"win_rate": 0.0, "avg_return": 0.0, "avg_benchmark_return": 0.0, "avg_alpha": 0.0, "sample_size": 0, "confidence": "low"} for p in periods_config} for z in zone_stats}
+            liquidity_stats = {l: {p[0]: {"win_rate": 0.0, "avg_return": 0.0, "avg_benchmark_return": 0.0, "avg_alpha": 0.0, "sample_size": 0, "confidence": "low"} for p in periods_config} for l in liquidity_stats}
         else:
             # Overall Stats
-            for name, col, b_col, a_col in periods:
+            for name, col, b_col, a_col in periods_config:
                 valid_rows = signals_df[signals_df[col].notna()]
+                col_exec = col + "_executable"
+                a_col_exec = a_col + "_executable"
+                
                 if not valid_rows.empty:
-                    win_count = sum(valid_rows[col] > double_cost)
-                    win_rate = (win_count / len(valid_rows)) * 100
+                    win_rate_theo = (sum(valid_rows[col] - double_cost > 0) / len(valid_rows)) * 100
+                    win_rate_exec = (sum(valid_rows[col_exec] - double_cost > 0) / len(valid_rows)) * 100
+                    
                     overall_stats[name] = {
-                        "win_rate": round(float(win_rate), 2),
+                        "win_rate": round(float(win_rate_theo), 2),
+                        "win_rate_executable": round(float(win_rate_exec), 2),
+                        
                         "avg_return": round(float(valid_rows[col].mean() - double_cost), 2),
                         "avg_return_gross": round(float(valid_rows[col].mean()), 2),
                         "avg_return_net": round(float(valid_rows[col].mean() - double_cost), 2),
+                        
+                        "avg_return_executable": round(float(valid_rows[col_exec].mean() - double_cost), 2),
+                        "avg_return_executable_gross": round(float(valid_rows[col_exec].mean()), 2),
+                        "avg_return_executable_net": round(float(valid_rows[col_exec].mean() - double_cost), 2),
+                        
                         "avg_benchmark_return": round(float(valid_rows[b_col].mean()), 2),
+                        
                         "avg_alpha": round(float(valid_rows[a_col].mean() - double_cost), 2),
                         "avg_alpha_gross": round(float(valid_rows[a_col].mean()), 2),
                         "avg_alpha_net": round(float(valid_rows[a_col].mean() - double_cost), 2),
+                        
+                        "avg_alpha_executable": round(float(valid_rows[a_col_exec].mean() - double_cost), 2),
+                        "avg_alpha_executable_gross": round(float(valid_rows[a_col_exec].mean()), 2),
+                        "avg_alpha_executable_net": round(float(valid_rows[a_col_exec].mean() - double_cost), 2),
+                        
                         "sample_size": len(valid_rows),
                         "confidence": get_confidence(len(valid_rows))
-                    }
+                      }
                 else:
-                    overall_stats[name] = {"win_rate": 0.0, "avg_return": 0.0, "avg_benchmark_return": 0.0, "avg_alpha": 0.0, "sample_size": 0, "confidence": "low"}
-            
+                    overall_stats[name] = {"win_rate": 0.0, "win_rate_executable": 0.0, "avg_return": 0.0, "avg_return_executable": 0.0, "avg_benchmark_return": 0.0, "avg_alpha": 0.0, "sample_size": 0, "confidence": "low"}
+
             # Zone Stats
             for zone in ['momentum', 'accumulation']:
                 zone_df = signals_df[signals_df['zone'] == zone]
                 zone_stats[zone] = {}
-                for name, col, b_col, a_col in periods:
+                for name, col, b_col, a_col in periods_config:
                     valid_z = zone_df[zone_df[col].notna()]
+                    col_exec = col + "_executable"
+                    a_col_exec = a_col + "_executable"
+                    
                     if not valid_z.empty:
-                        win_count = sum(valid_z[col] > double_cost)
-                        win_rate = (win_count / len(valid_z)) * 100
+                        win_rate_theo = (sum(valid_z[col] - double_cost > 0) / len(valid_z)) * 100
+                        win_rate_exec = (sum(valid_z[col_exec] - double_cost > 0) / len(valid_z)) * 100
+                        
                         zone_stats[zone][name] = {
-                            "win_rate": round(float(win_rate), 2),
+                            "win_rate": round(float(win_rate_theo), 2),
+                            "win_rate_executable": round(float(win_rate_exec), 2),
+                            
                             "avg_return": round(float(valid_z[col].mean() - double_cost), 2),
                             "avg_return_gross": round(float(valid_z[col].mean()), 2),
                             "avg_return_net": round(float(valid_z[col].mean() - double_cost), 2),
+                            
+                            "avg_return_executable": round(float(valid_z[col_exec].mean() - double_cost), 2),
+                            "avg_return_executable_gross": round(float(valid_z[col_exec].mean()), 2),
+                            "avg_return_executable_net": round(float(valid_z[col_exec].mean() - double_cost), 2),
+                            
                             "avg_benchmark_return": round(float(valid_z[b_col].mean()), 2),
+                            
                             "avg_alpha": round(float(valid_z[a_col].mean() - double_cost), 2),
                             "avg_alpha_gross": round(float(valid_z[a_col].mean()), 2),
                             "avg_alpha_net": round(float(valid_z[a_col].mean() - double_cost), 2),
+                            
+                            "avg_alpha_executable": round(float(valid_z[a_col_exec].mean() - double_cost), 2),
+                            "avg_alpha_executable_gross": round(float(valid_z[a_col_exec].mean()), 2),
+                            "avg_alpha_executable_net": round(float(valid_z[a_col_exec].mean() - double_cost), 2),
+                            
                             "sample_size": len(valid_z),
                             "confidence": get_confidence(len(valid_z))
                         }
                     else:
-                        zone_stats[zone][name] = {"win_rate": 0.0, "avg_return": 0.0, "avg_benchmark_return": 0.0, "avg_alpha": 0.0, "sample_size": 0, "confidence": "low"}
+                        zone_stats[zone][name] = {"win_rate": 0.0, "win_rate_executable": 0.0, "avg_return": 0.0, "avg_return_executable": 0.0, "avg_benchmark_return": 0.0, "avg_alpha": 0.0, "sample_size": 0, "confidence": "low"}
 
-            # Liquidity Stratification Stats
+            # Liquidity Stats
             for liq_key, contains_low in [("low", True), ("normal", False)]:
                 if contains_low:
                     liq_df = signals_df[signals_df['signal'].str.contains("低流动性", na=False)]
                 else:
                     liq_df = signals_df[~signals_df['signal'].str.contains("低流动性", na=False)]
-                
-                for name, col, b_col, a_col in periods:
+                    
+                for name, col, b_col, a_col in periods_config:
                     valid_l = liq_df[liq_df[col].notna()]
+                    col_exec = col + "_executable"
+                    a_col_exec = a_col + "_executable"
+                    
                     if not valid_l.empty:
-                        win_count = sum(valid_l[col] > double_cost)
-                        win_rate = (win_count / len(valid_l)) * 100
+                        win_rate_theo = (sum(valid_l[col] - double_cost > 0) / len(valid_l)) * 100
+                        win_rate_exec = (sum(valid_l[col_exec] - double_cost > 0) / len(valid_l)) * 100
+                        
                         liquidity_stats[liq_key][name] = {
-                            "win_rate": round(float(win_rate), 2),
+                            "win_rate": round(float(win_rate_theo), 2),
+                            "win_rate_executable": round(float(win_rate_exec), 2),
+                            
                             "avg_return": round(float(valid_l[col].mean() - double_cost), 2),
                             "avg_return_gross": round(float(valid_l[col].mean()), 2),
                             "avg_return_net": round(float(valid_l[col].mean() - double_cost), 2),
+                            
+                            "avg_return_executable": round(float(valid_l[col_exec].mean() - double_cost), 2),
+                            "avg_return_executable_gross": round(float(valid_l[col_exec].mean()), 2),
+                            "avg_return_executable_net": round(float(valid_l[col_exec].mean() - double_cost), 2),
+                            
                             "avg_benchmark_return": round(float(valid_l[b_col].mean()), 2),
+                            
                             "avg_alpha": round(float(valid_l[a_col].mean() - double_cost), 2),
                             "avg_alpha_gross": round(float(valid_l[a_col].mean()), 2),
                             "avg_alpha_net": round(float(valid_l[a_col].mean() - double_cost), 2),
+                            
+                            "avg_alpha_executable": round(float(valid_l[a_col_exec].mean() - double_cost), 2),
+                            "avg_alpha_executable_gross": round(float(valid_l[a_col_exec].mean()), 2),
+                            "avg_alpha_executable_net": round(float(valid_l[a_col_exec].mean() - double_cost), 2),
+                            
                             "sample_size": len(valid_l),
                             "confidence": get_confidence(len(valid_l))
                         }
                     else:
-                        liquidity_stats[liq_key][name] = {"win_rate": 0.0, "avg_return": 0.0, "avg_benchmark_return": 0.0, "avg_alpha": 0.0, "sample_size": 0, "confidence": "low"}
+                        liquidity_stats[liq_key][name] = {"win_rate": 0.0, "win_rate_executable": 0.0, "avg_return": 0.0, "avg_return_executable": 0.0, "avg_benchmark_return": 0.0, "avg_alpha": 0.0, "sample_size": 0, "confidence": "low"}
 
-            # Historical Logs
+        # Log list (Run outside else block to ensure signals display even if total sample size is small)
+        if 'date' in signals_df.columns:
             log_df = signals_df.sort_values('date', ascending=False)
-            for _, row in log_df.iterrows():
-                historical_logs.append({
-                    "date": row['date'].strftime("%Y-%m-%d"),
-                    "symbol": row['symbol'],
-                    "signal": row['signal'],
-                    "zone": row['zone'],
-                    "price": float(row['price']),
-                    "ret_1d": None if pd.isna(row['ret_1d']) else round(float(row['ret_1d']), 2),
-                    "bench_ret_1d": None if pd.isna(row['bench_ret_1d']) else round(float(row['bench_ret_1d']), 2),
-                    "alpha_1d": None if pd.isna(row['alpha_1d']) else round(float(row['alpha_1d']), 2),
-                    "ret_3d": None if pd.isna(row['ret_3d']) else round(float(row['ret_3d']), 2),
-                    "bench_ret_3d": None if pd.isna(row['bench_ret_3d']) else round(float(row['bench_ret_3d']), 2),
-                    "alpha_3d": None if pd.isna(row['alpha_3d']) else round(float(row['alpha_3d']), 2),
-                    "ret_5d": None if pd.isna(row['ret_5d']) else round(float(row['ret_5d']), 2),
-                    "bench_ret_5d": None if pd.isna(row['bench_ret_5d']) else round(float(row['bench_ret_5d']), 2),
-                    "alpha_5d": None if pd.isna(row['alpha_5d']) else round(float(row['alpha_5d']), 2),
-                    "ret_10d": None if pd.isna(row['ret_10d']) else round(float(row['ret_10d']), 2),
-                    "bench_ret_10d": None if pd.isna(row['bench_ret_10d']) else round(float(row['bench_ret_10d']), 2),
-                    "alpha_10d": None if pd.isna(row['alpha_10d']) else round(float(row['alpha_10d']), 2),
-                })
+        elif signals_df.index.name == 'date':
+            log_df = signals_df.sort_index(ascending=False)
+        else:
+            log_df = signals_df
 
-        # 6. Sector Signal Window and Stats Calculation
+        for _, row in log_df.iterrows():
+
+            historical_logs.append({
+                "date": row['date'].strftime("%Y-%m-%d"),
+                "symbol": row['symbol'],
+                "signal": row['signal'],
+                "zone": row['zone'],
+                "price": float(row['price']),
+                
+                "ret_1d": None if pd.isna(row['ret_1d']) else round(float(row['ret_1d']), 2),
+                "ret_1d_executable": None if pd.isna(row['ret_1d_executable']) else round(float(row['ret_1d_executable']), 2),
+                "bench_ret_1d": None if pd.isna(row['bench_ret_1d']) else round(float(row['bench_ret_1d']), 2),
+                "alpha_1d": None if pd.isna(row['alpha_1d']) else round(float(row['alpha_1d']), 2),
+                "alpha_1d_executable": None if pd.isna(row['alpha_1d_executable']) else round(float(row['alpha_1d_executable']), 2),
+                
+                "ret_3d": None if pd.isna(row['ret_3d']) else round(float(row['ret_3d']), 2),
+                "ret_3d_executable": None if pd.isna(row['ret_3d_executable']) else round(float(row['ret_3d_executable']), 2),
+                "bench_ret_3d": None if pd.isna(row['bench_ret_3d']) else round(float(row['bench_ret_3d']), 2),
+                "alpha_3d": None if pd.isna(row['alpha_3d']) else round(float(row['alpha_3d']), 2),
+                "alpha_3d_executable": None if pd.isna(row['alpha_3d_executable']) else round(float(row['alpha_3d_executable']), 2),
+                
+                "ret_5d": None if pd.isna(row['ret_5d']) else round(float(row['ret_5d']), 2),
+                "ret_5d_executable": None if pd.isna(row['ret_5d_executable']) else round(float(row['ret_5d_executable']), 2),
+                "bench_ret_5d": None if pd.isna(row['bench_ret_5d']) else round(float(row['bench_ret_5d']), 2),
+                "alpha_5d": None if pd.isna(row['alpha_5d']) else round(float(row['alpha_5d']), 2),
+                "alpha_5d_executable": None if pd.isna(row['alpha_5d_executable']) else round(float(row['alpha_5d_executable']), 2),
+                
+                "ret_10d": None if pd.isna(row['ret_10d']) else round(float(row['ret_10d']), 2),
+                "ret_10d_executable": None if pd.isna(row['ret_10d_executable']) else round(float(row['ret_10d_executable']), 2),
+                "bench_ret_10d": None if pd.isna(row['bench_ret_10d']) else round(float(row['bench_ret_10d']), 2),
+                "alpha_10d": None if pd.isna(row['alpha_10d']) else round(float(row['alpha_10d']), 2),
+                "alpha_10d_executable": None if pd.isna(row['alpha_10d_executable']) else round(float(row['alpha_10d_executable']), 2)
+            })
+
+        # Run Portfolio Simulator
+        portfolio_stats, portfolio_curves, portfolio_logs = run_portfolio_backtest(signals_df, close_pivot, open_pivot, periods_config, double_cost, cfg.get("top_n_portfolio", 5))
+
+        # Sector Performance
         trigger_sectors = ['🔥 热点爆发', '📡 资金潜入', '📡 资金潜入(舆情降级)', '📈 温和上涨']
-        
         cutoff_sec_date = max_date - pd.Timedelta(days=180)
         sector_signals_df = df_sector_merged[df_sector_merged['signal'].isin(trigger_sectors) & (df_sector_merged['date'] >= cutoff_sec_date)].copy()
         
@@ -290,52 +451,112 @@ def run_backtest(algo_version="v1.2.0"):
 
         sector_overall = {}
         sector_logs = []
-
+        
         if len(sector_signals_df) < MIN_SAMPLE_SIZE:
-            sector_overall = {p[0]: {"win_rate": 0.0, "avg_return": 0.0, "avg_benchmark_return": 0.0, "avg_alpha": 0.0, "sample_size": 0} for p in periods}
+            sector_overall = {p[0]: {"win_rate": 0.0, "win_rate_executable": 0.0, "avg_return": 0.0, "avg_return_executable": 0.0, "avg_benchmark_return": 0.0, "avg_alpha": 0.0, "sample_size": 0} for p in periods_config}
         else:
-            for name, col, b_col, a_col in periods:
+            for name, col, b_col, a_col in periods_config:
                 valid_sec = sector_signals_df[sector_signals_df[col].notna()]
+                col_exec = col + "_executable"
+                a_col_exec = a_col + "_executable"
+                
                 if not valid_sec.empty:
-                    win_count = sum(valid_sec[col] > double_cost)
-                    win_rate = (win_count / len(valid_sec)) * 100
+                    win_rate_theo = (sum(valid_sec[col] - double_cost > 0) / len(valid_sec)) * 100
+                    win_rate_exec = (sum(valid_sec[col_exec] - double_cost > 0) / len(valid_sec)) * 100
+                    
                     sector_overall[name] = {
-                        "win_rate": round(float(win_rate), 2),
+                        "win_rate": round(float(win_rate_theo), 2),
+                        "win_rate_executable": round(float(win_rate_exec), 2),
+                        
                         "avg_return": round(float(valid_sec[col].mean() - double_cost), 2),
                         "avg_return_gross": round(float(valid_sec[col].mean()), 2),
                         "avg_return_net": round(float(valid_sec[col].mean() - double_cost), 2),
+                        
+                        "avg_return_executable": round(float(valid_sec[col_exec].mean() - double_cost), 2),
+                        "avg_return_executable_gross": round(float(valid_sec[col_exec].mean()), 2),
+                        "avg_return_executable_net": round(float(valid_sec[col_exec].mean() - double_cost), 2),
+                        
                         "avg_benchmark_return": round(float(valid_sec[b_col].mean()), 2),
+                        
                         "avg_alpha": round(float(valid_sec[a_col].mean() - double_cost), 2),
                         "avg_alpha_gross": round(float(valid_sec[a_col].mean()), 2),
                         "avg_alpha_net": round(float(valid_sec[a_col].mean() - double_cost), 2),
+                        
+                        "avg_alpha_executable": round(float(valid_sec[a_col_exec].mean() - double_cost), 2),
+                        "avg_alpha_executable_gross": round(float(valid_sec[a_col_exec].mean()), 2),
+                        "avg_alpha_executable_net": round(float(valid_sec[a_col_exec].mean() - double_cost), 2),
+                        
                         "sample_size": len(valid_sec),
                         "confidence": get_confidence(len(valid_sec))
                     }
                 else:
-                    sector_overall[name] = {"win_rate": 0.0, "avg_return": 0.0, "avg_benchmark_return": 0.0, "avg_alpha": 0.0, "sample_size": 0, "confidence": "low"}
+                    sector_overall[name] = {"win_rate": 0.0, "win_rate_executable": 0.0, "avg_return": 0.0, "avg_return_executable": 0.0, "avg_benchmark_return": 0.0, "avg_alpha": 0.0, "sample_size": 0, "confidence": "low"}
 
-            sec_log_df = sector_signals_df.sort_values('date', ascending=False)
+            if 'date' in sector_signals_df.columns:
+                sec_log_df = sector_signals_df.sort_values('date', ascending=False)
+            elif sector_signals_df.index.name == 'date':
+                sec_log_df = sector_signals_df.sort_index(ascending=False)
+            else:
+                sec_log_df = sector_signals_df
+
             for _, row in sec_log_df.iterrows():
+
                 sector_logs.append({
                     "date": row['date'].strftime("%Y-%m-%d"),
                     "sector": row['sector_name'],
                     "signal": row['signal'],
                     "zone": row['zone'],
                     "avg_chg": float(row['avg_chg']),
+                    
                     "ret_1d": None if pd.isna(row['ret_1d']) else round(float(row['ret_1d']), 2),
+                    "ret_1d_executable": None if pd.isna(row['ret_1d_executable']) else round(float(row['ret_1d_executable']), 2),
                     "bench_ret_1d": None if pd.isna(row['bench_ret_1d']) else round(float(row['bench_ret_1d']), 2),
                     "alpha_1d": None if pd.isna(row['alpha_1d']) else round(float(row['alpha_1d']), 2),
+                    "alpha_1d_executable": None if pd.isna(row['alpha_1d_executable']) else round(float(row['alpha_1d_executable']), 2),
+                    
                     "ret_3d": None if pd.isna(row['ret_3d']) else round(float(row['ret_3d']), 2),
+                    "ret_3d_executable": None if pd.isna(row['ret_3d_executable']) else round(float(row['ret_3d_executable']), 2),
                     "bench_ret_3d": None if pd.isna(row['bench_ret_3d']) else round(float(row['bench_ret_3d']), 2),
                     "alpha_3d": None if pd.isna(row['alpha_3d']) else round(float(row['alpha_3d']), 2),
+                    "alpha_3d_executable": None if pd.isna(row['alpha_3d_executable']) else round(float(row['alpha_3d_executable']), 2),
+                    
                     "ret_5d": None if pd.isna(row['ret_5d']) else round(float(row['ret_5d']), 2),
+                    "ret_5d_executable": None if pd.isna(row['ret_5d_executable']) else round(float(row['ret_5d_executable']), 2),
                     "bench_ret_5d": None if pd.isna(row['bench_ret_5d']) else round(float(row['bench_ret_5d']), 2),
                     "alpha_5d": None if pd.isna(row['alpha_5d']) else round(float(row['alpha_5d']), 2),
+                    "alpha_5d_executable": None if pd.isna(row['alpha_5d_executable']) else round(float(row['alpha_5d_executable']), 2),
+                    
                     "ret_10d": None if pd.isna(row['ret_10d']) else round(float(row['ret_10d']), 2),
+                    "ret_10d_executable": None if pd.isna(row['ret_10d_executable']) else round(float(row['ret_10d_executable']), 2),
                     "bench_ret_10d": None if pd.isna(row['bench_ret_10d']) else round(float(row['bench_ret_10d']), 2),
                     "alpha_10d": None if pd.isna(row['alpha_10d']) else round(float(row['alpha_10d']), 2),
+                    "alpha_10d_executable": None if pd.isna(row['alpha_10d_executable']) else round(float(row['alpha_10d_executable']), 2)
                 })
 
+        # Save DB records update for next_open
+        if conn and not offline_mode:
+            print("  [DB] Retroactively updating stock_signals next_open values...")
+            try:
+                cur = conn.cursor()
+                cur.execute("""
+                    UPDATE stock_signals s
+                    SET next_open = d.open
+                    FROM daily_prices d
+                    WHERE s.symbol = d.symbol
+                      AND d.date = (
+                          SELECT min(date)
+                          FROM daily_prices
+                          WHERE symbol = s.symbol AND date > s.date
+                       )
+                      AND s.next_open IS NULL;
+                """)
+                conn.commit()
+                print("  [DB] Successfully synchronized next_open values.")
+            except Exception as err:
+                print(f"  ⚠️ Failed next_open retroactive DB sync: {err}")
+                conn.rollback()
+
+        # Build output structure
         output = {
             "algo_version": algo_version,
             "total_signals": len(signals_df),
@@ -343,6 +564,9 @@ def run_backtest(algo_version="v1.2.0"):
             "overall": overall_stats,
             "by_zone": zone_stats,
             "by_liquidity": liquidity_stats,
+            "portfolio_stats": portfolio_stats,
+            "portfolio_equity_curves": portfolio_curves,
+            "portfolio_logs": portfolio_logs,
             "logs": historical_logs,
             "sector_overall": sector_overall,
             "sector_logs": sector_logs,
@@ -350,35 +574,85 @@ def run_backtest(algo_version="v1.2.0"):
         }
 
         os.makedirs("public", exist_ok=True)
-        with open("public/backtest.json", "w", encoding="utf-8") as f:
+        version_filename = f"public/backtest_{algo_version}.json"
+        with open(version_filename, "w", encoding="utf-8") as f:
             json.dump(output, f, ensure_ascii=False, indent=2)
 
-        print("[BACKTEST] Successfully generated public/backtest.json!")
+        # Default fallback/current version
+        if algo_version == ALGO_VERSION:
+            with open("public/backtest.json", "w", encoding="utf-8") as f:
+                json.dump(output, f, ensure_ascii=False, indent=2)
+
+        print(f"[BACKTEST] Successfully generated {version_filename}")
 
     except Exception as e:
-        print(f"[BACKTEST] Error running backtester: {e}")
+        print(f"[BACKTEST] Error running backtester for {algo_version}: {e}")
         import traceback
-        traceback.print_exc()
-        write_empty_backtest(f"Error: {e}")
+        tb = traceback.format_exc()
+        write_empty_backtest(f"Error: {e}\n{tb}", algo_version)
     finally:
         if conn:
             conn.close()
 
-def write_empty_backtest(msg):
+def write_empty_backtest(msg, algo_version=None):
     """Outputs an empty structure in case of failure or lack of data."""
+    if algo_version is None:
+        algo_version = ALGO_VERSION
     output = {
+        "algo_version": algo_version,
         "status": "pending",
         "message": msg,
         "total_signals": 0,
         "overall": {},
         "by_zone": {},
+        "portfolio_stats": {},
+        "portfolio_equity_curves": {},
+        "portfolio_logs": [],
         "logs": [],
         "sector_overall": {},
         "sector_logs": []
     }
     os.makedirs("public", exist_ok=True)
-    with open("public/backtest.json", "w", encoding="utf-8") as f:
+    with open(f"public/backtest_{algo_version}.json", "w", encoding="utf-8") as f:
         json.dump(output, f, ensure_ascii=False, indent=2)
+    if algo_version == ALGO_VERSION:
+        with open("public/backtest.json", "w", encoding="utf-8") as f:
+            json.dump(output, f, ensure_ascii=False, indent=2)
+
+def run_all_backtests():
+    """Finds all distinct algorithm versions in the database and runs backtests for each."""
+    db_url = os.environ.get("DATABASE_URL")
+    versions = [ALGO_VERSION]
+    
+    if db_url:
+        try:
+            conn = psycopg2.connect(db_url)
+            cur = conn.cursor()
+            cur.execute("SELECT DISTINCT algo_version FROM stock_signals WHERE algo_version IS NOT NULL;")
+            db_versions = [r[0] for r in cur.fetchall()]
+            cur.close()
+            conn.close()
+            
+            for v in db_versions:
+                if v not in versions:
+                    versions.append(v)
+        except Exception as e:
+            print(f"[BACKTEST] Failed to fetch database versions: {e}")
+            
+    print(f"[BACKTEST] Found {len(versions)} versions to backtest: {versions}")
+    
+    for v in versions:
+        print(f"\n--- Running backtest for version: {v} ---")
+        run_backtest(algo_version=v)
+        
+    # Write the registry file
+    registry = {
+        "latest": ALGO_VERSION,
+        "versions": sorted(versions, reverse=True)
+    }
+    os.makedirs("public", exist_ok=True)
+    with open("public/backtest_versions.json", "w", encoding="utf-8") as f:
+        json.dump(registry, f, ensure_ascii=False, indent=2)
 
 if __name__ == "__main__":
-    run_backtest()
+    run_all_backtests()

@@ -205,7 +205,8 @@ export const SIGNAL_MAP = {
     "主升浪 (轻仓) (低流动性)": "主升浪 (轻仓)(低流动性) ▷",
     "潜伏区 (轻仓) (低流动性)": "潜伏区 (轻仓)(低流动性) ○",
     "V型反转 ⚡ (低流动性)": "V型反转 (低流动性) ⚡",
-    "消息共振 ◉ (低流动性)": "消息共振 (低流动性) ○"
+    "消息共振 ◉ (低流动性)": "消息共振 (低流动性) ○",
+    "消息共振 ◉": "消息共振 ◉"
   },
   en: {
     "主升浪 ▶": "Momentum ▶",
@@ -232,7 +233,8 @@ export const SIGNAL_MAP = {
     "主升浪 (轻仓) (低流动性)": "Momentum (Light)(Low Liq) ▷",
     "潜伏区 (轻仓) (低流动性)": "Accumulation (Light)(Low Liq) ○",
     "V型反转 ⚡ (低流动性)": "V-Reversal (Low Liq) ⚡",
-    "消息共振 ◉ (低流动性)": "Resonance (Low Liq) ◉"
+    "消息共振 ◉ (低流动性)": "Resonance (Low Liq) ◉",
+    "消息共振 ◉": "News Resonance ◉"
   }
 };
 

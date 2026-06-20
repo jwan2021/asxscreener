@@ -1,6 +1,7 @@
 import pandas as pd
 import numpy as np
 from macro_fetcher import fetch_ticker_news_sentiment
+from strategy_config import STRATEGY_CONFIG
 
 # =========================================================
 # ASX 板块分组配置 (包含龙头个股与热门行业赛道)
@@ -57,18 +58,18 @@ SECTORS = {
 }
 
 SECTOR_META = {
-    "金融银行 Banking":     {"type": "industry"},
-    "矿业资源 Mining":      {"type": "industry"},
-    "黄金 Gold":            {"type": "industry"},
-    "新能源/锂矿 Lithium":  {"type": "industry"},
-    "铀矿 Uranium":         {"type": "industry"},
-    "科技/软件 Technology":  {"type": "industry"},
-    "AI基建 AI Infra":      {"type": "theme"},
-    "医疗健康 Healthcare":   {"type": "industry"},
-    "消费/零售 Consumer":    {"type": "industry"},
-    "地产/基建 Real Estate": {"type": "industry"},
-    "能源 Energy":          {"type": "industry"},
-    "旅游博彩 Travel":      {"type": "industry"},
+    "金融银行 Banking":     {"type": "industry", "benchmark": "^AXFJ"},
+    "矿业资源 Mining":      {"type": "industry", "benchmark": "^AXMJ"},
+    "黄金 Gold":            {"type": "industry", "benchmark": "^AXGD"},
+    "新能源/锂矿 Lithium":  {"type": "industry", "benchmark": "^AXMJ"},
+    "铀矿 Uranium":         {"type": "industry", "benchmark": "^AORD"},
+    "科技/软件 Technology":  {"type": "industry", "benchmark": "^AXTX"},
+    "AI基建 AI Infra":      {"type": "theme", "benchmark": "^AXTX"},
+    "医疗健康 Healthcare":   {"type": "industry", "benchmark": "^AXHJ"},
+    "消费/零售 Consumer":    {"type": "industry", "benchmark": "^AXSJ"},
+    "地产/基建 Real Estate": {"type": "industry", "benchmark": "^AXPJ"},
+    "能源 Energy":          {"type": "industry", "benchmark": "^AXEJ"},
+    "旅游博彩 Travel":      {"type": "industry", "benchmark": "^AORD"},
 }
 
 ALL_SYMBOLS = list({s for stocks in SECTORS.values() for s in stocks})
@@ -88,16 +89,17 @@ def analyze_stock(symbol, df, index_df=None, sentiment_data=None, waneye_sector_
     8. 融合个股新闻舆情与全球宏观舆情，实施利空信号降级，防范突发负面风险。
     """
     try:
-        if df is None or df.empty or len(df) < 25:
+        cfg = STRATEGY_CONFIG["stock_analyzer"]
+        if df is None or df.empty or len(df) < cfg["min_data_len_initial"]:
             return None
         df = df.dropna(subset=['Close', 'Volume'])
-        if len(df) < 20:
+        if len(df) < cfg["min_data_len_aligned"]:
             return None
 
         # 如果有大盘数据，做对齐处理
         if index_df is not None and not index_df.empty:
             df = pd.merge(df, index_df['Close'].rename('IndexClose'), left_index=True, right_index=True, how='inner')
-            if len(df) < 20:
+            if len(df) < cfg["min_data_len_aligned"]:
                 return None
 
         close = df["Close"]
@@ -110,13 +112,14 @@ def analyze_stock(symbol, df, index_df=None, sentiment_data=None, waneye_sector_
         df["MA20"] = close.rolling(20).mean()
         df["MA60"] = close.rolling(60).mean() if len(df) >= 60 else df["MA20"]
 
-        # ---- RSI (14) ----
+        # ---- RSI ----
         delta = close.diff()
-        gain = delta.where(delta > 0, 0.0).rolling(14).mean()
-        loss = (-delta.where(delta < 0, 0.0)).rolling(14).mean()
+        rsi_period = cfg["rsi_period"]
+        gain = delta.where(delta > 0, 0.0).rolling(rsi_period).mean()
+        loss = (-delta.where(delta < 0, 0.0)).rolling(rsi_period).mean()
         rs = gain / loss.replace(0, np.nan)
         df["RSI"] = 100 - (100 / (1 + rs))
-        rsi_val = float(df["RSI"].iloc[-1]) if not pd.isna(df["RSI"].iloc[-1]) else 50.0
+        rsi_val = float(df["RSI"].iloc[-1]) if not pd.isna(df["RSI"].iloc[-1]) else cfg["rsi_fallback_value"]
 
         latest  = df.iloc[-1]
         prev    = df.iloc[-2]
@@ -155,7 +158,7 @@ def analyze_stock(symbol, df, index_df=None, sentiment_data=None, waneye_sector_
         )
 
         # ---- 突破颈线 (带数据长度保护) ----
-        lookback = min(21, len(df) - 1)
+        lookback = min(cfg["breakout_lookback_days"], len(df) - 1)
         high_20 = df["High"].iloc[-lookback-1:-1].max() if lookback >= 5 else latest["High"]
         breakout = latest["Close"] > high_20
 
@@ -168,31 +171,34 @@ def analyze_stock(symbol, df, index_df=None, sentiment_data=None, waneye_sector_
 
         # ---- 3.2 低风险模式：提高信号阈值 ----
         vol_percentile = volume.iloc[-61:-1].rank(pct=True).iloc[-1] if len(volume) >= 61 else 0.5
-        vol_percentile_threshold = 0.75 if trading_state == "low_risk" else 0.70
+        state_key = "low_risk" if trading_state == "low_risk" else "default"
+        vol_percentile_threshold = cfg["vol_percentile_threshold"][state_key]
         breakout_vol_spike = vol_percentile > vol_percentile_threshold
         
-        accum_spike_threshold = 1.0 if trading_state == "low_risk" else 0.8
-        rs_threshold = 1.03 if trading_state == "low_risk" else 1.01
+        accum_spike_threshold = cfg["accum_spike_threshold"][state_key]
+        rs_threshold = cfg["rs_threshold"][state_key]
 
         accum_vol_spike = vol_ratio > accum_spike_threshold
         is_strong = rs_ratio_5d > rs_threshold
 
-        # ---- ATR 14 波动率过滤 ----
-        atr_14 = df['High'].rolling(14).max() - df['Low'].rolling(14).min()
-        atr_pct = (atr_14.iloc[-1] / latest['Close']) * 100 if len(df) >= 14 else 3.0
+        # ---- ATR 波动率过滤 ----
+        atr_period = cfg["atr_period"]
+        atr_14 = df['High'].rolling(atr_period).max() - df['Low'].rolling(atr_period).min()
+        atr_pct = (atr_14.iloc[-1] / latest['Close']) * 100 if len(df) >= atr_period else 3.0
 
         # ---- 潜伏区趋势底部确认条件 ----
         low_60d = df['Low'].iloc[-61:-1].min() if len(df) >= 61 else df['Low'].min()
-        price_above_floor = latest['Close'] > low_60d * 1.05
+        price_above_floor = latest['Close'] > low_60d * cfg["low_60d_floor_multiplier"]
         
         # 检查近 5 日是否有至少 2 天上涨且低点抬高
-        if len(df) >= 6:
-            recent_5d = df.iloc[-5:]
-            prev_5d = df.iloc[-6:-1]
+        recent_days = cfg["recent_days_count"]
+        if len(df) >= (recent_days + 1):
+            recent_5d = df.iloc[-recent_days:]
+            prev_5d = df.iloc[-(recent_days+1):-1]
             up_days = int(sum(recent_5d['Close'].values > prev_5d['Close'].values))
-            lows_rising = bool(df['Low'].iloc[-1] > df['Low'].iloc[-5])
+            lows_rising = bool(df['Low'].iloc[-1] > df['Low'].iloc[-recent_days])
         else:
-            up_days = 2
+            up_days = cfg["up_days_min"]
             lows_rising = True
 
         # ---- 情感值计算 (融合个股 yfinance 舆情和 Waneye 板块舆情) ----
@@ -235,14 +241,14 @@ def analyze_stock(symbol, df, index_df=None, sentiment_data=None, waneye_sector_
                 news_freshness = 0.0
 
         # 新增新鲜度衰减检测对于坏消息的限制
-        has_bad_news = sentiment_val < -0.15 and (news_freshness is None or news_freshness > 0.3)
-        has_good_news = (sentiment_val is not None) and (sentiment_val > 0.25) and (news_freshness is not None) and (news_freshness > 0.4)
+        has_bad_news = sentiment_val < cfg["sentiment_bad_threshold"] and (news_freshness is None or news_freshness > cfg["freshness_bad_threshold"])
+        has_good_news = (sentiment_val is not None) and (sentiment_val > cfg["sentiment_good_threshold"]) and (news_freshness is not None) and (news_freshness > cfg["freshness_good_threshold"])
         
         signal = "观望"
         zone = "neutral"
 
         # 主升浪必须包含 breakout，且至少满足其余 3 个条件中的 2 个，并且满足 ATR 波动率过滤
-        is_momentum = breakout and sum([ma_bullish, breakout_vol_spike, is_strong]) >= 2 and atr_pct > 2.0
+        is_momentum = breakout and sum([ma_bullish, breakout_vol_spike, is_strong]) >= cfg["momentum_ma_conditions_min"] and atr_pct > cfg["atr_pct_threshold"]
 
         # 潜伏区 — 结合趋势底部确认条件与企稳迹象
         is_accum = (
@@ -251,19 +257,19 @@ def analyze_stock(symbol, df, index_df=None, sentiment_data=None, waneye_sector_
             and chg_pct > 0
             and rs_ratio_5d > rs_threshold
             and price_above_floor
-            and (up_days >= 2 or lows_rising)
+            and (up_days >= cfg["up_days_min"] or lows_rising)
         )
 
         # V 型反转检测 — 前期深跌后突然放量大涨收复均线
         is_v_reversal = (
-            chg_pct > 3.0 and
-            chg_5d < -5.0 and
-            vol_ratio > 2.0 and
+            chg_pct > cfg["v_reversal_chg_pct_min"] and
+            chg_5d < cfg["v_reversal_chg_5d_max"] and
+            vol_ratio > cfg["v_reversal_vol_ratio_min"] and
             latest["Close"] > latest["MA20"]
         )
 
-        # RSI 超买警告 (RSI > 75 时在信号上附加风险提示)
-        rsi_overbought = rsi_val > 75
+        # RSI 超买警告
+        rsi_overbought = rsi_val > cfg["rsi_overbought_threshold"]
 
         if is_v_reversal and not has_bad_news:
             signal = "V型反转 ⚡"
@@ -295,8 +301,8 @@ def analyze_stock(symbol, df, index_df=None, sentiment_data=None, waneye_sector_
         # ---- 10. 成交额与流动性过滤 ----
         avg_turnover_20d = float((df["Close"] * df["Volume"]).rolling(20).mean().iloc[-1]) if len(df) >= 20 else turnover
         
-        MIN_TURNOVER_TIER2 = 2_000_000    # AUD 2M
-        MIN_TURNOVER_TIER3 = 500_000      # AUD 500K
+        MIN_TURNOVER_TIER2 = cfg["turnover_tier2_limit"]
+        MIN_TURNOVER_TIER3 = cfg["turnover_tier3_limit"]
         
         liquidity_tag = None
         if avg_turnover_20d < MIN_TURNOVER_TIER3:
@@ -448,6 +454,7 @@ def calc_sector_stats(sector_name, symbols, all_results, macro_data=None, waneye
     momentum_count = sum(1 for s in stocks_in_sector if s["zone"] == "momentum")
     accum_count    = sum(1 for s in stocks_in_sector if s["zone"] == "accumulation")
 
+    cfg = STRATEGY_CONFIG["stock_analyzer"]
     # ---- 宏观敏感乘数调节 (Macro Multiplier) ----
     macro_bonus = 0.0
     if macro_data:
@@ -455,28 +462,28 @@ def calc_sector_stats(sector_name, symbols, all_results, macro_data=None, waneye
         aud_trend = macro_data.get("aud_trend", 0.0)
         
         if "Technology" in sector_name or "Real Estate" in sector_name or "AI Infra" in sector_name:
-            macro_bonus -= y_trend * 25
+            macro_bonus += y_trend * cfg["macro_bonus_tech_grow_multiplier"]
         elif "Banking" in sector_name:
-            macro_bonus += y_trend * 20
+            macro_bonus += y_trend * cfg["macro_bonus_banking_multiplier"]
         elif "Mining" in sector_name or "Lithium" in sector_name or "Energy" in sector_name or "Uranium" in sector_name:
-            macro_bonus += aud_trend * 10
+            macro_bonus += aud_trend * cfg["macro_bonus_resource_multiplier"]
         elif "Gold" in sector_name:
-            macro_bonus -= y_trend * 25  # 黄金是避险资产，利率上升利空
+            macro_bonus += y_trend * cfg["macro_bonus_tech_grow_multiplier"]  # 黄金是避险资产，利率上升利空
         elif "Travel" in sector_name:
-            macro_bonus += aud_trend * 5  # 旅游受澳元走强轻微利好
+            macro_bonus += aud_trend * 5.0  # 旅游受澳元走强轻微利好
         elif "Healthcare" in sector_name:
-            macro_bonus -= y_trend * 20   # 医疗受利率上升压制估值
+            macro_bonus += y_trend * cfg["macro_bonus_healthcare_multiplier"]   # 医疗受利率上升压制估值
         elif "Consumer" in sector_name:
-            macro_bonus -= y_trend * 15   # 消费受利率上升压制需求
+            macro_bonus += y_trend * cfg["macro_bonus_consumer_multiplier"]   # 消费受利率上升压制需求
 
     # 新闻舆情分调节
-    sent_bonus = avg_sent * 15
+    sent_bonus = avg_sent * cfg["sent_bonus_multiplier"]
 
     # 板块整体热度评分 (0-100) — 融入Waneye风险惩罚、战术机会调节
     # 限制基础技术面总得分上限为 70 点，保留 30 点空间给宏观、舆情及事件修正，防止强行情截断
     base_tech_score = avg_chg * 6 + avg_vol_r * 15 + momentum_count * 15 + accum_count * 10
     rs_bonus = (avg_rs - 1.0) * 30
-    base_and_rs_capped = min(70.0, max(0.0, base_tech_score + rs_bonus))
+    base_and_rs_capped = min(cfg["base_tech_rs_cap"], max(0.0, base_tech_score + rs_bonus))
     
     # 4.1 防御建议 defensive_boost 不加入 heat_score 算法
     heat_score = min(100, max(0, int(base_and_rs_capped + macro_bonus + sent_bonus - risk_penalty + opportunity_boost)))

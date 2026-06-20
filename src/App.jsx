@@ -14,6 +14,8 @@ import BacktestView from './components/BacktestView';
 export default function App() {
   const [data, setData]             = useState(null);
   const [backtestData, setBacktestData] = useState(null);
+  const [versionsData, setVersionsData] = useState({ latest: '', versions: [] });
+  const [selectedVersion, setSelectedVersion] = useState('');
   const [loading, setLoading]       = useState(true);
   const [error, setError]           = useState(null);
   const [lang, setLang]             = useState('en');
@@ -45,7 +47,29 @@ export default function App() {
         setBacktestData(json);
       })
       .catch(() => {});
+
+    // 3. Fetch version list
+    fetch('/backtest_versions.json')
+      .then(r => r.ok ? r.json() : null)
+      .then(json => {
+        if (json) {
+          setVersionsData(json);
+          setSelectedVersion(json.latest);
+        }
+      })
+      .catch(() => {});
   }, []);
+
+  const loadBacktestVersion = (version) => {
+    setSelectedVersion(version);
+    const filename = version === versionsData.latest ? '/backtest.json' : `/backtest_${version}.json`;
+    fetch(filename)
+      .then(r => r.ok ? r.json() : null)
+      .then(json => {
+        if (json) setBacktestData(json);
+      })
+      .catch(() => {});
+  };
 
   const t = getT(lang);
 
@@ -125,7 +149,13 @@ export default function App() {
           <AiInsights stocks={data.stocks ?? []} lang={lang} />
         </>
       ) : (
-        <BacktestView backtestData={backtestData} lang={lang} />
+        <BacktestView 
+          backtestData={backtestData} 
+          lang={lang} 
+          versionsData={versionsData}
+          selectedVersion={selectedVersion}
+          onVersionChange={loadBacktestVersion}
+        />
       )}
     </div>
   );

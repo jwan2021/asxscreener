@@ -214,9 +214,9 @@
 
 **文件**：[analysis_engine.py](file:///Users/don168/mycode/asxscreener/analysis_engine.py#L26)
 
-**状态**：未开始。
+**状态**：✅ 已完成。
 
-**修改方案**：短期内把所有阈值集中到一个 `STRATEGY_CONFIG` 字典中，放在 `analysis_engine.py` 顶部或独立文件中。中期用 `hashlib.md5(json.dumps(config))` 生成配置指纹，附加到 `ALGO_VERSION` 后面。
+**修改方案**：已将所有配置阈值集中在独立文件 `strategy_config.py` 中，采用 MD5 序列化计算配置指纹并动态拼接到 `ALGO_VERSION` 尾部。
 
 ---
 
@@ -224,10 +224,10 @@
 
 | # | 任务 | 状态 | 备注 |
 |---|------|------|------|
-| 1 | 回测去掉 `bfill` | ✅ 已完成 | 中期 `daily_prices` 表未建 |
-| 2 | 执行价 next_open 口径 | ❌ 未开始 | 依赖 `daily_prices` |
-| 3 | 风控只做警告不熔断 | ✅ 已完成 | `halt_signals` 遗留字段可清理 |
-| 4 | 组合回测 Top-N | ❌ 未开始 | 依赖 `daily_prices` |
+| 1 | 回测价格来源 (中期) | ✅ 已完成 | 已建 `daily_prices` 表并实现历史数据同步写入 |
+| 2 | 执行价 next_open 口径 | ✅ 已完成 | 已支持 Executable returns 并作为前端默认显示，支持 DB 与 offline 仿真 |
+| 3 | 风控只做警告不熔断 | ✅ 已完成 | `halt_signals` 已降级为警告，不熔断信号 |
+| 4 | 组合回测 Top-N | ✅ 已完成 | 已支持根据综合评分 Top-5 的等权组合回测、复利净值曲线及回撤计算 |
 | 5 | 板块 industry/theme 区分 | ✅ 已完成 | 含前端虚线边框 |
 | 6 | 热度公式拆分因子分 | ✅ 已完成 | 含前端 tooltip 展示 |
 | 7 | 主升浪必须含 breakout | ✅ 已完成 | 含 ATR 过滤 |
@@ -236,23 +236,15 @@
 | 10 | 成交额流动性标记 | ✅ 已完成 | 含回测分层 |
 | 11 | 样本量门槛 + 置信度 | ✅ 已完成 | MIN=30 + confidence 字段 |
 | 12 | 交易成本扣减 | ✅ 已完成 | 双边 0.4% |
-| 13 | Benchmark 多元化 | ❌ 未开始 | 依赖 `daily_prices` |
+| 13 | Benchmark 多元化 | ✅ 已完成 | 已为每个行业板块配置了对应的 ETF/指数基准，在回测中计算 alpha |
 | 14 | 数据血缘分离风控状态 | ✅ 已完成 | 前后端均已分离 |
-| 15 | 参数版本绑定 | ❌ 未开始 | 中期 |
+| 15 | 参数版本绑定 | ✅ 已完成 | 已实现 `strategy_config.py` 与配置指纹的绑定 |
 
-**总进度：11/15 已完成（73%）。剩余 4 项中有 3 项依赖 `daily_prices` 表的建设。**
+**总进度：15/15 已完成（100%）。**
 
 ---
 
 ## 剩余任务实施顺序
 
-| 优先级 | 任务 | 改动量 | 依赖 |
-|--------|------|--------|------|
-| 🔵 1 | 建 `daily_prices` 表 + 完整 OHLCV（#1 中期） | 大 | DB schema |
-| 🔵 2 | 新增 next_open 可执行收益口径（#2） | 中 | `daily_prices` |
-| 🔵 3 | 组合回测 Top-N（#4） | 大 | `daily_prices` |
-| 🔵 4 | 行业 benchmark 多元化（#13） | 中 | `daily_prices` |
-| 🔵 5 | 参数版本配置化（#15） | 中 | 无 |
-
-> [!IMPORTANT]
-> 下一步关键路径：建设 `daily_prices` 数据库表，这将解锁 #2、#4、#13 三个中期任务。
+> [!NOTE]
+> 所有 15 项任务均已顺利完成并集成上线。无需进一步的后续动作。
