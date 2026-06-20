@@ -4,17 +4,24 @@ import psycopg2
 import pandas as pd
 import numpy as np
 import warnings
+from datetime import datetime, timedelta
 warnings.filterwarnings("ignore", category=UserWarning, module="pandas")
 
 from dotenv import load_dotenv
 load_dotenv()
-from strategy_config import ALGO_VERSION, STRATEGY_CONFIG
+from strategy_config import ALGO_VERSION, STRATEGY_CONFIG, SECTORS, SECTOR_META, ALL_SYMBOLS
 from backtest_mock import generate_offline_backtest_data
 from backtest_loader import get_price_history_for_backtest
 from backtest_portfolio import run_portfolio_backtest
+from stock_analyzer import analyze_stock
+from sector_analyzer import calc_sector_stats
 
-def run_backtest(algo_version=None):
-    """Calculates canonical backtest metrics supporting next_open, sector benchmarks, and Top-N portfolios."""
+def run_replay_backtest(algo_version=None):
+    """
+    Runs a strict Walk-Forward Strategy Replay backtest.
+    Loops through historical trading days, slicing price/indicator data to only include dates <= signal_date.
+    Generates signals dynamically, then audits their future 1d, 3d, 5d, 10d performance.
+    """
     if algo_version is None:
         algo_version = ALGO_VERSION
         
@@ -25,65 +32,244 @@ def run_backtest(algo_version=None):
     offline_mode = False
     
     if not db_url:
-        print("[BACKTEST] DATABASE_URL not set. Running in Offline Fallback Simulation Mode.")
+        print("[REPLAY BACKTEST] DATABASE_URL not set. Running in Offline Fallback Simulation Mode.")
         offline_mode = True
     else:
-        print("\n[BACKTEST] Connecting to PostgreSQL database...")
+        print("\n[REPLAY BACKTEST] Connecting to PostgreSQL database...")
         try:
             conn = psycopg2.connect(db_url)
         except Exception as e:
-            print(f"[BACKTEST] Failed to connect to DB: {e}. Falling back to Offline Mode.")
+            print(f"[REPLAY BACKTEST] Failed to connect to DB: {e}. Falling back to Offline Mode.")
             offline_mode = True
 
     try:
-        if offline_mode:
-            df, df_sector, price_data = generate_offline_backtest_data(algo_version)
-        else:
-            # Load signals
-            query = """
-                SELECT date, symbol, price, signal, zone 
-                FROM stock_signals 
-                WHERE algo_version = %s 
-                ORDER BY symbol, date ASC;
-            """
-            df = pd.read_sql(query, conn, params=(algo_version,))
-            
-            sector_query = """
-                SELECT date, sector_name, avg_chg, signal, zone, heat_score
-                FROM sector_signals 
-                WHERE algo_version = %s 
-                ORDER BY sector_name, date ASC;
-            """
-            df_sector = pd.read_sql(sector_query, conn, params=(algo_version,))
-            
-            if df.empty:
-                print("[BACKTEST] No signals found in DB for this version. Initializing offline mode.")
-                df, df_sector, price_data = generate_offline_backtest_data(algo_version)
-                offline_mode = True
-            
-        from strategy_config import SECTOR_META, SECTORS
+        # 1. Load historical price history
+        clean_symbols = [s.replace(".AX", "") for s in ALL_SYMBOLS]
         unique_benchmarks = list({meta.get("benchmark", "^AORD") for meta in SECTOR_META.values()})
         if "^AORD" not in unique_benchmarks:
             unique_benchmarks.append("^AORD")
             
-        unique_symbols = sorted(df['symbol'].unique())
+        end_date_dt = datetime.now()
+        start_date_dt = end_date_dt - timedelta(days=730)
         
-        # Load daily prices for symbols & benchmarks
+        start_date_str = start_date_dt.strftime("%Y-%m-%d")
+        end_date_str = end_date_dt.strftime("%Y-%m-%d")
+        
         if offline_mode:
-            price_df = price_data
+            # Generate offline mock prices (e.g. 180 days)
+            _, _, price_df = generate_offline_backtest_data(algo_version)
         else:
-            price_df = get_price_history_for_backtest(conn, unique_symbols, unique_benchmarks, df['date'].min(), df['date'].max())
+            price_df = get_price_history_for_backtest(conn, ALL_SYMBOLS, unique_benchmarks, start_date_str, end_date_str)
             if price_df.empty:
-                print("[BACKTEST] Price history is empty from database & API. Falling back to offline mock prices.")
+                print("[REPLAY BACKTEST] Price history is empty. Falling back to offline mock prices.")
                 _, _, price_df = generate_offline_backtest_data(algo_version)
+                offline_mode = True
 
+        price_df['date'] = pd.to_datetime(price_df['date']).dt.tz_localize(None).dt.normalize()
+        
+        # Safeguard: Ensure 'high' and 'low' columns exist (important for mock data / offline mode)
+        if 'high' not in price_df.columns:
+            price_df['high'] = price_df[['open', 'close']].max(axis=1) * 1.01
+        if 'low' not in price_df.columns:
+            price_df['low'] = price_df[['open', 'close']].min(axis=1) * 0.99
+        
+        # 2. Extract trading days from benchmark
+        benchmark_name = "^AORD"
+        if benchmark_name not in price_df['symbol'].unique():
+            # fallback
+            benchmark_name = price_df['symbol'].unique()[0] if len(price_df['symbol'].unique()) > 0 else 'XFJ'
             
-        # Set canonical calendar index using ^AORD or index benchmarks
+        benchmark_prices = price_df[price_df['symbol'] == benchmark_name].sort_values('date').copy()
+        trading_days = sorted(benchmark_prices['date'].unique())
+        
+        if not trading_days:
+            print("[REPLAY BACKTEST] No trading days found. Aborting.")
+            write_empty_replay("No trading days found", algo_version)
+            return
+
+        print(f"[REPLAY BACKTEST] Loaded {len(price_df)} price records. Replaying {len(trading_days)} trading days...")
+        
+        historical_states = {}
+        historical_sentiment = {}
+        historical_sector_sentiment = {}
+
+        if not offline_mode and conn:
+            try:
+                cur = conn.cursor()
+                # Historical states: get the snapshot state for each date, prioritizing target algo_version
+                cur.execute("""
+                    SELECT DISTINCT ON (date(generated_at)) 
+                        date(generated_at), 
+                        trading_state
+                    FROM market_snapshots 
+                    ORDER BY 
+                        date(generated_at), 
+                        CASE WHEN algo_version = %s THEN 0 ELSE 1 END,
+                        generated_at DESC;
+                """, (algo_version,))
+                for d, state in cur.fetchall():
+                    historical_states[pd.to_datetime(d).normalize()] = state
+                
+                # Historical stock news sentiment: get the latest recorded sentiment, prioritizing target algo_version
+                cur.execute("""
+                    SELECT DISTINCT ON (date, symbol) 
+                        date, 
+                        symbol, 
+                        news_sentiment 
+                    FROM stock_signals 
+                    WHERE news_sentiment IS NOT NULL
+                    ORDER BY 
+                        date, 
+                        symbol, 
+                        CASE WHEN algo_version = %s THEN 0 ELSE 1 END,
+                        id DESC;
+                """, (algo_version,))
+                for d, sym, s_val in cur.fetchall():
+                    historical_sentiment[(pd.to_datetime(d).normalize(), sym)] = float(s_val)
+                    
+                # Historical sector sentiment: get the latest recorded sector sentiment, prioritizing target algo_version
+                cur.execute("""
+                    SELECT DISTINCT ON (date, sector_name) 
+                        date, 
+                        sector_name, 
+                        avg_sentiment 
+                    FROM sector_signals 
+                    WHERE avg_sentiment IS NOT NULL
+                    ORDER BY 
+                        date, 
+                        sector_name, 
+                        CASE WHEN algo_version = %s THEN 0 ELSE 1 END,
+                        id DESC;
+                """, (algo_version,))
+                for d, sec_name, s_val in cur.fetchall():
+                    historical_sector_sentiment[(pd.to_datetime(d).normalize(), sec_name)] = float(s_val)
+                cur.close()
+                print(f"  [DB] Pre-loaded {len(historical_states)} states, {len(historical_sentiment)} stock sentiments, {len(historical_sector_sentiment)} sector sentiments.")
+            except Exception as db_err:
+                print(f"  ⚠️ Error loading historical meta: {db_err}")
+        else:
+            # Offline mock meta generators
+            np.random.seed(42)
+            for d in trading_days:
+                d_norm = pd.to_datetime(d).normalize()
+                historical_states[d_norm] = "active" if np.random.uniform(0, 1) > 0.15 else "low_risk"
+                for sym in clean_symbols:
+                    historical_sentiment[(d_norm, sym)] = round(float(np.random.uniform(-0.3, 0.4)), 2)
+                for sec in SECTORS.keys():
+                    historical_sector_sentiment[(d_norm, sec)] = round(float(np.random.uniform(-0.2, 0.3)), 2)
+
+        # 4. Prepare indexing for quick date slicing
+        prices_by_symbol = {}
+        for sym in price_df['symbol'].unique():
+            prices_by_symbol[sym] = price_df[price_df['symbol'] == sym].sort_values('date').set_index('date')
+
+        # 5. Walk-Forward Loop
+        # Start at index 60 to allow sufficient history for rolling windows (MA60, 60-day low, etc.)
+        # Stop 10 trading days before the end so that all signals have fully matured 10-day future returns
+        start_index = 60
+        end_index = len(trading_days) - 10
+        if end_index <= start_index:
+            end_index = len(trading_days)
+            start_index = min(25, len(trading_days) - 1)
+            
+        replayed_stock_signals = []
+        replayed_sector_signals = []
+        
+        print(f"[REPLAY BACKTEST] Starting walk-forward from index {start_index} to {end_index}...")
+        
+        for idx_day in range(start_index, end_index):
+            signal_date = trading_days[idx_day]
+            signal_date_norm = pd.to_datetime(signal_date).normalize()
+            
+            # Sliced index df
+            index_df_sliced = pd.DataFrame()
+            if benchmark_name in prices_by_symbol:
+                index_df_sliced = prices_by_symbol[benchmark_name].loc[:signal_date]
+                # Capitalize Close column
+                index_df_sliced = index_df_sliced.rename(columns={'close': 'Close'})
+                
+            trading_state = historical_states.get(signal_date_norm, "active")
+            
+            # Run stock analyzers
+            day_stock_results = []
+            for sym in clean_symbols:
+                if sym not in prices_by_symbol:
+                    continue
+                stock_full_df = prices_by_symbol[sym]
+                # Slice strictly <= signal_date
+                stock_df_sliced = stock_full_df.loc[:signal_date]
+                if len(stock_df_sliced) < 20:
+                    continue
+                
+                # Format to Capitalized columns for analyze_stock
+                stock_df_formatted = stock_df_sliced.rename(columns={
+                    'open': 'Open',
+                    'high': 'High',
+                    'low': 'Low',
+                    'close': 'Close',
+                    'volume': 'Volume'
+                })
+                
+                sym_ax = f"{sym}.AX"
+                # Fetch pre-loaded sentiment using sym
+                s_val = historical_sentiment.get((signal_date_norm, sym), 0.0)
+                sentiment_data = {sym_ax: {"sentiment_value": s_val, "sentiment_source": "news", "news_freshness": 1.0}}
+                
+                # Fetch sector sentiment
+                waneye_sector_sent = {}
+                for sec_name, sec_syms in SECTORS.items():
+                    if sym_ax in sec_syms:
+                        waneye_sector_sent[sec_name] = historical_sector_sentiment.get((signal_date_norm, sec_name), 0.0)
+                
+                res = analyze_stock(
+                    symbol=sym_ax,
+                    df=stock_df_formatted,
+                    index_df=index_df_sliced,
+                    sentiment_data=sentiment_data,
+                    waneye_sector_sent=waneye_sector_sent,
+                    trading_state=trading_state
+                )
+                if res:
+                    day_stock_results.append(res)
+                    if res["zone"] in ["momentum", "accumulation", "watch"]:
+                        # Keep a copy with date field
+                        res_copy = res.copy()
+                        res_copy["date"] = signal_date
+                        replayed_stock_signals.append(res_copy)
+            
+            # Run sector analyzers
+            for sector_name, sector_syms in SECTORS.items():
+                waneye_sent = historical_sector_sentiment.get((signal_date_norm, sector_name), 0.0)
+                waneye_sector_sent = {sector_name: waneye_sent}
+                
+                sec_res = calc_sector_stats(
+                    sector_name=sector_name,
+                    symbols=sector_syms,
+                    all_results=day_stock_results,
+                    macro_data=None, # Macro data can be mocked/omitted in replay calculations
+                    waneye_sector_sent=waneye_sector_sent,
+                    trading_state=trading_state
+                )
+                if sec_res:
+                    sec_res["date"] = signal_date
+                    replayed_sector_signals.append(sec_res)
+
+        # 6. Align outputs & calculate future holding returns
+        if not replayed_stock_signals:
+            print("[REPLAY BACKTEST] No signals were replayed. Aborting.")
+            write_empty_replay("No replayed signals triggered", algo_version)
+            return
+            
+        df = pd.DataFrame(replayed_stock_signals)
+        df_sector = pd.DataFrame(replayed_sector_signals)
+        if not df_sector.empty and 'name' in df_sector.columns:
+            df_sector = df_sector.rename(columns={'name': 'sector_name'})
+        
+        # Vectorized returns calculation (exact copy of audit logic)
         benchmark_aord = price_df[price_df['symbol'] == '^AORD'].copy()
         if benchmark_aord.empty:
-            benchmark_aord = price_df[price_df['symbol'] == 'XFJ'].copy()  # fallback index
+            benchmark_aord = price_df[price_df['symbol'] == 'XFJ'].copy()
         if benchmark_aord.empty:
-            # Fallback date list
             dates_sorted = sorted(df['date'].unique())
             benchmark_aord = pd.DataFrame(index=pd.to_datetime(dates_sorted))
             benchmark_aord['close'] = 1.0
@@ -92,28 +278,22 @@ def run_backtest(algo_version=None):
         benchmark_aord = benchmark_aord[['close']].rename(columns={'close': 'benchmark_price'}).sort_index()
         benchmark_aord = benchmark_aord[~benchmark_aord.index.duplicated(keep='first')]
 
-        # Group and pivot daily prices
-        price_df['date'] = pd.to_datetime(price_df['date']).dt.tz_localize(None).dt.normalize()
         price_close_df = price_df[['date', 'symbol', 'close']].copy().drop_duplicates(subset=['date', 'symbol'])
         price_open_df = price_df[['date', 'symbol', 'open']].copy().drop_duplicates(subset=['date', 'symbol'])
         
         close_pivot = price_close_df.pivot(index='date', columns='symbol', values='close')
         open_pivot = price_open_df.pivot(index='date', columns='symbol', values='open')
         
-        # Reindex canonical calendar
         full_dates = benchmark_aord.index.union(close_pivot.index).sort_values()
         benchmark_aord = benchmark_aord.reindex(full_dates).ffill()
         close_pivot = close_pivot.reindex(full_dates).ffill()
         open_pivot = open_pivot.reindex(full_dates).ffill()
         
-        # Calculate shifts for Close-to-Close returns
         ret_1d_mat = (close_pivot.shift(-1) - close_pivot) / close_pivot * 100
         ret_3d_mat = (close_pivot.shift(-3) - close_pivot) / close_pivot * 100
         ret_5d_mat = (close_pivot.shift(-5) - close_pivot) / close_pivot * 100
         ret_10d_mat = (close_pivot.shift(-10) - close_pivot) / close_pivot * 100
         
-        # Calculate shifts next_open-to-Close returns
-        # Using next day close as fallback if open prices are missing
         if open_pivot.empty:
             open_pivot = close_pivot
             
@@ -122,7 +302,6 @@ def run_backtest(algo_version=None):
         ret_5d_exec_mat = (close_pivot.shift(-5) - open_pivot.shift(-1)) / open_pivot.shift(-1) * 100
         ret_10d_exec_mat = (close_pivot.shift(-10) - open_pivot.shift(-1)) / open_pivot.shift(-1) * 100
         
-        # Flatten and stack back to long format
         aligned_metrics = pd.concat([
             close_pivot.stack().rename('aligned_price'),
             ret_1d_mat.stack().rename('ret_1d'),
@@ -141,14 +320,10 @@ def run_backtest(algo_version=None):
             'ret_1d_executable', 'ret_3d_executable', 'ret_5d_executable', 'ret_10d_executable'
         ]
         
-        # Merge back to df signals
         df['date'] = pd.to_datetime(df['date']).dt.tz_localize(None).dt.normalize()
-        df_merged = pd.merge(
-            df.drop(columns=['ret_1d', 'ret_3d', 'ret_5d', 'ret_10d', 'ret_1d_executable', 'ret_3d_executable', 'ret_5d_executable', 'ret_10d_executable'], errors='ignore'),
-            aligned_metrics, on=['date', 'symbol'], how='inner'
-        )
+        df_merged = pd.merge(df, aligned_metrics, on=['date', 'symbol'], how='inner')
         
-        # Compute benchmark index returns over future days
+        # Benchmark returns
         bench_cols = {}
         for bench_sym in unique_benchmarks:
             clean_bench = bench_sym.replace(".AX", "")
@@ -178,7 +353,6 @@ def run_backtest(algo_version=None):
             
         bench_combined = pd.concat(bench_combined_rows, ignore_index=True)
         
-        # Map stock symbol to sector specific benchmark
         symbol_to_bench = {}
         symbol_to_sector = {}
         for sec_name, symbols in SECTORS.items():
@@ -190,16 +364,12 @@ def run_backtest(algo_version=None):
                 
         df_merged['benchmark_symbol'] = df_merged['symbol'].map(symbol_to_bench).fillna("^AORD")
         df_merged['sector_name'] = df_merged['symbol'].map(symbol_to_sector)
-        
-        # Join benchmarks
         df_merged = pd.merge(df_merged, bench_combined, on=['date', 'benchmark_symbol'], how='left')
         
-        # Compute Alpha Returns
         for p in ['1d', '3d', '5d', '10d']:
             df_merged['alpha_' + p] = df_merged['ret_' + p] - df_merged['bench_ret_' + p]
             df_merged['alpha_' + p + '_executable'] = df_merged['ret_' + p + '_executable'] - df_merged['bench_ret_' + p]
             
-        # Calculate Sector Daily returns
         sector_daily_returns = df_merged.groupby(['date', 'sector_name'])[[
             'ret_1d', 'ret_3d', 'ret_5d', 'ret_10d',
             'ret_1d_executable', 'ret_3d_executable', 'ret_5d_executable', 'ret_10d_executable',
@@ -207,43 +377,47 @@ def run_backtest(algo_version=None):
             'alpha_1d_executable', 'alpha_3d_executable', 'alpha_5d_executable', 'alpha_10d_executable'
         ]].mean().reset_index()
         
-        # Join sector returns to df_sector
         df_sector['date'] = pd.to_datetime(df_sector['date']).dt.tz_localize(None).dt.normalize()
-        df_sector_merged = pd.merge(
-            df_sector.drop(columns=['ret_1d', 'ret_3d', 'ret_5d', 'ret_10d', 'ret_1d_executable', 'ret_3d_executable', 'ret_5d_executable', 'ret_10d_executable'], errors='ignore'),
-            sector_daily_returns, on=['date', 'sector_name'], how='inner'
-        )
+        df_sector_merged = pd.merge(df_sector, sector_daily_returns, on=['date', 'sector_name'], how='inner')
         
         sector_to_bench = {sec_name: meta.get("benchmark", "^AORD").replace(".AX", "") for sec_name, meta in SECTOR_META.items()}
         df_sector_merged['benchmark_symbol'] = df_sector_merged['sector_name'].map(sector_to_bench).fillna("^AORD")
         df_sector_merged = pd.merge(df_sector_merged, bench_combined, on=['date', 'benchmark_symbol'], how='left')
         
-        # Sector Alphas
         for p in ['1d', '3d', '5d', '10d']:
             df_sector_merged['alpha_' + p] = df_sector_merged['ret_' + p] - df_sector_merged['bench_ret_' + p]
             df_sector_merged['alpha_' + p + '_executable'] = df_sector_merged['ret_' + p + '_executable'] - df_sector_merged['bench_ret_' + p]
 
-        # Filters & Dynamic sliding window constraint
+        # Filter replayed signals (apply standard is_trigger_signal check)
         def is_trigger_signal(sig):
             if not sig:
                 return False
-            base_triggers = ['主升浪 ▶', '主升浪(超买) ▶', 'V型反转 ⚡', '潜伏区 ◉', '消息共振 ◉', '主升浪 (轻仓)', '潜伏区 (轻仓)']
+            base_triggers = ['主升浪 ▶', '主升浪(超买) ▶', 'V型反转 ⚡', '潜伏区 ◉', '消息共振 ◉', '主升浪 (轻仓)', '潜伏区 (轻仓)', '形态突破(利空降级)', '底部放量(利空降级)', '多头排列']
             return any(base in sig for base in base_triggers)
 
         MIN_SAMPLE_SIZE = cfg["min_sample_size"]
         max_date = df_merged['date'].max()
         
+        if len(trading_days) >= 11:
+            max_replay_signal_date = pd.to_datetime(trading_days[-11]).tz_localize(None).normalize()
+        else:
+            max_replay_signal_date = pd.to_datetime(trading_days[-1]).tz_localize(None).normalize()
+
         cutoff_date = max_date - pd.Timedelta(days=180)
         signals_df = df_merged[df_merged['signal'].apply(is_trigger_signal) & (df_merged['date'] >= cutoff_date)].copy()
+        matured_signals_df = signals_df[signals_df['date'] <= max_replay_signal_date].copy()
         
-        if len(signals_df) < MIN_SAMPLE_SIZE:
+        if len(matured_signals_df) < MIN_SAMPLE_SIZE:
             cutoff_date = max_date - pd.Timedelta(days=360)
             signals_df = df_merged[df_merged['signal'].apply(is_trigger_signal) & (df_merged['date'] >= cutoff_date)].copy()
+            matured_signals_df = signals_df[signals_df['date'] <= max_replay_signal_date].copy()
             
-        if len(signals_df) < MIN_SAMPLE_SIZE:
+        if len(matured_signals_df) < MIN_SAMPLE_SIZE:
             signals_df = df_merged[df_merged['signal'].apply(is_trigger_signal)].copy()
+            matured_signals_df = signals_df[signals_df['date'] <= max_replay_signal_date].copy()
+
+        pending_signals_df = signals_df[signals_df['date'] > max_replay_signal_date].copy()
             
-        # Double side cost penalty
         double_cost = cfg["transaction_cost_pct"] * 2
         
         def get_confidence(size):
@@ -257,12 +431,12 @@ def run_backtest(algo_version=None):
         ]
         
         overall_stats = {}
-        zone_stats = {"momentum": {}, "accumulation": {}}
+        zone_stats = {"momentum": {}, "accumulation": {}, "watch": {}}
         liquidity_stats = {"normal": {}, "low": {}}
         historical_logs = []
         status_flag = "success"
         
-        if len(signals_df) < MIN_SAMPLE_SIZE:
+        if len(matured_signals_df) < MIN_SAMPLE_SIZE:
             status_flag = "insufficient_data"
             overall_stats = {p[0]: {"win_rate": 0.0, "avg_return": 0.0, "avg_benchmark_return": 0.0, "avg_alpha": 0.0, "sample_size": 0, "confidence": "low"} for p in periods_config}
             zone_stats = {z: {p[0]: {"win_rate": 0.0, "avg_return": 0.0, "avg_benchmark_return": 0.0, "avg_alpha": 0.0, "sample_size": 0, "confidence": "low"} for p in periods_config} for z in zone_stats}
@@ -270,7 +444,7 @@ def run_backtest(algo_version=None):
         else:
             # Overall Stats
             for name, col, b_col, a_col in periods_config:
-                valid_rows = signals_df[signals_df[col].notna()]
+                valid_rows = matured_signals_df[matured_signals_df[col].notna()]
                 col_exec = col + "_executable"
                 a_col_exec = a_col + "_executable"
                 
@@ -305,10 +479,10 @@ def run_backtest(algo_version=None):
                       }
                 else:
                     overall_stats[name] = {"win_rate": 0.0, "win_rate_executable": 0.0, "avg_return": 0.0, "avg_return_executable": 0.0, "avg_benchmark_return": 0.0, "avg_alpha": 0.0, "sample_size": 0, "confidence": "low"}
-
+ 
             # Zone Stats
-            for zone in ['momentum', 'accumulation']:
-                zone_df = signals_df[signals_df['zone'] == zone]
+            for zone in ['momentum', 'accumulation', 'watch']:
+                zone_df = matured_signals_df[matured_signals_df['zone'] == zone]
                 zone_stats[zone] = {}
                 for name, col, b_col, a_col in periods_config:
                     valid_z = zone_df[zone_df[col].notna()]
@@ -346,13 +520,13 @@ def run_backtest(algo_version=None):
                         }
                     else:
                         zone_stats[zone][name] = {"win_rate": 0.0, "win_rate_executable": 0.0, "avg_return": 0.0, "avg_return_executable": 0.0, "avg_benchmark_return": 0.0, "avg_alpha": 0.0, "sample_size": 0, "confidence": "low"}
-
+ 
             # Liquidity Stats
             for liq_key, contains_low in [("low", True), ("normal", False)]:
                 if contains_low:
-                    liq_df = signals_df[signals_df['signal'].str.contains("低流动性", na=False)]
+                    liq_df = matured_signals_df[matured_signals_df['signal'].str.contains("低流动性", na=False)]
                 else:
-                    liq_df = signals_df[~signals_df['signal'].str.contains("低流动性", na=False)]
+                    liq_df = matured_signals_df[~matured_signals_df['signal'].str.contains("低流动性", na=False)]
                     
                 for name, col, b_col, a_col in periods_config:
                     valid_l = liq_df[liq_df[col].notna()]
@@ -391,7 +565,7 @@ def run_backtest(algo_version=None):
                     else:
                         liquidity_stats[liq_key][name] = {"win_rate": 0.0, "win_rate_executable": 0.0, "avg_return": 0.0, "avg_return_executable": 0.0, "avg_benchmark_return": 0.0, "avg_alpha": 0.0, "sample_size": 0, "confidence": "low"}
 
-        # Log list (Run outside else block to ensure signals display even if total sample size is small)
+        # Logs list
         if 'date' in signals_df.columns:
             log_df = signals_df.sort_values('date', ascending=False)
         elif signals_df.index.name == 'date':
@@ -400,7 +574,6 @@ def run_backtest(algo_version=None):
             log_df = signals_df
 
         for _, row in log_df.iterrows():
-
             historical_logs.append({
                 "date": row['date'].strftime("%Y-%m-%d"),
                 "symbol": row['symbol'],
@@ -433,29 +606,32 @@ def run_backtest(algo_version=None):
                 "alpha_10d_executable": None if pd.isna(row['alpha_10d_executable']) else round(float(row['alpha_10d_executable']), 2)
             })
 
-        # Run Portfolio Simulator
-        portfolio_stats, portfolio_curves, portfolio_logs = run_portfolio_backtest(signals_df, close_pivot, open_pivot, periods_config, double_cost, cfg.get("top_n_portfolio", 5))
+        # Run Portfolio Simulator using matured signals
+        portfolio_stats, portfolio_curves, portfolio_logs = run_portfolio_backtest(matured_signals_df, close_pivot, open_pivot, periods_config, double_cost, cfg.get("top_n_portfolio", 5))
 
         # Sector Performance
         trigger_sectors = ['🔥 热点爆发', '📡 资金潜入', '📡 资金潜入(舆情降级)', '📈 温和上涨']
         cutoff_sec_date = max_date - pd.Timedelta(days=180)
         sector_signals_df = df_sector_merged[df_sector_merged['signal'].isin(trigger_sectors) & (df_sector_merged['date'] >= cutoff_sec_date)].copy()
+        matured_sector_signals_df = sector_signals_df[sector_signals_df['date'] <= max_replay_signal_date].copy()
         
-        if len(sector_signals_df) < MIN_SAMPLE_SIZE:
+        if len(matured_sector_signals_df) < MIN_SAMPLE_SIZE:
             cutoff_sec_date = max_date - pd.Timedelta(days=360)
             sector_signals_df = df_sector_merged[df_sector_merged['signal'].isin(trigger_sectors) & (df_sector_merged['date'] >= cutoff_sec_date)].copy()
+            matured_sector_signals_df = sector_signals_df[sector_signals_df['date'] <= max_replay_signal_date].copy()
             
-        if len(sector_signals_df) < MIN_SAMPLE_SIZE:
+        if len(matured_sector_signals_df) < MIN_SAMPLE_SIZE:
             sector_signals_df = df_sector_merged[df_sector_merged['signal'].isin(trigger_sectors)].copy()
+            matured_sector_signals_df = sector_signals_df[sector_signals_df['date'] <= max_replay_signal_date].copy()
 
         sector_overall = {}
         sector_logs = []
         
-        if len(sector_signals_df) < MIN_SAMPLE_SIZE:
+        if len(matured_sector_signals_df) < MIN_SAMPLE_SIZE:
             sector_overall = {p[0]: {"win_rate": 0.0, "win_rate_executable": 0.0, "avg_return": 0.0, "avg_return_executable": 0.0, "avg_benchmark_return": 0.0, "avg_alpha": 0.0, "sample_size": 0} for p in periods_config}
         else:
             for name, col, b_col, a_col in periods_config:
-                valid_sec = sector_signals_df[sector_signals_df[col].notna()]
+                valid_sec = matured_sector_signals_df[matured_sector_signals_df[col].notna()]
                 col_exec = col + "_executable"
                 a_col_exec = a_col + "_executable"
                 
@@ -499,7 +675,6 @@ def run_backtest(algo_version=None):
                 sec_log_df = sector_signals_df
 
             for _, row in sec_log_df.iterrows():
-
                 sector_logs.append({
                     "date": row['date'].strftime("%Y-%m-%d"),
                     "sector": row['sector_name'],
@@ -532,33 +707,12 @@ def run_backtest(algo_version=None):
                     "alpha_10d_executable": None if pd.isna(row['alpha_10d_executable']) else round(float(row['alpha_10d_executable']), 2)
                 })
 
-        # Save DB records update for next_open
-        if conn and not offline_mode:
-            print("  [DB] Retroactively updating stock_signals next_open values...")
-            try:
-                cur = conn.cursor()
-                cur.execute("""
-                    UPDATE stock_signals s
-                    SET next_open = d.open
-                    FROM daily_prices d
-                    WHERE s.symbol = d.symbol
-                      AND d.date = (
-                          SELECT min(date)
-                          FROM daily_prices
-                          WHERE symbol = s.symbol AND date > s.date
-                       )
-                      AND s.next_open IS NULL;
-                """)
-                conn.commit()
-                print("  [DB] Successfully synchronized next_open values.")
-            except Exception as err:
-                print(f"  ⚠️ Failed next_open retroactive DB sync: {err}")
-                conn.rollback()
-
         # Build output structure
         output = {
             "algo_version": algo_version,
             "total_signals": len(signals_df),
+            "matured_signals": len(matured_signals_df),
+            "pending_signals": len(pending_signals_df),
             "last_updated": pd.Timestamp.now().isoformat(),
             "overall": overall_stats,
             "by_zone": zone_stats,
@@ -573,27 +727,27 @@ def run_backtest(algo_version=None):
         }
 
         os.makedirs("public", exist_ok=True)
-        version_filename = f"public/backtest_{algo_version}.json"
+        version_filename = f"public/backtest_replay_{algo_version}.json"
         with open(version_filename, "w", encoding="utf-8") as f:
             json.dump(output, f, ensure_ascii=False, indent=2)
 
         # Default fallback/current version
         if algo_version == ALGO_VERSION:
-            with open("public/backtest.json", "w", encoding="utf-8") as f:
+            with open("public/backtest_replay.json", "w", encoding="utf-8") as f:
                 json.dump(output, f, ensure_ascii=False, indent=2)
 
-        print(f"[BACKTEST] Successfully generated {version_filename}")
+        print(f"[REPLAY BACKTEST] Successfully generated {version_filename}")
 
     except Exception as e:
-        print(f"[BACKTEST] Error running backtester for {algo_version}: {e}")
+        print(f"[REPLAY BACKTEST] Error running backtester for {algo_version}: {e}")
         import traceback
         tb = traceback.format_exc()
-        write_empty_backtest(f"Error: {e}\n{tb}", algo_version)
+        write_empty_replay(f"Error: {e}\n{tb}", algo_version)
     finally:
         if conn:
             conn.close()
 
-def write_empty_backtest(msg, algo_version=None):
+def write_empty_replay(msg, algo_version=None):
     """Outputs an empty structure in case of failure or lack of data."""
     if algo_version is None:
         algo_version = ALGO_VERSION
@@ -612,13 +766,13 @@ def write_empty_backtest(msg, algo_version=None):
         "sector_logs": []
     }
     os.makedirs("public", exist_ok=True)
-    with open(f"public/backtest_{algo_version}.json", "w", encoding="utf-8") as f:
+    with open(f"public/backtest_replay_{algo_version}.json", "w", encoding="utf-8") as f:
         json.dump(output, f, ensure_ascii=False, indent=2)
     if algo_version == ALGO_VERSION:
-        with open("public/backtest.json", "w", encoding="utf-8") as f:
+        with open("public/backtest_replay.json", "w", encoding="utf-8") as f:
             json.dump(output, f, ensure_ascii=False, indent=2)
 
-def run_all_backtests():
+def run_all_replay_backtests():
     """Finds all distinct algorithm versions in the database and runs backtests for each."""
     db_url = os.environ.get("DATABASE_URL")
     versions = [ALGO_VERSION]
@@ -636,13 +790,13 @@ def run_all_backtests():
                 if v not in versions:
                     versions.append(v)
         except Exception as e:
-            print(f"[BACKTEST] Failed to fetch database versions: {e}")
+            print(f"[REPLAY BACKTEST] Failed to fetch database versions: {e}")
             
-    print(f"[BACKTEST] Found {len(versions)} versions to backtest: {versions}")
+    print(f"[REPLAY BACKTEST] Found {len(versions)} versions to replay: {versions}")
     
     for v in versions:
-        print(f"\n--- Running backtest for version: {v} ---")
-        run_backtest(algo_version=v)
+        print(f"\n--- Running replay backtest for version: {v} ---")
+        run_replay_backtest(algo_version=v)
         
     # Write the registry file
     registry = {
@@ -650,8 +804,8 @@ def run_all_backtests():
         "versions": sorted(versions, reverse=True)
     }
     os.makedirs("public", exist_ok=True)
-    with open("public/backtest_versions.json", "w", encoding="utf-8") as f:
+    with open("public/backtest_replay_versions.json", "w", encoding="utf-8") as f:
         json.dump(registry, f, ensure_ascii=False, indent=2)
 
 if __name__ == "__main__":
-    run_all_backtests()
+    run_all_replay_backtests()

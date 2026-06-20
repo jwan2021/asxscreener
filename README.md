@@ -55,19 +55,26 @@ graph TD
     Engine -->|7. Export Live Dashboard Feed| LiveJSON[public/data.json]
     
     %% Backtester
-    Engine -->|8. Trigger Backtest| Backtest(backtest_engine.py <br> Backtest Orchestrator)
-    Backtest -->|Daily Prices Sync| Loader[backtest_loader.py]
-    Backtest -->|Compounded Curves| Portfolio[backtest_portfolio.py]
-    Backtest -->|Offline Simulation| Mock[backtest_mock.py]
+    Engine -->|8. Trigger Audit| Audit(signal_audit_backtest.py <br> Live Signal Auditor)
+    Engine -->|9. Trigger Replay| Replay(strategy_replay_backtest.py <br> Walk-Forward Simulator)
+    Audit -.->|Daily Prices Sync| Loader[backtest_loader.py]
+    Replay -.->|Daily Prices Sync| Loader
+    Audit -.->|Compounded Curves| Portfolio[backtest_portfolio.py]
+    Replay -.->|Compounded Curves| Portfolio
+    Loader -.->|Offline Simulation| Mock[backtest_mock.py]
     
     %% Backtest Outputs
-    Backtest -->|Export Version JSONs| G["public/backtest_{version}.json"]
-    Backtest -->|Export Version Registry| G2[public/backtest_versions.json]
+    Audit -->|Audit JSONs| G_Aud["public/backtest_audit_{version}.json"]
+    Audit -->|Audit Registry| G2_Aud[public/backtest_audit_versions.json]
+    Replay -->|Replay JSONs| G_Rep["public/backtest_replay_{version}.json"]
+    Replay -->|Replay Registry| G2_Rep[public/backtest_replay_versions.json]
     
     %% Frontend Deployment
     LiveJSON --> UI[React Frontend Dashboard]
-    G --> UI
-    G2 --> UI
+    G_Aud --> UI
+    G2_Aud --> UI
+    G_Rep --> UI
+    G2_Rep --> UI
     UI -->|Vercel / GitHub Pages| Deploy[Production Deployment]
 ```
 
@@ -83,7 +90,8 @@ graph TD
   - `stock_analyzer.py`: Performs stock-level momentum, accumulation, V-reversals indicators calculations and AI insight generation.
   - `sector_analyzer.py`: Aggregates stock signals into sector statistics, and computes 30-day normalized sector trends.
 * **Modular Backtester Structure**:
-  - `backtest_engine.py`: Main entry point orchestrating multiversion executions.
+  - `signal_audit_backtest.py`: Audits historically generated production signals stored in the database.
+  - `strategy_replay_backtest.py`: Performs a strict walk-forward historical simulation (strategy replay) of the current quantitative rules using 2-year OHLCV prices, avoiding look-ahead bias.
   - `backtest_loader.py`: Safely loads historical daily prices and synchronizes Yahoo Finance downloads.
   - `backtest_portfolio.py`: Simulates Top-N rebalancing portfolio performance.
   - `backtest_mock.py`: Automatically provides simulation fallbacks in offline environments.

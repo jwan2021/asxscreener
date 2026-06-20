@@ -13,9 +13,13 @@ import BacktestView from './components/BacktestView';
 
 export default function App() {
   const [data, setData]             = useState(null);
-  const [backtestData, setBacktestData] = useState(null);
-  const [versionsData, setVersionsData] = useState({ latest: '', versions: [] });
-  const [selectedVersion, setSelectedVersion] = useState('');
+  const [backtestMode, setBacktestMode] = useState('audit'); // 'audit' | 'replay'
+  const [auditData, setAuditData]   = useState(null);
+  const [replayData, setReplayData] = useState(null);
+  const [auditVersions, setAuditVersions] = useState({ latest: '', versions: [] });
+  const [replayVersions, setReplayVersions] = useState({ latest: '', versions: [] });
+  const [selectedAuditVersion, setSelectedAuditVersion] = useState('');
+  const [selectedReplayVersion, setSelectedReplayVersion] = useState('');
   const [loading, setLoading]       = useState(true);
   const [error, setError]           = useState(null);
   const [lang, setLang]             = useState('en');
@@ -43,38 +47,83 @@ export default function App() {
         setLoading(false); 
       });
 
-    // 2. Fetch pre-generated backtest results (fails silently if not present yet)
-    fetch('/backtest.json')
-      .then(r => {
-        if (r.ok) return r.json();
-        return null;
+    // 2. Fetch Audit version list & default data
+    fetch('/backtest_audit_versions.json')
+      .then(r => r.ok ? r.json() : null)
+      .catch(() => null)
+      .then(json => {
+        // Fallback to legacy path if audit specific doesn't exist yet
+        if (json) return json;
+        return fetch('/backtest_versions.json').then(r => r.ok ? r.json() : null).catch(() => null);
       })
       .then(json => {
-        setBacktestData(json);
+        if (json) {
+          setAuditVersions(json);
+          setSelectedAuditVersion(json.latest);
+          
+          const defaultFile = json.latest ? `/backtest_audit_${json.latest}.json` : '/backtest_audit.json';
+          fetch(defaultFile)
+            .then(r => r.ok ? r.json() : null)
+            .catch(() => null)
+            .then(dataJson => {
+              if (dataJson) return dataJson;
+              return fetch('/backtest.json').then(r => r.ok ? r.json() : null).catch(() => null);
+            })
+            .then(dataJson => {
+              if (dataJson) setAuditData(dataJson);
+            });
+        }
       })
       .catch(() => {});
 
-    // 3. Fetch version list
-    fetch('/backtest_versions.json')
+    // 3. Fetch Replay version list & default data
+    fetch('/backtest_replay_versions.json')
       .then(r => r.ok ? r.json() : null)
+      .catch(() => null)
       .then(json => {
         if (json) {
-          setVersionsData(json);
-          setSelectedVersion(json.latest);
+          setReplayVersions(json);
+          setSelectedReplayVersion(json.latest);
+          
+          const defaultFile = json.latest ? `/backtest_replay_${json.latest}.json` : '/backtest_replay.json';
+          fetch(defaultFile)
+            .then(r => r.ok ? r.json() : null)
+            .catch(() => null)
+            .then(dataJson => {
+              if (dataJson) setReplayData(dataJson);
+            });
         }
       })
       .catch(() => {});
   }, []);
 
   const loadBacktestVersion = (version) => {
-    setSelectedVersion(version);
-    const filename = version === versionsData.latest ? '/backtest.json' : `/backtest_${version}.json`;
-    fetch(filename)
-      .then(r => r.ok ? r.json() : null)
-      .then(json => {
-        if (json) setBacktestData(json);
-      })
-      .catch(() => {});
+    if (backtestMode === 'audit') {
+      setSelectedAuditVersion(version);
+      const isLatest = version === auditVersions.latest;
+      const filename = isLatest ? '/backtest_audit.json' : `/backtest_audit_${version}.json`;
+      fetch(filename)
+        .then(r => r.ok ? r.json() : null)
+        .catch(() => null)
+        .then(json => {
+          if (json) return json;
+          if (isLatest) return fetch('/backtest.json').then(r => r.ok ? r.json() : null).catch(() => null);
+          return null;
+        })
+        .then(json => {
+          if (json) setAuditData(json);
+        });
+    } else {
+      setSelectedReplayVersion(version);
+      const isLatest = version === replayVersions.latest;
+      const filename = isLatest ? '/backtest_replay.json' : `/backtest_replay_${version}.json`;
+      fetch(filename)
+        .then(r => r.ok ? r.json() : null)
+        .then(json => {
+          if (json) setReplayData(json);
+        })
+        .catch(() => {});
+    }
   };
 
   const t = getT(lang);
@@ -82,7 +131,7 @@ export default function App() {
   if (loading) {
     return (
       <div className="app">
-        <Header lang={lang} setLang={setLang} activeTab={activeTab} setActiveTab={setActiveTab} hasBacktestData={!!backtestData} theme={theme} setTheme={setTheme} />
+        <Header lang={lang} setLang={setLang} activeTab={activeTab} setActiveTab={setActiveTab} hasBacktestData={!!auditData || !!replayData} theme={theme} setTheme={setTheme} />
         <div className="loading-screen">
           <div className="spinner" />
           <div className="loading-text">{t('loading')}</div>
@@ -94,7 +143,7 @@ export default function App() {
   if (error || !data) {
     return (
       <div className="app">
-        <Header lang={lang} setLang={setLang} activeTab={activeTab} setActiveTab={setActiveTab} hasBacktestData={!!backtestData} theme={theme} setTheme={setTheme} />
+        <Header lang={lang} setLang={setLang} activeTab={activeTab} setActiveTab={setActiveTab} hasBacktestData={!!auditData || !!replayData} theme={theme} setTheme={setTheme} />
         <div className="loading-screen">
           <div style={{ fontSize: '2rem' }}>⚠️</div>
           <div className="loading-text">
@@ -116,7 +165,7 @@ export default function App() {
         setLang={setLang} 
         activeTab={activeTab} 
         setActiveTab={setActiveTab} 
-        hasBacktestData={!!backtestData}
+        hasBacktestData={!!auditData || !!replayData}
         theme={theme}
         setTheme={setTheme}
       />
@@ -158,11 +207,13 @@ export default function App() {
         </>
       ) : (
         <BacktestView 
-          backtestData={backtestData} 
+          backtestData={backtestMode === 'audit' ? auditData : replayData} 
           lang={lang} 
-          versionsData={versionsData}
-          selectedVersion={selectedVersion}
+          versionsData={backtestMode === 'audit' ? auditVersions : replayVersions}
+          selectedVersion={backtestMode === 'audit' ? selectedAuditVersion : selectedReplayVersion}
           onVersionChange={loadBacktestVersion}
+          backtestMode={backtestMode}
+          onModeChange={setBacktestMode}
         />
       )}
     </div>

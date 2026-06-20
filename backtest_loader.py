@@ -11,7 +11,7 @@ def get_price_history_for_backtest(conn, symbols, benchmarks, start_date_str, en
     price_df = pd.DataFrame()
     if conn:
         try:
-            query = "SELECT date, symbol, open, close, volume FROM daily_prices;"
+            query = "SELECT date, symbol, open, high, low, close, volume FROM daily_prices;"
             price_df = pd.read_sql(query, conn)
             print(f"  [DB] Loaded {len(price_df)} price records from database.")
         except Exception as e:
@@ -61,6 +61,8 @@ def get_price_history_for_backtest(conn, symbols, benchmarks, start_date_str, en
                             "date": idx.tz_localize(None).normalize(),
                             "symbol": t,
                             "open": round(float(row.get("Open", 0)), 2),
+                            "high": round(float(row.get("High", 0)), 2),
+                            "low": round(float(row.get("Low", 0)), 2),
                             "close": round(float(row.get("Close", 0)), 2),
                             "volume": int(row.get("Volume", 0))
                         })
@@ -88,10 +90,12 @@ def get_price_history_for_backtest(conn, symbols, benchmarks, start_date_str, en
                     cur.execute("CREATE INDEX IF NOT EXISTS idx_daily_prices_query ON daily_prices(symbol, date);")
                     
                     insert_query = """
-                        INSERT INTO daily_prices (date, symbol, open, close, volume)
+                        INSERT INTO daily_prices (date, symbol, open, high, low, close, volume)
                         VALUES %s
                         ON CONFLICT (date, symbol) DO UPDATE SET
                             open = EXCLUDED.open,
+                            high = EXCLUDED.high,
+                            low = EXCLUDED.low,
                             close = EXCLUDED.close,
                             volume = EXCLUDED.volume;
                     """
@@ -99,6 +103,8 @@ def get_price_history_for_backtest(conn, symbols, benchmarks, start_date_str, en
                         r['date'].strftime("%Y-%m-%d"),
                         r['symbol'],
                         r['open'],
+                        r['high'],
+                        r['low'],
                         r['close'],
                         r['volume']
                     ) for r in download_rows]
@@ -114,7 +120,7 @@ def get_price_history_for_backtest(conn, symbols, benchmarks, start_date_str, en
                 price_df = new_price_df
                 
     # Ensure required columns are present
-    required_cols = ['date', 'symbol', 'open', 'close', 'volume']
+    required_cols = ['date', 'symbol', 'open', 'high', 'low', 'close', 'volume']
     for col in required_cols:
         if col not in price_df.columns:
             price_df[col] = pd.Series(dtype='object')

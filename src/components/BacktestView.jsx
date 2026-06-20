@@ -6,7 +6,9 @@ export default function BacktestView({
   lang, 
   versionsData = { latest: '', versions: [] }, 
   selectedVersion = '', 
-  onVersionChange = () => {} 
+  onVersionChange = () => {},
+  backtestMode = 'audit',
+  onModeChange = () => {}
 }) {
   const t = getT(lang);
 
@@ -15,7 +17,7 @@ export default function BacktestView({
       <div className="loading-screen" style={{ minHeight: '60vh' }}>
         <div style={{ fontSize: '2.5rem', marginBottom: '1rem' }}>📊</div>
         <div className="loading-text" style={{ maxWidth: '400px', lineHeight: 1.5, textAlign: 'center' }}>
-          {backtestData?.message || t('noBacktestData')}
+          {backtestData?.message || (lang === 'zh' ? '暂无当前模式的回测数据，请运行 analysis_engine.py 并在数据库中补充数据。' : 'No backtest data for this mode. Run analysis_engine.py to populate.')}
         </div>
       </div>
     );
@@ -270,8 +272,74 @@ export default function BacktestView({
           <span>📊</span> {t('backtestTitle')}
         </h2>
         <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-2)', lineHeight: 1.5 }}>
-          {lang === 'zh' ? '回测 180 天内模型发出交易提示后，在 1D、3D、5D、10D 持仓周期下的胜率与收益统计' : t('backtestSub')}
+          {backtestMode === 'audit'
+            ? (lang === 'zh' ? '已上线信号审计：评估生产环境数据库中记录的真实信号在发出后 1D、3D、5D、10D 后的持股表现。' : 'Signal Audit: Evaluates actual production signals recorded in database over subsequent holding periods.')
+            : (lang === 'zh' ? '策略历史重放：以最新策略量化规则为基础，对过去两年历史交易数据进行滑动窗口重跑，模拟如果当时使用该规则会产生的信号与收益表现。' : 'Strategy Replay: Steps through 2-year daily historical records and simulates triggers of the current strategy rules, strictly avoiding look-ahead bias.')
+          }
         </p>
+      </div>
+
+      {/* Backtesting Mode Selector (Audit vs Replay) */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', borderBottom: '1px solid var(--border)', paddingBottom: '1.5rem' }}>
+        <button
+          onClick={() => onModeChange('audit')}
+          style={{
+            background: backtestMode === 'audit' ? 'rgba(0, 212, 255, 0.08)' : 'transparent',
+            border: '1px solid',
+            borderColor: backtestMode === 'audit' ? 'var(--cyan)' : 'var(--border)',
+            color: backtestMode === 'audit' ? 'var(--cyan)' : 'var(--text-2)',
+            padding: '0.6rem 1.25rem',
+            borderRadius: 'var(--radius-md)',
+            cursor: 'pointer',
+            fontSize: '0.95rem',
+            fontWeight: 700,
+            transition: 'all 0.2s',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.75rem',
+            textAlign: 'left'
+          }}
+        >
+          <span style={{ fontSize: '1.4rem' }}>🎯</span>
+          <div>
+            <div style={{ fontSize: '0.88rem', color: backtestMode === 'audit' ? 'var(--cyan)' : 'var(--text-1)' }}>
+              {lang === 'zh' ? '已上线信号审计 (Audit)' : 'Signal Audit'}
+            </div>
+            <div style={{ fontSize: '0.68rem', fontWeight: 400, opacity: 0.8, marginTop: '0.15rem' }}>
+              {lang === 'zh' ? '评估线上已生成信号的真实收益' : 'Actual performance of historical live signals'}
+            </div>
+          </div>
+        </button>
+
+        <button
+          onClick={() => onModeChange('replay')}
+          style={{
+            background: backtestMode === 'replay' ? 'rgba(0, 212, 255, 0.08)' : 'transparent',
+            border: '1px solid',
+            borderColor: backtestMode === 'replay' ? 'var(--cyan)' : 'var(--border)',
+            color: backtestMode === 'replay' ? 'var(--cyan)' : 'var(--text-2)',
+            padding: '0.6rem 1.25rem',
+            borderRadius: 'var(--radius-md)',
+            cursor: 'pointer',
+            fontSize: '0.95rem',
+            fontWeight: 700,
+            transition: 'all 0.2s',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.75rem',
+            textAlign: 'left'
+          }}
+        >
+          <span style={{ fontSize: '1.4rem' }}>🔄</span>
+          <div>
+            <div style={{ fontSize: '0.88rem', color: backtestMode === 'replay' ? 'var(--cyan)' : 'var(--text-1)' }}>
+              {lang === 'zh' ? '策略历史重放 (Replay)' : 'Strategy Replay'}
+            </div>
+            <div style={{ fontSize: '0.68rem', fontWeight: 400, opacity: 0.8, marginTop: '0.15rem' }}>
+              {lang === 'zh' ? '使用新策略规则重跑 2 年历史数据' : 'Simulation of current rules over 2y price history'}
+            </div>
+          </div>
+        </button>
       </div>
 
       {/* Tabs Selector */}

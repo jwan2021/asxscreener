@@ -25,7 +25,8 @@ from sector_analyzer import calc_sector_stats, build_sector_trends
 from threat_assessor import assess_threats
 from mock_generator import generate_mock_data
 from db_writer import write_to_db, write_daily_prices_to_db
-from backtest_engine import run_backtest
+from signal_audit_backtest import run_audit_backtest
+from strategy_replay_backtest import run_replay_backtest
 from strategy_config import ALGO_VERSION, STRATEGY_CONFIG, SECTORS, ALL_SYMBOLS
 
 def main():
@@ -197,8 +198,9 @@ def main():
     if not use_mock and stock_dfs:
         write_daily_prices_to_db(stock_dfs)
 
-    # 9. 执行回测计算，并生成静态 backtest.json
-    run_backtest(ALGO_VERSION)
+    # 9. 执行回测与重放计算
+    run_audit_backtest(ALGO_VERSION)
+    run_replay_backtest(ALGO_VERSION)
 
     print(f"\n✅ 分析完成！数据已写入 public/data.json")
     print(f"   数据血缘: {data_lineage.upper()}")

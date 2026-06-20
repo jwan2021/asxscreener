@@ -158,8 +158,10 @@ def analyze_stock(symbol, df, index_df=None, sentiment_data=None, waneye_sector_
         # 融合机制：仅当 sentiment_val 为 None 时，才退回到板块情绪
         if sentiment_val is None:
             if waneye_sector_sent:
+                sym_clean = symbol.replace(".AX", "")
                 for sec_name, symbols in SECTORS.items():
-                    if symbol in symbols:
+                    clean_sector_symbols = [s.replace(".AX", "") for s in symbols]
+                    if sym_clean in clean_sector_symbols:
                         sentiment_val = waneye_sector_sent.get(sec_name, 0.0)
                         sentiment_source = "sector"
                         news_freshness = 1.0
