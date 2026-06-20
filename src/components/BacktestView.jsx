@@ -459,11 +459,11 @@ export default function BacktestView({
               onChange={(e) => setFilterTicker(e.target.value)} 
               list="ticker-list"
               style={{
-                background: 'rgba(255,255,255,0.03)',
+                background: 'var(--bg-hover)',
                 border: '1px solid var(--border)',
                 borderRadius: '4px',
                 padding: '0.4rem 0.6rem',
-                color: 'white',
+                color: 'var(--text-1)',
                 fontSize: '0.8rem',
                 fontFamily: 'var(--mono)',
                 width: '150px'
@@ -488,11 +488,11 @@ export default function BacktestView({
               onChange={(e) => setFilterSector(e.target.value)} 
               list="sector-filter-list"
               style={{
-                background: 'rgba(255,255,255,0.03)',
+                background: 'var(--bg-hover)',
                 border: '1px solid var(--border)',
                 borderRadius: '4px',
                 padding: '0.4rem 0.6rem',
-                color: 'white',
+                color: 'var(--text-1)',
                 fontSize: '0.8rem',
                 width: '180px'
               }}
@@ -514,11 +514,11 @@ export default function BacktestView({
             onChange={(e) => setFilterDate(e.target.value)} 
             list="signal-date-list"
             style={{
-              background: 'rgba(255,255,255,0.03)',
+              background: 'var(--bg-hover)',
               border: '1px solid var(--border)',
               borderRadius: '4px',
               padding: '0.4rem 0.6rem',
-              color: 'white',
+              color: 'var(--text-1)',
               fontSize: '0.8rem',
               fontFamily: 'var(--mono)',
               width: '150px'
@@ -540,11 +540,11 @@ export default function BacktestView({
             onChange={(e) => setFilterStartDate(e.target.value)} 
             disabled={!!filterDate}
             style={{
-              background: filterDate ? 'rgba(255,255,255,0.01)' : 'rgba(255,255,255,0.03)',
+              background: filterDate ? 'var(--bg-card-subtle)' : 'var(--bg-hover)',
               border: '1px solid var(--border)',
               borderRadius: '4px',
               padding: '0.4rem 0.6rem',
-              color: filterDate ? 'var(--text-3)' : 'white',
+              color: filterDate ? 'var(--text-3)' : 'var(--text-1)',
               fontSize: '0.8rem',
               fontFamily: 'var(--mono)',
               opacity: filterDate ? 0.5 : 1,
@@ -564,11 +564,11 @@ export default function BacktestView({
             onChange={(e) => setFilterEndDate(e.target.value)} 
             disabled={!!filterDate}
             style={{
-              background: filterDate ? 'rgba(255,255,255,0.01)' : 'rgba(255,255,255,0.03)',
+              background: filterDate ? 'var(--bg-card-subtle)' : 'var(--bg-hover)',
               border: '1px solid var(--border)',
               borderRadius: '4px',
               padding: '0.4rem 0.6rem',
-              color: filterDate ? 'var(--text-3)' : 'white',
+              color: filterDate ? 'var(--text-3)' : 'var(--text-1)',
               fontSize: '0.8rem',
               fontFamily: 'var(--mono)',
               opacity: filterDate ? 0.5 : 1,
@@ -628,11 +628,11 @@ export default function BacktestView({
               value={selectedVersion}
               onChange={(e) => onVersionChange(e.target.value)}
               style={{
-                background: 'rgba(255,255,255,0.03)',
+                background: 'var(--bg-hover)',
                 border: '1px solid var(--border)',
                 borderRadius: '4px',
                 padding: '0.4rem 0.6rem',
-                color: 'white',
+                color: 'var(--text-1)',
                 fontSize: '0.8rem',
                 fontFamily: 'var(--mono)',
                 width: '180px',
@@ -640,7 +640,7 @@ export default function BacktestView({
               }}
             >
               {versionsData.versions.map(v => (
-                <option key={v} value={v} style={{ background: '#121212', color: 'white' }}>
+                <option key={v} value={v} style={{ background: 'var(--bg-card)', color: 'var(--text-1)' }}>
                   {v === versionsData.latest ? `${v} (${lang === 'zh' ? '当前最新' : 'Latest'})` : v}
                 </option>
               ))}
