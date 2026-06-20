@@ -56,6 +56,21 @@ SECTORS = {
     ],
 }
 
+SECTOR_META = {
+    "金融银行 Banking":     {"type": "industry"},
+    "矿业资源 Mining":      {"type": "industry"},
+    "黄金 Gold":            {"type": "industry"},
+    "新能源/锂矿 Lithium":  {"type": "industry"},
+    "铀矿 Uranium":         {"type": "industry"},
+    "科技/软件 Technology":  {"type": "industry"},
+    "AI基建 AI Infra":      {"type": "theme"},
+    "医疗健康 Healthcare":   {"type": "industry"},
+    "消费/零售 Consumer":    {"type": "industry"},
+    "地产/基建 Real Estate": {"type": "industry"},
+    "能源 Energy":          {"type": "industry"},
+    "旅游博彩 Travel":      {"type": "industry"},
+}
+
 ALL_SYMBOLS = list({s for stocks in SECTORS.values() for s in stocks})
 
 def analyze_stock(symbol, df, index_df=None, sentiment_data=None, waneye_sector_sent=None, trading_state="active"):
@@ -152,13 +167,33 @@ def analyze_stock(symbol, df, index_df=None, sentiment_data=None, waneye_sector_
         )
 
         # ---- 3.2 低风险模式：提高信号阈值 ----
-        vol_spike_threshold = 1.3 if trading_state == "low_risk" else 1.0
+        vol_percentile = volume.iloc[-61:-1].rank(pct=True).iloc[-1] if len(volume) >= 61 else 0.5
+        vol_percentile_threshold = 0.75 if trading_state == "low_risk" else 0.70
+        breakout_vol_spike = vol_percentile > vol_percentile_threshold
+        
         accum_spike_threshold = 1.0 if trading_state == "low_risk" else 0.8
         rs_threshold = 1.03 if trading_state == "low_risk" else 1.01
 
-        breakout_vol_spike = vol_ratio > vol_spike_threshold
         accum_vol_spike = vol_ratio > accum_spike_threshold
         is_strong = rs_ratio_5d > rs_threshold
+
+        # ---- ATR 14 波动率过滤 ----
+        atr_14 = df['High'].rolling(14).max() - df['Low'].rolling(14).min()
+        atr_pct = (atr_14.iloc[-1] / latest['Close']) * 100 if len(df) >= 14 else 3.0
+
+        # ---- 潜伏区趋势底部确认条件 ----
+        low_60d = df['Low'].iloc[-61:-1].min() if len(df) >= 61 else df['Low'].min()
+        price_above_floor = latest['Close'] > low_60d * 1.05
+        
+        # 检查近 5 日是否有至少 2 天上涨且低点抬高
+        if len(df) >= 6:
+            recent_5d = df.iloc[-5:]
+            prev_5d = df.iloc[-6:-1]
+            up_days = int(sum(recent_5d['Close'].values > prev_5d['Close'].values))
+            lows_rising = bool(df['Low'].iloc[-1] > df['Low'].iloc[-5])
+        else:
+            up_days = 2
+            lows_rising = True
 
         # ---- 情感值计算 (融合个股 yfinance 舆情和 Waneye 板块舆情) ----
         sentiment_val = None
@@ -199,18 +234,25 @@ def analyze_stock(symbol, df, index_df=None, sentiment_data=None, waneye_sector_
                 sentiment_source = "fallback"
                 news_freshness = 0.0
 
-        has_bad_news = sentiment_val < -0.15
+        # 新增新鲜度衰减检测对于坏消息的限制
+        has_bad_news = sentiment_val < -0.15 and (news_freshness is None or news_freshness > 0.3)
         has_good_news = (sentiment_val is not None) and (sentiment_val > 0.25) and (news_freshness is not None) and (news_freshness > 0.4)
         
         signal = "观望"
         zone = "neutral"
 
-        # 信号判定 — 放宽主升浪为 3/4 条件 (原来需 4/4 全部满足)
-        momentum_conditions = [ma_bullish, breakout, breakout_vol_spike, is_strong]
-        is_momentum = sum(momentum_conditions) >= 3
+        # 主升浪必须包含 breakout，且至少满足其余 3 个条件中的 2 个，并且满足 ATR 波动率过滤
+        is_momentum = breakout and sum([ma_bullish, breakout_vol_spike, is_strong]) >= 2 and atr_pct > 2.0
 
-        # 潜伏区 — 使用 10 天窗口检测近期跌破 MA20 (替代单日判断)
-        is_accum = recently_below_ma20 and accum_vol_spike and chg_pct > 0 and rs_ratio_5d > 1.01
+        # 潜伏区 — 结合趋势底部确认条件与企稳迹象
+        is_accum = (
+            recently_below_ma20
+            and accum_vol_spike
+            and chg_pct > 0
+            and rs_ratio_5d > rs_threshold
+            and price_above_floor
+            and (up_days >= 2 or lows_rising)
+        )
 
         # V 型反转检测 — 前期深跌后突然放量大涨收复均线
         is_v_reversal = (
@@ -249,6 +291,36 @@ def analyze_stock(symbol, df, index_df=None, sentiment_data=None, waneye_sector_
             else:
                 signal = "多头排列"
                 zone = "watch"
+
+        # ---- 10. 成交额与流动性过滤 ----
+        avg_turnover_20d = float((df["Close"] * df["Volume"]).rolling(20).mean().iloc[-1]) if len(df) >= 20 else turnover
+        
+        MIN_TURNOVER_TIER2 = 2_000_000    # AUD 2M
+        MIN_TURNOVER_TIER3 = 500_000      # AUD 500K
+        
+        liquidity_tag = None
+        if avg_turnover_20d < MIN_TURNOVER_TIER3:
+            liquidity_tag = "极低流动性"
+        elif avg_turnover_20d < MIN_TURNOVER_TIER2:
+            liquidity_tag = "低流动性"
+
+        # 信号降级与风险警告附加标记
+        if liquidity_tag == "极低流动性":
+            if zone in ("momentum", "accumulation"):
+                zone = "watch"
+                signal = "观望"
+        else:
+            # 应用低/中/高风险状态轻仓标记 (风控不熔断推荐)
+            if trading_state in ("low_risk", "medium_risk", "high_risk"):
+                if signal in ("主升浪 ▶", "主升浪(超买) ▶"):
+                    signal = "主升浪 (轻仓)"
+                elif signal == "潜伏区 ◉":
+                    signal = "潜伏区 (轻仓)"
+            
+            # 附加低流动性标记
+            if liquidity_tag == "低流动性":
+                if zone in ("momentum", "accumulation"):
+                    signal = signal + " (低流动性)"
 
         ai_insight = generate_ai_insight(symbol, chg_pct, chg_5d, vol_ratio, zone, ma_bullish, breakout, rs_ratio_5d, sentiment_val, latest_headline, trading_state, rsi_val)
 
@@ -410,44 +482,50 @@ def calc_sector_stats(sector_name, symbols, all_results, macro_data=None, waneye
     heat_score = min(100, max(0, int(base_and_rs_capped + macro_bonus + sent_bonus - risk_penalty + opportunity_boost)))
 
     # 板块信号判定
-    if trading_state == "halted":
-        sector_signal = "信号已拦截"
-        sector_zone   = "cold"
-    else:
-        # 判定基础状态
-        is_outflow = avg_chg < 0 and (avg_rs < 0.97 or avg_chg < -1.5) and (avg_chg < -0.5 or avg_sent < -0.2)
-        is_hot = momentum_count >= 2 or (avg_chg > 2 and avg_vol_r > 1.2)
-        is_warming = (accum_count >= 1 and avg_rs > 1.01) or (avg_vol_r > 1.1 and avg_rs > 1.03)
-        
-        if is_outflow:
-            sector_signal = "🚨 资金流出"
-            sector_zone   = "outflow"
-        elif is_hot:
-            if avg_sent < -0.25:
-                sector_signal = "📡 资金潜入(舆情降级)"
-                sector_zone   = "warming"
-            else:
-                sector_signal = "🔥 热点爆发"
-                sector_zone   = "hot"
-        elif is_warming:
-            if avg_sent < -0.25:
-                sector_signal = "📈 温和上涨(舆情降级)"
-                sector_zone   = "mild"
-            else:
-                sector_signal = "📡 资金潜入"
-                sector_zone   = "warming"
-        elif avg_chg > 0 and avg_rs >= 0.97:
-            sector_signal = "📈 温和上涨"
-            sector_zone   = "mild"
-        elif avg_chg > 0:
-            sector_signal = "🔶 跑输大盘"
-            sector_zone   = "lagging"
+    # 判定基础状态
+    is_outflow = avg_chg < 0 and (avg_rs < 0.97 or avg_chg < -1.5) and (avg_chg < -0.5 or avg_sent < -0.2)
+    is_hot = momentum_count >= 2 or (avg_chg > 2 and avg_vol_r > 1.2)
+    is_warming = (accum_count >= 1 and avg_rs > 1.01) or (avg_vol_r > 1.1 and avg_rs > 1.03)
+    
+    if is_outflow:
+        sector_signal = "🚨 资金流出"
+        sector_zone   = "outflow"
+    elif is_hot:
+        if avg_sent < -0.25:
+            sector_signal = "📡 资金潜入(舆情降级)"
+            sector_zone   = "warming"
         else:
-            sector_signal = "❄️ 冷淡"
-            sector_zone   = "cold"
+            sector_signal = "🔥 热点爆发"
+            sector_zone   = "hot"
+    elif is_warming:
+        if avg_sent < -0.25:
+            sector_signal = "📈 温和上涨(舆情降级)"
+            sector_zone   = "mild"
+        else:
+            sector_signal = "📡 资金潜入"
+            sector_zone   = "warming"
+    elif avg_chg > 0 and avg_rs >= 0.97:
+        sector_signal = "📈 温和上涨"
+        sector_zone   = "mild"
+    elif avg_chg > 0:
+        sector_signal = "🔶 跑输大盘"
+        sector_zone   = "lagging"
+    else:
+        sector_signal = "❄️ 冷淡"
+        sector_zone   = "cold"
+
+    heat_breakdown = {
+        "tech_score": round(float(base_tech_score), 1),
+        "rs_bonus": round(float(rs_bonus), 1),
+        "macro_bonus": round(float(macro_bonus), 1),
+        "sent_bonus": round(float(sent_bonus), 1),
+        "risk_penalty": round(float(risk_penalty), 1),
+        "opportunity_boost": round(float(opportunity_boost), 1),
+    }
 
     return {
         "name":          sector_name,
+        "type":          SECTOR_META.get(sector_name, {}).get("type", "industry"),
         "up_count":      up_count,
         "down_count":    down_count,
         "avg_chg":       round(avg_chg, 2),
@@ -455,6 +533,7 @@ def calc_sector_stats(sector_name, symbols, all_results, macro_data=None, waneye
         "avg_rs_5d":     round(avg_rs, 3),
         "avg_sentiment": round(avg_sent, 2),
         "heat_score":    heat_score,
+        "heat_breakdown": heat_breakdown,
         "signal":        sector_signal,
         "zone":          sector_zone,
         "stocks":        stocks_in_sector,

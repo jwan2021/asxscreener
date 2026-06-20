@@ -1,6 +1,6 @@
 import time
 import yfinance as yf
-from waneye_scraper import FINANCIAL_POLARITY
+from waneye_scraper import FINANCIAL_POLARITY, calculate_sentiment_score
 
 def fetch_ticker(symbol, period="3mo"):
     """单只股票下载，稳定性最佳"""
@@ -22,15 +22,10 @@ def analyze_news_sentiment(news_list):
     freshness_list = []
     
     for item in news_list:
-        title = item.get("title", "").lower()
-        score = 0.0
-        matches = 0
-        for word, val in FINANCIAL_POLARITY.items():
-            if word in title:
-                score += val
-                matches += 1
-        if matches > 0:
-            scores.append(score / matches)
+        title = item.get("title", "")
+        sentiment_score = calculate_sentiment_score(title)
+        if sentiment_score is not None:
+            scores.append(sentiment_score)
             
         pub_time = item.get("providerPublishTime")
         if pub_time:

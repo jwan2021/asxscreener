@@ -190,6 +190,29 @@ export default function BacktestView({ backtestData, lang }) {
     return `${val > 0 ? '+' : ''}${val.toFixed(2)}%`;
   };
 
+  const getConfidenceBadge = (size) => {
+    const conf = size >= 100 ? 'high' : (size >= 50 ? 'medium' : 'low');
+    const color = conf === 'high' ? 'var(--green)' : (conf === 'medium' ? 'var(--gold)' : 'var(--orange)');
+    const label = lang === 'zh' 
+      ? { high: '高置信度', medium: '中置信度', low: '低置信度' }[conf] 
+      : { high: 'High Conf', medium: 'Med Conf', low: 'Low Conf' }[conf];
+    return (
+      <span style={{ 
+        fontSize: '0.58rem', 
+        padding: '0.05rem 0.25rem', 
+        borderRadius: '3px', 
+        background: 'rgba(255,255,255,0.03)', 
+        border: `1px solid ${color}`, 
+        color: color, 
+        marginLeft: '0.4rem',
+        fontWeight: 600,
+        textTransform: 'none'
+      }}>
+        {label}
+      </span>
+    );
+  };
+
   // SVG Chart rendering
   const chartWidth = 600;
   const chartHeight = 220;
@@ -460,7 +483,10 @@ export default function BacktestView({ backtestData, lang }) {
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
                 <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--cyan)' }}>{p.toUpperCase()} {t('holdingDays')}</span>
-                <span className="font-mono" style={{ fontSize: '0.68rem', color: 'var(--text-3)' }}>N={stats.sample_size}</span>
+                <div style={{ display: 'flex', alignItems: 'center' }}>
+                  <span className="font-mono" style={{ fontSize: '0.68rem', color: 'var(--text-3)' }}>N={stats.sample_size}</span>
+                  {stats.sample_size > 0 && getConfidenceBadge(stats.sample_size)}
+                </div>
               </div>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem' }}>
                 <span className="font-mono" style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--text-1)' }}>{stats.win_rate}%</span>

@@ -78,8 +78,8 @@ def run_backtest(algo_version="v1.2.0"):
         
         # Build joint date range to avoid date clipping
         full_dates = benchmark_df.index.union(price_pivot.index).sort_values()
-        benchmark_df = benchmark_df.reindex(full_dates).ffill().bfill()
-        price_pivot = price_pivot.reindex(full_dates).ffill().bfill()
+        benchmark_df = benchmark_df.reindex(full_dates).ffill()
+        price_pivot = price_pivot.reindex(full_dates).ffill()
 
         # Calculate actual N-trading-day shifts
         ret_1d_mat = (price_pivot.shift(-1) - price_pivot) / price_pivot * 100
@@ -141,35 +141,44 @@ def run_backtest(algo_version="v1.2.0"):
                    ('5d', 'ret_5d', 'bench_ret_5d', 'alpha_5d'),
                    ('10d', 'ret_10d', 'bench_ret_10d', 'alpha_10d')]
         
-        trigger_signals = ['主升浪 ▶', '主升浪(超买) ▶', 'V型反转 ⚡', '潜伏区 ◉', '消息共振 ◉', '主升浪 (轻仓)', '潜伏区 (轻仓)']
-        
-        MIN_SAMPLE_SIZE = 15
+        def is_trigger_signal(sig):
+            if not sig:
+                return False
+            base_triggers = ['主升浪 ▶', '主升浪(超买) ▶', 'V型反转 ⚡', '潜伏区 ◉', '消息共振 ◉', '主升浪 (轻仓)', '潜伏区 (轻仓)']
+            return any(base in sig for base in base_triggers)
+
+        MIN_SAMPLE_SIZE = 30
         max_date = df_merged['date'].max()
         
         # Try 180 days -> 360 days -> All time
         cutoff_date = max_date - pd.Timedelta(days=180)
-        signals_df = df_merged[df_merged['signal'].isin(trigger_signals) & (df_merged['date'] >= cutoff_date)].copy()
+        signals_df = df_merged[df_merged['signal'].apply(is_trigger_signal) & (df_merged['date'] >= cutoff_date)].copy()
         
         if len(signals_df) < MIN_SAMPLE_SIZE:
             cutoff_date = max_date - pd.Timedelta(days=360)
-            signals_df = df_merged[df_merged['signal'].isin(trigger_signals) & (df_merged['date'] >= cutoff_date)].copy()
+            signals_df = df_merged[df_merged['signal'].apply(is_trigger_signal) & (df_merged['date'] >= cutoff_date)].copy()
             
         if len(signals_df) < MIN_SAMPLE_SIZE:
-            signals_df = df_merged[df_merged['signal'].isin(trigger_signals)].copy()
+            signals_df = df_merged[df_merged['signal'].apply(is_trigger_signal)].copy()
             
         # 5. Apply Transaction Cost Penalty for Win Rate (Issue 9)
         TRANSACTION_COST_PCT = 0.2
         double_cost = TRANSACTION_COST_PCT * 2
 
+        def get_confidence(size):
+            return "high" if size >= 100 else ("medium" if size >= 50 else "low")
+
         overall_stats = {}
         zone_stats = {"momentum": {}, "accumulation": {}}
+        liquidity_stats = {"normal": {}, "low": {}}
         historical_logs = []
         status_flag = "success"
 
         if len(signals_df) < MIN_SAMPLE_SIZE:
             status_flag = "insufficient_data"
-            overall_stats = {p[0]: {"win_rate": 0.0, "avg_return": 0.0, "avg_benchmark_return": 0.0, "avg_alpha": 0.0, "sample_size": 0} for p in periods}
-            zone_stats = {z: {p[0]: {"win_rate": 0.0, "avg_return": 0.0, "avg_benchmark_return": 0.0, "avg_alpha": 0.0, "sample_size": 0} for p in periods} for z in zone_stats}
+            overall_stats = {p[0]: {"win_rate": 0.0, "avg_return": 0.0, "avg_benchmark_return": 0.0, "avg_alpha": 0.0, "sample_size": 0, "confidence": "low"} for p in periods}
+            zone_stats = {z: {p[0]: {"win_rate": 0.0, "avg_return": 0.0, "avg_benchmark_return": 0.0, "avg_alpha": 0.0, "sample_size": 0, "confidence": "low"} for p in periods} for z in zone_stats}
+            liquidity_stats = {l: {p[0]: {"win_rate": 0.0, "avg_return": 0.0, "avg_benchmark_return": 0.0, "avg_alpha": 0.0, "sample_size": 0, "confidence": "low"} for p in periods} for l in liquidity_stats}
         else:
             # Overall Stats
             for name, col, b_col, a_col in periods:
@@ -179,13 +188,18 @@ def run_backtest(algo_version="v1.2.0"):
                     win_rate = (win_count / len(valid_rows)) * 100
                     overall_stats[name] = {
                         "win_rate": round(float(win_rate), 2),
-                        "avg_return": round(float(valid_rows[col].mean()), 2),
+                        "avg_return": round(float(valid_rows[col].mean() - double_cost), 2),
+                        "avg_return_gross": round(float(valid_rows[col].mean()), 2),
+                        "avg_return_net": round(float(valid_rows[col].mean() - double_cost), 2),
                         "avg_benchmark_return": round(float(valid_rows[b_col].mean()), 2),
-                        "avg_alpha": round(float(valid_rows[a_col].mean()), 2),
-                        "sample_size": len(valid_rows)
+                        "avg_alpha": round(float(valid_rows[a_col].mean() - double_cost), 2),
+                        "avg_alpha_gross": round(float(valid_rows[a_col].mean()), 2),
+                        "avg_alpha_net": round(float(valid_rows[a_col].mean() - double_cost), 2),
+                        "sample_size": len(valid_rows),
+                        "confidence": get_confidence(len(valid_rows))
                     }
                 else:
-                    overall_stats[name] = {"win_rate": 0.0, "avg_return": 0.0, "avg_benchmark_return": 0.0, "avg_alpha": 0.0, "sample_size": 0}
+                    overall_stats[name] = {"win_rate": 0.0, "avg_return": 0.0, "avg_benchmark_return": 0.0, "avg_alpha": 0.0, "sample_size": 0, "confidence": "low"}
             
             # Zone Stats
             for zone in ['momentum', 'accumulation']:
@@ -198,13 +212,45 @@ def run_backtest(algo_version="v1.2.0"):
                         win_rate = (win_count / len(valid_z)) * 100
                         zone_stats[zone][name] = {
                             "win_rate": round(float(win_rate), 2),
-                            "avg_return": round(float(valid_z[col].mean()), 2),
+                            "avg_return": round(float(valid_z[col].mean() - double_cost), 2),
+                            "avg_return_gross": round(float(valid_z[col].mean()), 2),
+                            "avg_return_net": round(float(valid_z[col].mean() - double_cost), 2),
                             "avg_benchmark_return": round(float(valid_z[b_col].mean()), 2),
-                            "avg_alpha": round(float(valid_z[a_col].mean()), 2),
-                            "sample_size": len(valid_z)
+                            "avg_alpha": round(float(valid_z[a_col].mean() - double_cost), 2),
+                            "avg_alpha_gross": round(float(valid_z[a_col].mean()), 2),
+                            "avg_alpha_net": round(float(valid_z[a_col].mean() - double_cost), 2),
+                            "sample_size": len(valid_z),
+                            "confidence": get_confidence(len(valid_z))
                         }
                     else:
-                        zone_stats[zone][name] = {"win_rate": 0.0, "avg_return": 0.0, "avg_benchmark_return": 0.0, "avg_alpha": 0.0, "sample_size": 0}
+                        zone_stats[zone][name] = {"win_rate": 0.0, "avg_return": 0.0, "avg_benchmark_return": 0.0, "avg_alpha": 0.0, "sample_size": 0, "confidence": "low"}
+
+            # Liquidity Stratification Stats
+            for liq_key, contains_low in [("low", True), ("normal", False)]:
+                if contains_low:
+                    liq_df = signals_df[signals_df['signal'].str.contains("低流动性", na=False)]
+                else:
+                    liq_df = signals_df[~signals_df['signal'].str.contains("低流动性", na=False)]
+                
+                for name, col, b_col, a_col in periods:
+                    valid_l = liq_df[liq_df[col].notna()]
+                    if not valid_l.empty:
+                        win_count = sum(valid_l[col] > double_cost)
+                        win_rate = (win_count / len(valid_l)) * 100
+                        liquidity_stats[liq_key][name] = {
+                            "win_rate": round(float(win_rate), 2),
+                            "avg_return": round(float(valid_l[col].mean() - double_cost), 2),
+                            "avg_return_gross": round(float(valid_l[col].mean()), 2),
+                            "avg_return_net": round(float(valid_l[col].mean() - double_cost), 2),
+                            "avg_benchmark_return": round(float(valid_l[b_col].mean()), 2),
+                            "avg_alpha": round(float(valid_l[a_col].mean() - double_cost), 2),
+                            "avg_alpha_gross": round(float(valid_l[a_col].mean()), 2),
+                            "avg_alpha_net": round(float(valid_l[a_col].mean() - double_cost), 2),
+                            "sample_size": len(valid_l),
+                            "confidence": get_confidence(len(valid_l))
+                        }
+                    else:
+                        liquidity_stats[liq_key][name] = {"win_rate": 0.0, "avg_return": 0.0, "avg_benchmark_return": 0.0, "avg_alpha": 0.0, "sample_size": 0, "confidence": "low"}
 
             # Historical Logs
             log_df = signals_df.sort_values('date', ascending=False)
@@ -255,13 +301,18 @@ def run_backtest(algo_version="v1.2.0"):
                     win_rate = (win_count / len(valid_sec)) * 100
                     sector_overall[name] = {
                         "win_rate": round(float(win_rate), 2),
-                        "avg_return": round(float(valid_sec[col].mean()), 2),
+                        "avg_return": round(float(valid_sec[col].mean() - double_cost), 2),
+                        "avg_return_gross": round(float(valid_sec[col].mean()), 2),
+                        "avg_return_net": round(float(valid_sec[col].mean() - double_cost), 2),
                         "avg_benchmark_return": round(float(valid_sec[b_col].mean()), 2),
-                        "avg_alpha": round(float(valid_sec[a_col].mean()), 2),
-                        "sample_size": len(valid_sec)
+                        "avg_alpha": round(float(valid_sec[a_col].mean() - double_cost), 2),
+                        "avg_alpha_gross": round(float(valid_sec[a_col].mean()), 2),
+                        "avg_alpha_net": round(float(valid_sec[a_col].mean() - double_cost), 2),
+                        "sample_size": len(valid_sec),
+                        "confidence": get_confidence(len(valid_sec))
                     }
                 else:
-                    sector_overall[name] = {"win_rate": 0.0, "avg_return": 0.0, "avg_benchmark_return": 0.0, "avg_alpha": 0.0, "sample_size": 0}
+                    sector_overall[name] = {"win_rate": 0.0, "avg_return": 0.0, "avg_benchmark_return": 0.0, "avg_alpha": 0.0, "sample_size": 0, "confidence": "low"}
 
             sec_log_df = sector_signals_df.sort_values('date', ascending=False)
             for _, row in sec_log_df.iterrows():
@@ -291,6 +342,7 @@ def run_backtest(algo_version="v1.2.0"):
             "last_updated": pd.Timestamp.now().isoformat(),
             "overall": overall_stats,
             "by_zone": zone_stats,
+            "by_liquidity": liquidity_stats,
             "logs": historical_logs,
             "sector_overall": sector_overall,
             "sector_logs": sector_logs,

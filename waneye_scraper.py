@@ -23,9 +23,11 @@ FINANCIAL_POLARITY = {
     "recover": 0.4, "recovery": 0.4, "partnership": 0.5, "positive": 0.5,
     "demand": 0.3, "upside": 0.4, "strength": 0.3, "innovation": 0.3,
     "breakout": 0.5, "outpace": 0.4, "momentum": 0.3,
+    "rate cut": 0.5, "rate cuts": 0.5,
     # 负面关键词 (权重 -0.3 至 -0.6)
     "fall": -0.4, "falls": -0.4, "drop": -0.4, "drops": -0.4,
     "cut": -0.5, "cuts": -0.5, "warn": -0.5, "warning": -0.5,
+    "price cut": -0.4,
     "risk": -0.4, "sink": -0.6, "sinks": -0.6, "shrink": -0.5,
     "weak": -0.4, "weakness": -0.4, "concern": -0.4, "slip": -0.3, "slips": -0.3,
     "decline": -0.4, "declines": -0.4, "pressure": -0.3, "headwind": -0.4,
@@ -312,6 +314,63 @@ def fetch_waneye_data():
         print(f"  ⚠️ Fetching waneye.com failed: {e}")
     return data
 
+def calculate_sentiment_score(title_text):
+    """通过文本极性词袋计算平均新闻情绪面得分 (-1.0 至 +1.0)，支持长短语优先与否定词处理"""
+    if not title_text:
+        return 0.0
+    title_lower = title_text.lower()
+    
+    # Sort phrases by length desc to prioritize longer ones
+    sorted_phrases = sorted(FINANCIAL_POLARITY.keys(), key=len, reverse=True)
+    spans = []
+    score = 0.0
+    matches = 0
+    
+    NEGATION_WORDS = ['not', 'no', 'never', 'unlikely', 'fails to', 'without']
+    
+    for phrase in sorted_phrases:
+        start = 0
+        while True:
+            idx = title_lower.find(phrase, start)
+            if idx == -1:
+                break
+            
+            # Check if this occurrence overlaps with any already matched (longer) phrase
+            overlap = False
+            for s_start, s_end in spans:
+                if not (idx + len(phrase) <= s_start or idx >= s_end):
+                    overlap = True
+                    break
+            
+            if not overlap:
+                spans.append((idx, idx + len(phrase)))
+                
+                # Check for negation words in the preceding context (up to 3 words)
+                preceding_text = title_lower[:idx].strip()
+                words = re.findall(r'\b\w+\b', preceding_text)
+                last_3_words = words[-3:] if len(words) >= 3 else words
+                
+                negated = False
+                for neg in NEGATION_WORDS:
+                    if neg in last_3_words:
+                        negated = True
+                        break
+                    if ' ' in neg:
+                        if preceding_text.endswith(neg) or (neg + ' ') in preceding_text[-25:]:
+                            negated = True
+                            break
+                
+                val = FINANCIAL_POLARITY[phrase]
+                if negated:
+                    val = -val
+                
+                score += val
+                matches += 1
+            
+            start = idx + 1
+            
+    return score / matches if matches > 0 else None
+
 def analyze_waneye_sentiment(headlines):
     """
     根据 scraped Headlines 匹配分类并计算各板块平均舆情情绪分 (仅限高置信度映射)
@@ -320,16 +379,11 @@ def analyze_waneye_sentiment(headlines):
     
     for h in headlines:
         title = h["title"]
-        title_lower = title.lower()
         
-        # 情绪极性评分
-        score = 0.0
-        matches = 0
-        for word, val in FINANCIAL_POLARITY.items():
-            if word in title_lower:
-                score += val
-                matches += 1
-        sentiment_score = score / matches if matches > 0 else 0.0
+        # 情绪极性评分 (使用包含长短语优先及否定词处理的引擎)
+        sentiment_score = calculate_sentiment_score(title)
+        if sentiment_score is None:
+            sentiment_score = 0.0
         
         # 根据 match_text_to_sectors 获取匹配的板块，过滤低置信度匹配
         matches_sectors = match_text_to_sectors(title)

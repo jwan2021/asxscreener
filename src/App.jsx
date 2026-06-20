@@ -16,7 +16,7 @@ export default function App() {
   const [backtestData, setBacktestData] = useState(null);
   const [loading, setLoading]       = useState(true);
   const [error, setError]           = useState(null);
-  const [lang, setLang]             = useState('zh');
+  const [lang, setLang]             = useState('en');
   const [activeTab, setActiveTab]   = useState('terminal');
 
   useEffect(() => {

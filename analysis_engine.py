@@ -267,7 +267,7 @@ def main():
         macro_data = mock_macro
         waneye_data = mock_waneye
     else:
-        if failed_count > 0 or len(warnings_list) > 0:
+        if failed_count > 0:
             data_lineage = "degraded"
         else:
             data_lineage = "real"
@@ -345,7 +345,8 @@ def main():
         trends = calculate_trends(aligned_dates, sector_histories, benchmark_history)
 
     # 排序
-    sector_results.sort(key=lambda x: x["heat_score"], reverse=True)
+    # 先按板块类型排序 (industry 在前，theme 在后)，再按热度评分降序排列
+    sector_results.sort(key=lambda x: (0 if x.get("type", "industry") == "industry" else 1, -x["heat_score"]))
     zone_order = {"momentum": 0, "accumulation": 1, "watch": 2, "neutral": 3}
     all_results.sort(key=lambda x: (zone_order.get(x["zone"], 9), -x["vol_ratio"]))
 
@@ -355,6 +356,7 @@ def main():
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "data_lineage": data_lineage,
         "trading_state": trading_state,
+        "risk_level":    trading_state,
         "warnings":     warnings_list,
         "halt_signals": halt_signals,
         "waneye":       waneye_data,

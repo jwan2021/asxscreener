@@ -1,6 +1,6 @@
 import random
 from datetime import datetime, timedelta
-from stock_analyzer import SECTORS, generate_ai_insight
+from stock_analyzer import SECTORS, SECTOR_META, generate_ai_insight
 from waneye_scraper import match_text_to_sectors
 
 def generate_mock_data(warnings_list, trading_state="active"):
@@ -188,21 +188,40 @@ def generate_mock_data(warnings_list, trading_state="active"):
         "STO": ("Santos gas project gets key environmental approval", 0.7),
         "BPT": ("Beach Energy drill results miss targets in Cooper basin", -0.5),
         "WHC": ("Whitehaven coal upgraded on thermal coal price recovery", 0.6),
+        "NST": ("Northern Star resources reports record gold production at Kalgoorlie", 0.8),
+        "EVN": ("Evolution Mining upgrades annual production target on gold price rally", 0.7),
+        "NEM": ("Newmont shares gain as gold breaks all-time highs", 0.8),
+        "BOE": ("Boss Energy completes first uranium drum shipment from Honeymoon", 0.9),
+        "PDN": ("Paladin Energy ramps up production at Langer Heinrich mine", 0.7),
+        "MP1": ("Megaport reports surging data center interconnection demand", 0.8),
+        "ALC": ("Alcidion secures major software deployment across UK hospitals", 0.6),
+        "FLT": ("Flight Centre travel bookings rebound faster than expected", 0.7),
+        "QAN": ("Qantas announces international capacity boost and fleet upgrade", 0.6)
     }
 
     mock_sectors = []
     mock_stocks = []
     
-    sector_meta = {
-        "金融银行 Banking": ("hot", "🔥 热点爆发", 85, 1.25, 0.8, ["CBA", "NAB", "WBC", "ANZ", "MQG"]),
-        "矿业资源 Mining": ("warming", "📡 资金潜入", 65, 1.15, 0.2, ["BHP", "RIO", "FMG", "S32", "MIN"]),
-        "新能源/锂矿 Lithium": ("cold", "❄️ 冷淡", 15, 0.65, -1.8, ["PLS", "LTR", "IGO", "LYC"]),
-        "科技/软件 Technology": ("mild", "📈 温和上涨", 78, 1.45, 1.5, ["XRO", "WTC", "TLX", "AD8", "APX"]),
-        "医疗健康 Healthcare": ("lagging", "🔶 跑输大盘", 45, 0.95, 0.1, ["CSL", "RMD", "COH", "SHL"]),
-        "消费/零售 Consumer": ("mild", "📈 温和上涨", 58, 1.05, 0.4, ["WES", "WOW", "COL", "JBH"]),
-        "地产/基建 Real Estate": ("cold", "❄️ 冷淡", 30, 0.82, -0.3, ["GMG", "SCG", "SGP", "GPT"]),
-        "能源 Energy": ("warming", "📡 资金潜入", 60, 1.30, 0.9, ["WDS", "STO", "BPT", "WHC"]),
+    sector_defaults = {
+        "金融银行 Banking":     ("hot", "🔥 热点爆发", 85, 1.25, 0.8),
+        "矿业资源 Mining":      ("warming", "📡 资金潜入", 65, 1.15, 0.2),
+        "黄金 Gold":            ("mild", "📈 温和上涨", 70, 1.10, 0.6),
+        "新能源/锂矿 Lithium":  ("cold", "❄️ 冷淡", 15, 0.65, -1.8),
+        "铀矿 Uranium":         ("warming", "📡 资金潜入", 62, 1.20, 0.7),
+        "科技/软件 Technology":  ("mild", "📈 温和上涨", 78, 1.45, 1.5),
+        "AI基建 AI Infra":      ("hot", "🔥 热点爆发", 88, 1.55, 1.8),
+        "医疗健康 Healthcare":   ("lagging", "🔶 跑输大盘", 45, 0.95, 0.1),
+        "消费/零售 Consumer":    ("mild", "📈 温和上涨", 58, 1.05, 0.4),
+        "地产/基建 Real Estate": ("cold", "❄️ 冷淡", 30, 0.82, -0.3),
+        "能源 Energy":          ("warming", "📡 资金潜入", 60, 1.30, 0.9),
+        "旅游博彩 Travel":      ("watch", "多头排列", 50, 1.00, 0.3)
     }
+
+    sector_meta = {}
+    for name, stocks in SECTORS.items():
+        defaults = sector_defaults.get(name, ("watch", "多头排列", 50, 1.00, 0.0))
+        short_stocks = [s.replace(".AX", "") for s in stocks]
+        sector_meta[name] = defaults + (short_stocks,)
     
     for name, (zone, signal, score, avg_vol, avg_chg, stocks) in sector_meta.items():
         sector_stocks = []
@@ -228,37 +247,44 @@ def generate_mock_data(warnings_list, trading_state="active"):
             is_momentum = ma_bullish and breakout and volume_spike and is_strong
             is_accum = was_below_ma20 and volume_spike and chg > 0
             
-            if trading_state in ["medium_risk", "high_risk"]:
-                # Exit trigger simulation: low price or high bad news or deep fall
-                is_derisk = price < 50.0 or news_sentiment < -0.3 or chg < -3.0
-                if is_derisk:
-                    s_signal = "减仓避险"
+            # 默认信号判定
+            is_v_reversal = (
+                chg > 3.0 and
+                chg_5d < -5.0 and
+                vol_ratio > 2.0
+            )
+            
+            if is_v_reversal and not has_bad_news:
+                s_signal = "V型反转 ⚡"
+                s_zone = "momentum"
+            elif is_momentum:
+                if not has_bad_news:
+                    s_signal = "主升浪 ▶"
+                    s_zone = "momentum"
+                else:
+                    s_signal = "形态突破(利空降级)"
                     s_zone = "watch"
-                elif is_momentum or is_accum:
-                    s_signal = "冻结新增 (风控)"
-                    s_zone = "momentum" if is_momentum else "accumulation"
-                elif ma_bullish:
+            elif is_accum:
+                if not has_bad_news:
+                    s_signal = "潜伏区 ◉"
+                    s_zone = "accumulation"
+                else:
+                    s_signal = "底部放量(利空降级)"
+                    s_zone = "watch"
+            elif ma_bullish:
+                if news_sentiment > 0.25:
+                    s_signal = "消息共振 ◉"
+                    s_zone = "accumulation"
+                else:
                     s_signal = "多头排列"
                     s_zone = "watch"
-                else:
-                    signal_suffix = " (轻仓)" if trading_state == "low_risk" else ""
-                    if is_momentum:
-                        if not has_bad_news:
-                            s_zone = "momentum"
-                            s_signal = "主升浪 ▶" + signal_suffix
-                        else:
-                            s_zone = "watch"
-                            s_signal = "形态突破(利空降级)"
-                    elif is_accum:
-                        if not has_bad_news:
-                            s_zone = "accumulation"
-                            s_signal = "潜伏区 ◉" + signal_suffix
-                        else:
-                            s_zone = "watch"
-                            s_signal = "底部放量(利空降级)"
-                    elif ma_bullish:
-                        s_zone = "watch"
-                        s_signal = "多头排列"
+
+            # 应用风险警告状态轻仓标记 (不熔断推荐)
+            if trading_state in ("low_risk", "medium_risk", "high_risk"):
+                if s_signal in ("主升浪 ▶", "主升浪(超买) ▶"):
+                    s_signal = "主升浪 (轻仓)"
+                elif s_signal == "潜伏区 ◉":
+                    s_signal = "潜伏区 (轻仓)"
 
             ai_desc = generate_ai_insight(sym, chg, chg_5d, vol_ratio, s_zone, ma_bullish, breakout, 1.0 + chg_5d/100, news_sentiment, headline, trading_state)
                 
@@ -293,12 +319,21 @@ def generate_mock_data(warnings_list, trading_state="active"):
         macro_bonus = 0.0
         y_trend = macro_data["yield_trend"]
         aud_trend = macro_data["aud_trend"]
-        if "Technology" in name or "Real Estate" in name:
-            macro_bonus -= y_trend * 35
+        
+        if "Technology" in name or "Real Estate" in name or "AI Infra" in name:
+            macro_bonus -= y_trend * 25
         elif "Banking" in name:
             macro_bonus += y_trend * 20
-        elif "Mining" in name or "Lithium" in name or "Energy" in name:
+        elif "Mining" in name or "Lithium" in name or "Energy" in name or "Uranium" in name:
+            macro_bonus += aud_trend * 10
+        elif "Gold" in name:
+            macro_bonus -= y_trend * 25
+        elif "Travel" in name:
             macro_bonus += aud_trend * 5
+        elif "Healthcare" in name:
+            macro_bonus -= y_trend * 20
+        elif "Consumer" in name:
+            macro_bonus -= y_trend * 15
         sent_bonus = avg_sent * 15
         
         # Apply Waneye risk/rec modifiers
@@ -309,6 +344,7 @@ def generate_mock_data(warnings_list, trading_state="active"):
 
         mock_sectors.append({
             "name":                  name,
+            "type":                  SECTOR_META.get(name, {}).get("type", "industry"),
             "up_count":              up_count,
             "down_count":            len(sector_stocks) - up_count,
             "avg_chg":               round(avg_chg, 2),
@@ -316,6 +352,14 @@ def generate_mock_data(warnings_list, trading_state="active"):
             "avg_rs_5d":             round(1.0 + (avg_chg * 2 / 100), 3),
             "avg_sentiment":         round(avg_sent, 2),
             "heat_score":            final_score,
+            "heat_breakdown": {
+                "tech_score": round(float(score), 1),
+                "rs_bonus": round(float((avg_chg * 2 / 100) * 30), 1),
+                "macro_bonus": round(float(macro_bonus), 1),
+                "sent_bonus": round(float(sent_bonus), 1),
+                "risk_penalty": round(float(penalty), 1),
+                "opportunity_boost": round(float(opt_boost), 1),
+            },
             "signal":                signal,
             "zone":                  zone,
             "stocks":                sector_stocks,

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { getT, SIGNAL_MAP, formatSectorName, translateDynamic } from '../utils/translations';
 
 export default function SectorHeatmap({ sectors, lang }) {
@@ -7,6 +7,47 @@ export default function SectorHeatmap({ sectors, lang }) {
 
   // Default to selecting the first sector to populate the Bloomberg-style panel on load
   const activeSector = selectedSector || sectors[0];
+
+  const leftRef = useRef(null);
+  const sidebarRef = useRef(null);
+  const [leftHeight, setLeftHeight] = useState(null);
+  const [isSideBySide, setIsSideBySide] = useState(true);
+
+  useEffect(() => {
+    if (!leftRef.current) return;
+    
+    const checkLayout = () => {
+      if (leftRef.current) {
+        const leftRect = leftRef.current.getBoundingClientRect();
+        setLeftHeight(leftRect.height);
+        
+        if (sidebarRef.current) {
+          const sidebarRect = sidebarRef.current.getBoundingClientRect();
+          // If the difference in top coordinates is minimal, they are side-by-side
+          setIsSideBySide(Math.abs(leftRect.top - sidebarRect.top) < 25);
+        } else {
+          setIsSideBySide(true);
+        }
+      }
+    };
+
+    const observer = new ResizeObserver(() => {
+      checkLayout();
+    });
+    
+    observer.observe(leftRef.current);
+    if (sidebarRef.current) {
+      observer.observe(sidebarRef.current);
+    }
+    
+    window.addEventListener('resize', checkLayout);
+    checkLayout();
+    
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', checkLayout);
+    };
+  }, [activeSector]);
 
   return (
     <section className="module">
@@ -20,7 +61,7 @@ export default function SectorHeatmap({ sectors, lang }) {
 
       <div className="heatmap-container" style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', alignItems: 'stretch' }}>
         {/* Left side: Heatmap cards grid */}
-        <div className="heatmap-main" style={{ flex: '3 1 600px', minWidth: '320px' }}>
+        <div ref={leftRef} className="heatmap-main" style={{ flex: '3 1 600px', minWidth: '320px' }}>
           <div className="heatmap-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '1rem' }}>
             {sectors.map(sector => (
               <SectorCard 
@@ -36,17 +77,59 @@ export default function SectorHeatmap({ sectors, lang }) {
 
         {/* Right side: Bloomberg-style analysis detail panel */}
         {activeSector && (
-          <div className="heatmap-sidebar" style={{ flex: '1 1 350px', minWidth: '320px', display: 'flex', flexDirection: 'column' }}>
+          <div 
+            ref={sidebarRef} 
+            className="heatmap-sidebar" 
+            style={{ 
+              flex: '1 1 350px', 
+              minWidth: '320px', 
+              display: 'flex', 
+              flexDirection: 'column',
+              maxHeight: isSideBySide && leftHeight ? `${leftHeight}px` : 'none'
+            }}
+          >
             <SectorDetailPanel 
               sector={activeSector} 
               lang={lang} 
               onClose={() => setSelectedSector(null)} 
+              maxHeight={isSideBySide && leftHeight ? leftHeight : null}
             />
           </div>
         )}
       </div>
     </section>
   );
+}
+
+function getHeatTooltip(sector, lang) {
+  if (!sector.heat_breakdown) return `Heat Score: ${sector.heat_score}`;
+  const hb = sector.heat_breakdown;
+  const tech = hb.tech_score !== undefined ? hb.tech_score : 0;
+  const rs = hb.rs_bonus !== undefined ? hb.rs_bonus : 0;
+  const macro = hb.macro_bonus !== undefined ? hb.macro_bonus : 0;
+  const sent = hb.sent_bonus !== undefined ? hb.sent_bonus : 0;
+  const risk = hb.risk_penalty !== undefined ? hb.risk_penalty : 0;
+  const opp = hb.opportunity_boost !== undefined ? hb.opportunity_boost : 0;
+  
+  if (lang === 'zh') {
+    return `热度分析 (总评分: ${sector.heat_score})\n` +
+           `-------------------------\n` +
+           `• 技术形态基础分: ${tech}\n` +
+           `• 相对大盘强弱奖惩: ${rs >= 0 ? '+' : ''}${rs}\n` +
+           `• 宏观环境乘数调节: ${macro >= 0 ? '+' : ''}${macro}\n` +
+           `• 板块新闻舆情调节: ${sent >= 0 ? '+' : ''}${sent}\n` +
+           `• Waneye 全球风险惩罚: -${risk}\n` +
+           `• 战术事件机会激励: +${opp}`;
+  } else {
+    return `Heat Analysis (Total: ${sector.heat_score})\n` +
+           `-------------------------\n` +
+           `• Technical Base Score: ${tech}\n` +
+           `• Relative Strength (RS): ${rs >= 0 ? '+' : ''}${rs}\n` +
+           `• Macro Multipliers: ${macro >= 0 ? '+' : ''}${macro}\n` +
+           `• News & Sentiment: ${sent >= 0 ? '+' : ''}${sent}\n` +
+           `• Global Risk Penalties: -${risk}\n` +
+           `• Tactical Opportunities: +${opp}`;
+  }
 }
 
 function SectorCard({ sector, lang, isSelected, onClick }) {
@@ -77,9 +160,11 @@ function SectorCard({ sector, lang, isSelected, onClick }) {
     <div 
       className={`sector-card ${sector.zone} ${isSelected ? 'selected' : ''}`}
       onClick={onClick}
+      title={getHeatTooltip(sector, lang)}
       style={{ 
         cursor: 'pointer', 
         borderColor: isSelected ? 'var(--cyan)' : 'var(--border)', 
+        borderStyle: sector.type === 'theme' ? 'dashed' : 'solid',
         boxShadow: isSelected ? '0 0 15px rgba(99, 179, 237, 0.25)' : '',
         transform: isSelected ? 'translateY(-2px)' : 'none'
       }}
@@ -142,7 +227,7 @@ function SectorCard({ sector, lang, isSelected, onClick }) {
   );
 }
 
-function SectorDetailPanel({ sector, lang, onClose }) {
+function SectorDetailPanel({ sector, lang, onClose, maxHeight }) {
   const t = getT(lang);
   const translatedSignal = SIGNAL_MAP[lang]?.[sector.signal] || sector.signal;
   
@@ -154,7 +239,9 @@ function SectorDetailPanel({ sector, lang, onClose }) {
       padding: '1.25rem',
       position: 'relative',
       boxShadow: '0 8px 32px rgba(0,0,0,0.3)',
-      height: '500px',
+      height: '100%',
+      minHeight: '500px',
+      maxHeight: maxHeight ? `${maxHeight}px` : 'none',
       display: 'flex',
       flexDirection: 'column',
       gap: '1rem',
