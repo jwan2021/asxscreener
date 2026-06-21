@@ -58,14 +58,24 @@ The Recommendation Engine processes technical, macro, and sentiment data to clas
 #### 3.1 Indicators Calculation
 For each stock, the analyzer calculates four key dimensions:
 1.  **Trend System (MA)**: Simple Moving Averages are computed for $5$, $10$, $20$, and $60$ trading days.
-    $$\text{MA}_N = \frac{1}{N}\sum_{i=0}^{N-1} \text{Close}_{t-i}$$
+    ```math
+    \text{MA}_{N} = \frac{1}{N}\sum_{i=0}^{N-1} \text{Close}_{t-i}
+    ```
 2.  **Relative Strength (RS Ratio)**: Evaluated relative to the benchmark index (typically `^AORD` or sector indexes).
-    $$\text{RS Ratio}_{Nd} = \frac{1 + \text{Return}_{\text{Stock}, Nd}}{1 + \text{Return}_{\text{Index}, Nd}}$$
+    ```math
+    \text{RS Ratio}_{Nd} = \frac{1 + \text{Return}_{\text{Stock}, Nd}}{1 + \text{Return}_{\text{Index}, Nd}}
+    ```
 3.  **Volume Ratio**: The current volume relative to its 20-day historical average.
-    $$\text{Volume Ratio} = \frac{\text{Volume}_t}{\frac{1}{20}\sum_{i=1}^{20} \text{Volume}_{t-i}}$$
+    ```math
+    \text{Volume Ratio} = \frac{\text{Volume}_{t}}{\frac{1}{20}\sum_{i=1}^{20} \text{Volume}_{t-i}}
+    ```
 4.  **ATR Percentile**: Used to measure current breakout volatility relative to price.
-    $$\text{ATR}_{14} = \text{Rolling Max}(\text{High}, 14) - \text{Rolling Min}(\text{Low}, 14)$$
-    $$\text{ATR Pct} = \frac{\text{ATR}_{14}}{\text{Close}_t} \times 100$$
+    ```math
+    \text{ATR}_{14} = \text{Rolling Max}(\text{High}, 14) - \text{Rolling Min}(\text{Low}, 14)
+    ```
+    ```math
+    \text{ATR Pct} = \frac{\text{ATR}_{14}}{\text{Close}_{t}} \times 100
+    ```
 
 #### 3.2 Signal Triggering Rules
 During scanning, stocks are classified using the following technical setups:
@@ -96,9 +106,9 @@ graph TD
 ```
 
 1.  **Momentum Breakout ▶**
-    *   *Required Core*: `breakout` is `True` ($\text{Close}_t > \max(\text{High}_{t-1}, \dots, \text{High}_{t-21})$) AND $\text{ATR Pct} > 2.0\%$.
+    *   *Required Core*: `breakout` is `True` ($\text{Close}_{t} > \max(\text{High}_{t-1}, \dots, \text{High}_{t-21})$) AND $\text{ATR Pct} > 2.0\%$.
     *   *Auxiliary Conditions*: At least 2 of the following 3 must hold:
-        1.  `ma_bullish`: $\text{MA}_5 > \text{MA}_{10} > \text{MA}_{20}$ and $\text{Close}_t > \text{MA}_5$.
+        1.  `ma_bullish`: $\text{MA}_{5} > \text{MA}_{10} > \text{MA}_{20}$ and $\text{Close}_{t} > \text{MA}_{5}$.
         2.  `breakout_vol_spike`: Volume percentile $Rank\% > \text{vol\_percentile\_threshold}$ (0.70 default, 0.75 low risk).
         3.  `is_strong`: $\text{RS Ratio}_{5d} > \text{rs\_threshold}$ (1.01 default, 1.03 low risk).
     *   *Exceptions*:
@@ -108,17 +118,17 @@ graph TD
     *   *Conditions*:
         1.  `recently_below_ma20`: Stock price crossed below $\text{MA}_{20}$ in the past 10 days (filters out high-flying stocks).
         2.  `accum_vol_spike`: $\text{Volume Ratio} > \text{accum\_spike\_threshold}$ (0.80 default, 1.00 low risk).
-        3.  $\text{Change\%}_t > 0$ (must close positive on the trigger day).
+        3.  $\text{Change\%}_{t} > 0$ (must close positive on the trigger day).
         4.  $\text{RS Ratio}_{5d} > \text{rs\_threshold}$ (relative strength check).
-        5.  `price_above_floor`: Price is stabilized ($\text{Close}_t > 60\text{d Low} \times 1.05$).
-        6.  `stabilization`: At least 2 up-days out of the last 5 days, OR daily low is rising ($\text{Low}_t > \text{Low}_{t-5}$).
+        5.  `price_above_floor`: Price is stabilized ($\text{Close}_{t} > 60\text{d Low} \times 1.05$).
+        6.  `stabilization`: At least 2 up-days out of the last 5 days, OR daily low is rising ($\text{Low}_{t} > \text{Low}_{t-5}$).
     *   *Exceptions*: Downgrades to **Bottom Vol Spike (Sentiment Downgrade)** if active bad news is present.
 3.  **V-Reversal ⚡**
     *   *Conditions*:
-        1.  Sharp rebound: $\text{Change\%}_t > 3.0\%$.
+        1.  Sharp rebound: $\text{Change\%}_{t} > 3.0\%$.
         2.  Deep sell-off context: 5-day return $\text{Change\%}_{5d} < -5.0\%$.
         3.  Significant volume support: $\text{Volume Ratio} > 2.0$.
-        4.  Recovers major trendline: $\text{Close}_t > \text{MA}_{20}$.
+        4.  Recovers major trendline: $\text{Close}_{t} > \text{MA}_{20}$.
         5.  Must not have bad news.
 4.  **News Resonance ◉**
     *   *Conditions*: `ma_bullish` is `True` and `sentiment_value` $> 0.25$ (highly positive news).
@@ -146,16 +156,28 @@ graph TD
 Each sector's metrics are weighted by the relative turnover of its constituent stocks to focus on liquid market leaders.
 
 #### 4.1 Turnover-Weighted Sector Stats
-$$\text{Weight}_s = \frac{\text{Turnover}_s}{\sum_{k \in \text{Sector}} \text{Turnover}_k}$$
-$$\text{Sector Avg Change} = \sum_{s \in \text{Sector}} \text{Change\%}_s \times \text{Weight}_s$$
+```math
+\text{Weight}_{s} = \frac{\text{Turnover}_{s}}{\sum_{k \in \text{Sector}} \text{Turnover}_{k}}
+```
+```math
+\text{Sector Avg Change} = \sum_{s \in \text{Sector}} \text{Change\%}_{s} \times \text{Weight}_{s}
+```
 
 #### 4.2 Heat Score Formula
 The sector heat score ($0-100$) is computed as follows:
 
-$$\text{Base Score} = (\text{Avg Change} \times 6) + (\text{Avg Vol Ratio} \times 15) + (N_{\text{momentum}} \times 15) + (N_{\text{accumulation}} \times 10)$$
-$$\text{RS Bonus} = (\text{Avg RS}_{5d} - 1.0) \times 30$$
-$$\text{Capped Base} = \min(70.0, \max(0.0, \text{Base Score} + \text{RS Bonus}))$$
-$$\text{Heat Score} = \min(100, \max(0, \text{Capped Base} + \text{Macro Bonus} + \text{Sent Bonus} - \text{Risk Penalty} + \text{Opportunity Boost}))$$
+```math
+\text{Base Score} = (\text{Avg Change} \times 6) + (\text{Avg Vol Ratio} \times 15) + (N_{\text{momentum}} \times 15) + (N_{\text{accumulation}} \times 10)
+```
+```math
+\text{RS Bonus} = (\text{Avg RS}_{5d} - 1.0) \times 30
+```
+```math
+\text{Capped Base} = \min(70.0, \max(0.0, \text{Base Score} + \text{RS Bonus}))
+```
+```math
+\text{Heat Score} = \min(100, \max(0, \text{Capped Base} + \text{Macro Bonus} + \text{Sent Bonus} - \text{Risk Penalty} + \text{Opportunity Boost}))
+```
 
 *   **Macro Bonus**: Adjusts for treasury yield trends and AUD currency strength using sector multipliers:
     *   *Technology / Real Estate*: negative yield coefficient (valuation pressure).
@@ -189,18 +211,28 @@ The backtesting system is organized as a 2x3 matrix crossing two **Evaluation Mo
 *   **Holding Windows**: Stand-alone returns are evaluated over holding periods of $1$, $3$, $5$, and $10$ trading days post-signal.
 *   **Theoretical Returns (Close-to-Close)**:
     Purchased at the close price of the signal date $t$, and sold at the close price of day $t+N$:
-    $$\text{Return}_{\text{theo}, Nd} = \frac{\text{Close}_{t+N} - \text{Close}_t}{\text{Close}_t} \times 100$$
+    ```math
+    \text{Return}_{\text{theo}, Nd} = \frac{\text{Close}_{t+N} - \text{Close}_{t}}{\text{Close}_{t}} \times 100
+    ```
 *   **Executable Returns (Next Open-to-Close)**:
     Purchased at the open price of the next trading day $t+1$, and sold at the close price of day $t+N$ to simulate realistic execution slippage:
-    $$\text{Return}_{\text{exec}, Nd} = \frac{\text{Close}_{t+N} - \text{Open}_{t+1}}{\text{Open}_{t+1}} \times 100$$
+    ```math
+    \text{Return}_{\text{exec}, Nd} = \frac{\text{Close}_{t+N} - \text{Open}_{t+1}}{\text{Open}_{t+1}} \times 100
+    ```
 *   **Transaction Cost Deduction**:
     A double-sided transaction cost of $0.40\%$ ($\text{Double Cost}$) is subtracted from both gross returns and alpha calculations to yield Net metrics:
-    $$\text{Return}_{\text{net}} = \text{Return}_{\text{gross}} - \text{Double Cost}$$
-    $$\text{Alpha}_{\text{net}} = (\text{Return}_{\text{gross}} - \text{Return}_{\text{benchmark}}) - \text{Double Cost}$$
+    ```math
+    \text{Return}_{\text{net}} = \text{Return}_{\text{gross}} - \text{Double Cost}
+    ```
+    ```math
+    \text{Alpha}_{\text{net}} = (\text{Return}_{\text{gross}} - \text{Return}_{\text{benchmark}}) - \text{Double Cost}
+    ```
 
 #### 6.2 Sector Signal Backtest
 *   **Sector-Level Return**: The average daily return of all active component stocks in the sector is computed first:
-    $$\text{Sector Return}_{t} = \frac{1}{K} \sum_{s \in \text{Sector}} \text{Return}_{s, t}$$
+    ```math
+    \text{Sector Return}_{t} = \frac{1}{K} \sum_{s \in \text{Sector}} \text{Return}_{s, t}
+    ```
 *   **Holding Windows**: Sector returns are evaluated over holding windows of $1$, $3$, $5$, and $10$ trading days post-sector signal trigger.
 *   **Transaction Cost Deduction**: Just like stock-level signals, a double-sided $0.40\%$ fee is subtracted to calculate net average sector returns and alpha outperformance against the sector-specific benchmark.
 
@@ -212,7 +244,9 @@ This simulates a real, capital-constrained trading account implementing the stra
     The Top-5 (`top_n=5`) stock signals are selected for portfolio rebalancing.
 2.  **Asset Allocation**: Capital is divided equally ($20\%$ per stock).
 3.  **Compounding Equity Curve**: The daily portfolio equity compounds forward:
-    $$\text{Equity}_{t} = \text{Equity}_{t-1} \times \left(1 + \frac{\sum_{i=1}^{M} \text{Return}_{i} - \text{Double Cost}}{M}\right)$$
+    ```math
+    \text{Equity}_{t} = \text{Equity}_{t-1} \times \left(1 + \frac{\sum_{i=1}^{M} \text{Return}_{i} - \text{Double Cost}}{M}\right)
+    ```
     *   $M$: Sample size of valid assets selected.
     *   $\text{Double Cost}$: Total transaction friction of $0.4\%$ ($0.2\%$ buy, $0.2\%$ sell).
 4.  **Evaluation Metrics**: Evaluated over holding windows of $1$, $3$, $5$, and $10$ days.
