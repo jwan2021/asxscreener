@@ -43,7 +43,7 @@ The system's behavior is controlled by a central parameters map defining indicat
 ### 2. Configuration Fingerprints & Version Control
 The algorithm version is dynamically computed based on the combination of a base semantic version and an 8-character MD5 hash representing the state of the centralized parameters dictionary (`STRATEGY_CONFIG`):
 
-$$\text{Version String} = \text{BASE\_ALGO\_VERSION} - \text{MD5}(\text{STRATEGY\_CONFIG})[:8]$$
+`Version String = BASE_ALGO_VERSION - MD5(STRATEGY_CONFIG)[:8]`
 
 For this build, the base version is **v1.2.0** and the configuration fingerprint is **19aa7e71**. This guarantees parameter-to-build binding, meaning any modification to thresholds in `strategy_config.py` automatically updates the version string.
 
@@ -208,7 +208,7 @@ The backtesting system is organized as a 2x3 matrix crossing two **Evaluation Mo
 This simulates a real, capital-constrained trading account implementing the strategy daily. Both engines leverage `backtest_portfolio.py` to run this simulation.
 
 1.  **Candidate Selection**: On each signal date, active signals are sorted by their `composite_score` in descending order:
-    $$\text{Composite Score} = \text{heat\_score} + \text{vol\_ratio} + \text{rs\_ratio\_5d}$$
+    `Composite Score = heat_score + vol_ratio + rs_ratio_5d`
     The Top-5 (`top_n=5`) stock signals are selected for portfolio rebalancing.
 2.  **Asset Allocation**: Capital is divided equally ($20\%$ per stock).
 3.  **Compounding Equity Curve**: The daily portfolio equity compounds forward:
