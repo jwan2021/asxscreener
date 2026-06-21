@@ -1,5 +1,10 @@
-import React, { useState, useMemo } from 'react';
-import { getT, SIGNAL_MAP, formatSectorName } from '../utils/translations';
+import React, { useState, useMemo, useEffect } from 'react';
+import { getT, formatSectorName } from '../utils/translations';
+import BvFilterPanel from './bv_FilterPanel';
+import BvMetricCardGrid from './bv_MetricCardGrid';
+import BvStatsBreakdown from './bv_StatsBreakdown';
+import BvReturnsCurveChart from './bv_ReturnsCurveChart';
+import BvSignalHistoryTable from './bv_SignalHistoryTable';
 
 export default function BacktestView({ 
   backtestData, 
@@ -40,18 +45,21 @@ export default function BacktestView({
   }, [logs, sector_logs]);
 
   const maxDateStr = datesSorted[datesSorted.length - 1] || new Date().toISOString().split('T')[0];
+  const earliestDateStr = datesSorted[0] || '2026-04-27';
   
-  const defaultStartDateStr = useMemo(() => {
-    if (datesSorted.length === 0) return '';
-    const maxDate = new Date(maxDateStr);
-    maxDate.setDate(maxDate.getDate() - 30);
-    return maxDate.toISOString().split('T')[0];
-  }, [maxDateStr, datesSorted]);
+  const defaultStartDateStr = earliestDateStr;
 
   // --- Common Filters State ---
   const [filterDate, setFilterDate] = useState('');
   const [filterStartDate, setFilterStartDate] = useState(defaultStartDateStr);
   const [filterEndDate, setFilterEndDate] = useState(maxDateStr);
+
+  // Synchronize state when backtestData changes (e.g., toggling between Audit and Replay modes, or version changes)
+  useEffect(() => {
+    setFilterStartDate(defaultStartDateStr);
+    setFilterEndDate(maxDateStr);
+    setFilterDate('');
+  }, [backtestData, defaultStartDateStr, maxDateStr]);
 
   // --- 1. Stock Specific States & Logic ---
   const [filterTicker, setFilterTicker] = useState('');
@@ -277,6 +285,25 @@ export default function BacktestView({
             : (lang === 'zh' ? '策略历史重放：以最新策略量化规则为基础，对过去两年历史交易数据进行滑动窗口重跑，模拟如果当时使用该规则会产生的信号与收益表现。' : 'Strategy Replay: Steps through 2-year daily historical records and simulates triggers of the current strategy rules, strictly avoiding look-ahead bias.')
           }
         </p>
+        
+        {/* Launch Date & AI Sentiment Warning Note (Only for Replay Mode) */}
+        {backtestMode === 'replay' && (
+          <div style={{ 
+            marginTop: '0.8rem', 
+            fontSize: '0.78rem', 
+            color: 'var(--gold)', 
+            background: 'rgba(246, 201, 14, 0.04)', 
+            border: '1px dashed rgba(246, 201, 14, 0.3)',
+            padding: '0.6rem 0.85rem',
+            borderRadius: '4px',
+            lineHeight: 1.4
+          }}>
+            {lang === 'zh' 
+              ? '💡 系统说明：本系统于 2026-06-19 正式上线。在此日期前的“策略历史重放”仅基于纯技术指标规则（如RSI、MA等）进行模拟分析；2026-06-19 及之后的信号回测才包含真实的 AI 新闻舆情综合打分。'
+              : '💡 System Note: The system officially launched on 2026-06-19. "Strategy Replay" before this date is simulated purely based on technical indicators (e.g., RSI, MA); live AI news sentiment composite scores are only integrated starting from 2026-06-19.'
+            }
+          </div>
+        )}
       </div>
 
       {/* Backtesting Mode Selector (Audit vs Replay) */}
@@ -430,920 +457,88 @@ export default function BacktestView({
         )}
         {activeTab === 'portfolio' && (
           lang === 'zh' 
-            ? '💡 等权组合回测：模拟一个真实的交易资金账户。如果某天触发了 10 只股票信号，策略会根据个股的技术面综合得分优选前 5 只（Top-5），等资金比例配资，进行每日滚动调仓，并以复利计算资产净值曲线（Equity Curve），扣除双边交易磨损。用于评估“实盘多股组合轮动的真实投资收益与最大回撤”。'
-            : '💡 Portfolio Backtest: Simulates a real-money trading account. If 10 stocks trigger signals, it picks the Top-5 by technical scores, allocates capital equally, rebalances daily, compounds net asset value (Equity Curve), and deducts transaction costs. Measures "practical portfolio rotation returns and drawdowns".'
+            ? '💡 等权组合回测：模拟一个真实的交易资金账户。如果某天触发了 10 只股票信号，策略会根据个股的技术面综合得分优选前 5 只（Top-5），等资金比例配资，进行每日滚动调仓，并以复利计算资产净值曲线（Equity Curve），扣除双边交易磨损。注：本模式下日期筛选不可用（因组合收益和回撤计算涉及连续时间序列，且为确保技术指标MA60等计算连贯性需扣除前置 60 个交易日预热）。'
+            : '💡 Portfolio Backtest: Simulates a real-money trading account. If 10 stocks trigger signals, it picks the Top-5 by technical scores, allocates capital equally, rebalances daily, compounds net asset value (Equity Curve), and deducts transaction costs. Note: Date filtering is disabled in this mode (as portfolio returns and drawdowns are computed on a continuous time series, and 60 trading days are deducted for technical indicator MA60 warm-up).'
         )}
       </div>
 
       {/* 2. Dynamic Filter Panel */}
-      <div className="filter-panel" style={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        gap: '1rem',
-        padding: '1rem 1.25rem',
-        background: 'var(--bg-card)',
-        border: '1px solid var(--border)',
-        borderRadius: 'var(--radius-md)',
-        alignItems: 'center'
-      }}>
-        {/* Ticker Input (Only Stock Tab) */}
-        {activeTab === 'stock' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-            <label style={{ fontSize: '0.72rem', color: 'var(--text-2)', fontWeight: 600 }}>
-              {lang === 'zh' ? '输入/选择股票代码' : 'Stock Symbol'}
-            </label>
-            <input 
-              type="text" 
-              placeholder="e.g. CBA" 
-              value={filterTicker} 
-              onChange={(e) => setFilterTicker(e.target.value)} 
-              list="ticker-list"
-              style={{
-                background: 'var(--bg-hover)',
-                border: '1px solid var(--border)',
-                borderRadius: '4px',
-                padding: '0.4rem 0.6rem',
-                color: 'var(--text-1)',
-                fontSize: '0.8rem',
-                fontFamily: 'var(--mono)',
-                width: '150px'
-              }}
-            />
-            <datalist id="ticker-list">
-              {uniqueSymbols.map(sym => <option key={sym} value={sym} />)}
-            </datalist>
-          </div>
-        )}
-
-        {/* Sector Input (Only Sector Tab) */}
-        {activeTab === 'sector' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-            <label style={{ fontSize: '0.72rem', color: 'var(--text-2)', fontWeight: 600 }}>
-              {lang === 'zh' ? '输入/选择板块名称' : 'Sector Name'}
-            </label>
-            <input 
-              type="text" 
-              placeholder="e.g. Mining" 
-              value={filterSector} 
-              onChange={(e) => setFilterSector(e.target.value)} 
-              list="sector-filter-list"
-              style={{
-                background: 'var(--bg-hover)',
-                border: '1px solid var(--border)',
-                borderRadius: '4px',
-                padding: '0.4rem 0.6rem',
-                color: 'var(--text-1)',
-                fontSize: '0.8rem',
-                width: '180px'
-              }}
-            />
-            <datalist id="sector-filter-list">
-              {uniqueSectors.map(sec => <option key={sec} value={formatSectorName(sec, lang)} />)}
-            </datalist>
-          </div>
-        )}
-
-        {/* Specific Date Filter */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-          <label style={{ fontSize: '0.72rem', color: 'var(--text-2)', fontWeight: 600 }}>
-            {lang === 'zh' ? '信号出现日期' : 'Signal Date'}
-          </label>
-          <input 
-            type="date" 
-            value={filterDate} 
-            onChange={(e) => setFilterDate(e.target.value)} 
-            list="signal-date-list"
-            style={{
-              background: 'var(--bg-hover)',
-              border: '1px solid var(--border)',
-              borderRadius: '4px',
-              padding: '0.4rem 0.6rem',
-              color: 'var(--text-1)',
-              fontSize: '0.8rem',
-              fontFamily: 'var(--mono)',
-              width: '150px'
-            }}
-          />
-          <datalist id="signal-date-list">
-            {datesSorted.map(d => <option key={d} value={d} />)}
-          </datalist>
-        </div>
-
-        {/* Start Date */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-          <label style={{ fontSize: '0.72rem', color: filterDate ? 'var(--text-3)' : 'var(--text-2)', fontWeight: 600 }}>
-            {lang === 'zh' ? '开始日期' : 'Start Date'}
-          </label>
-          <input 
-            type="date" 
-            value={filterStartDate} 
-            onChange={(e) => setFilterStartDate(e.target.value)} 
-            disabled={!!filterDate}
-            style={{
-              background: filterDate ? 'var(--bg-card-subtle)' : 'var(--bg-hover)',
-              border: '1px solid var(--border)',
-              borderRadius: '4px',
-              padding: '0.4rem 0.6rem',
-              color: filterDate ? 'var(--text-3)' : 'var(--text-1)',
-              fontSize: '0.8rem',
-              fontFamily: 'var(--mono)',
-              opacity: filterDate ? 0.5 : 1,
-              cursor: filterDate ? 'not-allowed' : 'auto'
-            }}
-          />
-        </div>
-
-        {/* End Date */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-          <label style={{ fontSize: '0.72rem', color: filterDate ? 'var(--text-3)' : 'var(--text-2)', fontWeight: 600 }}>
-            {lang === 'zh' ? '结束日期' : 'End Date'}
-          </label>
-          <input 
-            type="date" 
-            value={filterEndDate} 
-            onChange={(e) => setFilterEndDate(e.target.value)} 
-            disabled={!!filterDate}
-            style={{
-              background: filterDate ? 'var(--bg-card-subtle)' : 'var(--bg-hover)',
-              border: '1px solid var(--border)',
-              borderRadius: '4px',
-              padding: '0.4rem 0.6rem',
-              color: filterDate ? 'var(--text-3)' : 'var(--text-1)',
-              fontSize: '0.8rem',
-              fontFamily: 'var(--mono)',
-              opacity: filterDate ? 0.5 : 1,
-              cursor: filterDate ? 'not-allowed' : 'auto'
-            }}
-          />
-        </div>
-
-        {/* Return Type Toggle */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-          <label style={{ fontSize: '0.72rem', color: 'var(--text-2)', fontWeight: 600 }}>
-            {lang === 'zh' ? '收益计算口径' : 'Return Model'}
-          </label>
-          <div style={{ display: 'flex', gap: '2px', background: 'rgba(0,0,0,0.2)', padding: '2px', borderRadius: '4px', border: '1px solid var(--border)' }}>
-            <button
-              onClick={() => setReturnType('executable')}
-              style={{
-                background: returnType === 'executable' ? 'var(--cyan)' : 'transparent',
-                color: returnType === 'executable' ? 'black' : 'var(--text-2)',
-                border: 'none',
-                padding: '0.35rem 0.6rem',
-                fontSize: '0.75rem',
-                fontWeight: 600,
-                borderRadius: '3px',
-                cursor: 'pointer',
-                transition: 'all 0.2s'
-              }}
-            >
-              {lang === 'zh' ? '可执行收益' : 'Executable'}
-            </button>
-            <button
-              onClick={() => setReturnType('theoretical')}
-              style={{
-                background: returnType === 'theoretical' ? 'var(--cyan)' : 'transparent',
-                color: returnType === 'theoretical' ? 'black' : 'var(--text-2)',
-                border: 'none',
-                padding: '0.35rem 0.6rem',
-                fontSize: '0.75rem',
-                fontWeight: 600,
-                borderRadius: '3px',
-                cursor: 'pointer',
-                transition: 'all 0.2s'
-              }}
-            >
-              {lang === 'zh' ? '理论收益' : 'Theoretical'}
-            </button>
-          </div>
-        </div>
-
-        {/* Version Selector */}
-        {versionsData && versionsData.versions && versionsData.versions.length > 0 && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-            <label style={{ fontSize: '0.72rem', color: 'var(--text-2)', fontWeight: 600 }}>
-              {lang === 'zh' ? '回测参数版本' : 'Strategy Version'}
-            </label>
-            <select
-              value={selectedVersion}
-              onChange={(e) => onVersionChange(e.target.value)}
-              style={{
-                background: 'var(--bg-hover)',
-                border: '1px solid var(--border)',
-                borderRadius: '4px',
-                padding: '0.4rem 0.6rem',
-                color: 'var(--text-1)',
-                fontSize: '0.8rem',
-                fontFamily: 'var(--mono)',
-                width: '180px',
-                cursor: 'pointer'
-              }}
-            >
-              {versionsData.versions.map(v => (
-                <option key={v} value={v} style={{ background: 'var(--bg-card)', color: 'var(--text-1)' }}>
-                  {v === versionsData.latest ? `${v} (${lang === 'zh' ? '当前最新' : 'Latest'})` : v}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-
-        {/* Reset button */}
-        <button 
-          onClick={() => {
-            setFilterTicker('');
-            setFilterSector('');
-            setFilterDate('');
-            setFilterStartDate(defaultStartDateStr);
-            setFilterEndDate(maxDateStr);
-          }}
-          style={{
-            alignSelf: 'flex-end',
-            background: 'rgba(255,255,255,0.05)',
-            border: '1px solid var(--border)',
-            color: 'var(--text-1)',
-            padding: '0.45rem 1rem',
-            borderRadius: '4px',
-            cursor: 'pointer',
-            fontSize: '0.8rem',
-            transition: 'background 0.2s'
-          }}
-          onMouseEnter={(e) => e.target.style.background = 'rgba(255,255,255,0.1)'}
-          onMouseLeave={(e) => e.target.style.background = 'rgba(255,255,255,0.05)'}
-        >
-          {lang === 'zh' ? '重置' : 'Reset'}
-        </button>
-      </div>
+      <BvFilterPanel
+        activeTab={activeTab}
+        lang={lang}
+        filterTicker={filterTicker}
+        setFilterTicker={setFilterTicker}
+        filterSector={filterSector}
+        setFilterSector={setFilterSector}
+        filterDate={filterDate}
+        setFilterDate={setFilterDate}
+        filterStartDate={filterStartDate}
+        setFilterStartDate={setFilterStartDate}
+        filterEndDate={filterEndDate}
+        setFilterEndDate={setFilterEndDate}
+        returnType={returnType}
+        setReturnType={setReturnType}
+        selectedVersion={selectedVersion}
+        onVersionChange={onVersionChange}
+        versionsData={versionsData}
+        defaultStartDateStr={defaultStartDateStr}
+        maxDateStr={maxDateStr}
+        earliestDateStr={earliestDateStr}
+        uniqueSymbols={uniqueSymbols}
+        uniqueSectors={uniqueSectors}
+        datesSorted={datesSorted}
+        formatSectorName={formatSectorName}
+      />
 
       {/* 3. Overall Stats Cards Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.25rem' }}>
-        
-        {/* Card: Total signals / Portfolio Days */}
-        <div className="metric-card" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: '1.25rem', borderLeft: '4px solid var(--border)' }}>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-2)', textTransform: 'uppercase', marginBottom: '0.5rem' }}>
-            {activeTab === 'portfolio' 
-              ? (lang === 'zh' ? '组合调仓天数' : 'Portfolio Days') 
-              : t('totalSignalsLabel')}
-          </div>
-          <div className="font-mono" style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--text-1)' }}>
-            {activeTab === 'stock' && computedStats.total}
-            {activeTab === 'sector' && computedSectorStats.total}
-            {activeTab === 'portfolio' && (backtestData.portfolio_logs?.length || 0)}
-          </div>
-          <div style={{ fontSize: '0.68rem', color: 'var(--text-3)', marginTop: '0.35rem' }}>
-            {activeTab === 'portfolio' 
-              ? (lang === 'zh' ? '有触发信号的调仓交易日' : 'Trading days with alerts') 
-              : 'Filtered signal events'}
-          </div>
-        </div>
-
-        {/* Cards for periods */}
-        {periods.map(p => {
-          let stats = { win_rate: 0, avg_return: 0, sample_size: 0, max_drawdown: 0 };
-          if (activeTab === 'stock') {
-            stats = computedStats.overall[p] || stats;
-          } else if (activeTab === 'sector') {
-            stats = computedSectorStats.overall[p] || stats;
-          } else if (activeTab === 'portfolio') {
-            const pStats = backtestData.portfolio_stats?.[p] || {};
-            const isExec = returnType === 'executable';
-            stats = {
-              win_rate: isExec ? pStats.win_rate_executable : pStats.win_rate,
-              avg_return: isExec ? pStats.avg_return_executable : pStats.avg_return,
-              sample_size: pStats.sample_size || 0,
-              max_drawdown: isExec ? pStats.max_drawdown_executable : pStats.max_drawdown
-            };
-          }
-
-          return (
-            <div key={p} className="metric-card" style={{ 
-              background: 'var(--bg-card)', 
-              border: '1px solid var(--border)', 
-              borderRadius: 'var(--radius-md)', 
-              padding: '1.25rem', 
-              borderLeft: `4px solid ${stats.avg_return >= 0 ? 'var(--green)' : 'var(--red)'}` 
-            }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--cyan)' }}>{p.toUpperCase()} {t('holdingDays')}</span>
-                <div style={{ display: 'flex', alignItems: 'center' }}>
-                  <span className="font-mono" style={{ fontSize: '0.68rem', color: 'var(--text-3)' }}>N={stats.sample_size}</span>
-                  {stats.sample_size > 0 && getConfidenceBadge(stats.sample_size)}
-                </div>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem' }}>
-                <span className="font-mono" style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--text-1)' }}>{stats.win_rate}%</span>
-                <span style={{ fontSize: '0.72rem', color: 'var(--text-2)' }}>Win</span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginTop: '0.3rem', fontSize: '0.8rem' }}>
-                <span style={{ color: 'var(--text-2)' }}>{t('avgReturnLabel')}:</span>
-                <span className={`font-mono ${getReturnClass(stats.avg_return)}`} style={{ fontWeight: 700 }}>
-                  {formatReturn(stats.avg_return)}
-                </span>
-              </div>
-              {activeTab === 'portfolio' && stats.max_drawdown !== undefined && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginTop: '0.2rem', fontSize: '0.75rem' }}>
-                  <span style={{ color: 'var(--text-3)' }}>{lang === 'zh' ? '最大回撤' : 'Max DD'}:</span>
-                  <span className="font-mono" style={{ fontWeight: 600, color: 'var(--red)' }}>
-                    {stats.max_drawdown.toFixed(2)}%
-                  </span>
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
+      <BvMetricCardGrid
+        activeTab={activeTab}
+        lang={lang}
+        t={t}
+        computedStats={computedStats}
+        computedSectorStats={computedSectorStats}
+        backtestData={backtestData}
+        periods={periods}
+        returnType={returnType}
+      />
 
       {/* 4. Zone/Sector Breakdown Table & SVG Curves */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1.5rem', alignItems: 'stretch' }}>
-        
-        {/* Left column: Breakdown metrics */}
-        <div className="module" style={{ height: '100%' }}>
-          <div className="section-header" style={{ marginBottom: '1rem' }}>
-            <div className="section-icon">
-              {activeTab === 'stock' ? '📈' : (activeTab === 'sector' ? '📂' : '💼')}
-            </div>
-            <div>
-              <div className="section-title">
-                {activeTab === 'stock' && t('radarAccuracy')}
-                {activeTab === 'sector' && (lang === 'zh' ? '核心板块回测胜率' : 'Sector Core Win Rates')}
-                {activeTab === 'portfolio' && (lang === 'zh' ? '组合业绩详情' : 'Portfolio Metrics Details')}
-              </div>
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-            {activeTab === 'stock' && (
-              <>
-                {/* Momentum confirmation */}
-                <div style={{ background: 'rgba(255,255,255,0.01)', border: '1px solid rgba(255,255,255,0.03)', padding: '1rem', borderRadius: 'var(--radius-sm)' }}>
-                  <h4 style={{ margin: '0 0 0.75rem 0', color: 'var(--green)', fontSize: '0.85rem', fontWeight: 700, borderBottom: '1px solid rgba(34, 217, 138, 0.15)', paddingBottom: '0.3rem' }}>
-                    🚀 {t('momentumZone')}
-                  </h4>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.5rem', textAlign: 'center' }}>
-                    {periods.map(p => {
-                      const data = computedStats.by_zone['momentum']?.[p] || { win_rate: 0, avg_return: 0 };
-                      return (
-                        <div key={p}>
-                          <div style={{ fontSize: '0.62rem', color: 'var(--text-2)', textTransform: 'uppercase' }}>{p}</div>
-                          <div className="font-mono" style={{ fontSize: '0.85rem', fontWeight: 700, margin: '0.15rem 0' }}>{data.win_rate}%</div>
-                          <div className={`font-mono ${getReturnClass(data.avg_return)}`} style={{ fontSize: '0.7rem' }}>{formatReturn(data.avg_return)}</div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Capital Accumulation */}
-                <div style={{ background: 'rgba(255,255,255,0.01)', border: '1px solid rgba(255,255,255,0.03)', padding: '1rem', borderRadius: 'var(--radius-sm)' }}>
-                  <h4 style={{ margin: '0 0 0.75rem 0', color: 'var(--gold)', fontSize: '0.85rem', fontWeight: 700, borderBottom: '1px solid rgba(246, 201, 14, 0.15)', paddingBottom: '0.3rem' }}>
-                    ◉ {t('accumZone')}
-                  </h4>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.5rem', textAlign: 'center' }}>
-                    {periods.map(p => {
-                      const data = computedStats.by_zone['accumulation']?.[p] || { win_rate: 0, avg_return: 0 };
-                      return (
-                        <div key={p}>
-                          <div style={{ fontSize: '0.62rem', color: 'var(--text-2)', textTransform: 'uppercase' }}>{p}</div>
-                          <div className="font-mono" style={{ fontSize: '0.85rem', fontWeight: 700, margin: '0.15rem 0' }}>{data.win_rate}%</div>
-                          <div className={`font-mono ${getReturnClass(data.avg_return)}`} style={{ fontSize: '0.7rem' }}>{formatReturn(data.avg_return)}</div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </>
-            )}
-
-            {activeTab === 'sector' && (
-              // Sector core list breakdown
-              <div className="custom-scrollbar" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', maxHeight: '300px', overflowY: 'auto', paddingRight: '0.25rem' }}>
-                {uniqueSectors.map(sec => {
-                  const secOverall = computedSectorStats.by_sector[sec];
-                  const d_10d = secOverall?.['10d'] || { win_rate: 0, avg_return: 0 };
-                  const d_5d = secOverall?.['5d'] || { win_rate: 0, avg_return: 0 };
-                  
-                  return (
-                    <div key={sec} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(255,255,255,0.01)', border: '1px solid rgba(255,255,255,0.03)', padding: '0.6rem 0.8rem', borderRadius: '4px' }}>
-                      <div style={{ fontWeight: 700, fontSize: '0.8rem', color: 'var(--text-1)' }}>{formatSectorName(sec, lang)}</div>
-                      <div style={{ display: 'flex', gap: '1rem', fontSize: '0.75rem', fontFamily: 'var(--mono)' }}>
-                        <div>
-                          <span style={{ color: 'var(--text-3)', marginRight: '0.25rem' }}>5D WR:</span>
-                          <span style={{ fontWeight: 700, color: d_5d.win_rate >= 50 ? 'var(--green)' : 'var(--text-2)' }}>{d_5d.win_rate}%</span>
-                        </div>
-                        <div>
-                          <span style={{ color: 'var(--text-3)', marginRight: '0.25rem' }}>10D Ret:</span>
-                          <span className={getReturnClass(d_10d.avg_return)} style={{ fontWeight: 700 }}>{formatReturn(d_10d.avg_return)}</span>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            {activeTab === 'portfolio' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
-                  <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--cyan)' }}>
-                    {lang === 'zh' ? '持仓周期选择:' : 'Holding Period:'}
-                  </label>
-                  <div style={{ display: 'flex', gap: '2px', background: 'rgba(0,0,0,0.2)', padding: '2px', borderRadius: '4px', border: '1px solid var(--border)' }}>
-                    {periods.map(p => (
-                      <button
-                        key={p}
-                        onClick={() => setPortfolioPeriod(p)}
-                        style={{
-                          background: portfolioPeriod === p ? 'var(--cyan)' : 'transparent',
-                          color: portfolioPeriod === p ? 'black' : 'var(--text-2)',
-                          border: 'none',
-                          padding: '0.25rem 0.5rem',
-                          fontSize: '0.7rem',
-                          fontWeight: 600,
-                          borderRadius: '3px',
-                          cursor: 'pointer'
-                        }}
-                      >
-                        {p.toUpperCase()}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Show detailed metrics */}
-                {(() => {
-                  const pStats = backtestData.portfolio_stats?.[portfolioPeriod] || {};
-                  const isExec = returnType === 'executable';
-                  
-                  const winRateVal = isExec ? pStats.win_rate_executable : pStats.win_rate;
-                  const avgRetVal = isExec ? pStats.avg_return_executable : pStats.avg_return;
-                  const avgAlphaVal = isExec ? pStats.avg_alpha_executable : pStats.avg_alpha;
-                  const maxDdVal = isExec ? pStats.max_drawdown_executable : pStats.max_drawdown;
-                  
-                  const avgRetGross = isExec ? pStats.avg_return_executable_gross : pStats.avg_return_gross;
-                  const avgAlphaGross = isExec ? pStats.avg_alpha_executable_gross : pStats.avg_alpha_gross;
-
-                  return (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', background: 'rgba(255,255,255,0.01)', border: '1px solid rgba(255,255,255,0.03)', padding: '0.6rem 0.8rem', borderRadius: '4px' }}>
-                        <span style={{ color: 'var(--text-2)', fontSize: '0.8rem' }}>{lang === 'zh' ? '等权组合胜率' : 'Portfolio Win Rate'}</span>
-                        <span className="font-mono" style={{ fontWeight: 700, color: (winRateVal || 0) >= 50 ? 'var(--green)' : 'var(--text-1)', fontSize: '0.85rem' }}>{(winRateVal || 0).toFixed(2)}%</span>
-                      </div>
-                      
-                      <div style={{ display: 'flex', justifyContent: 'space-between', background: 'rgba(255,255,255,0.01)', border: '1px solid rgba(255,255,255,0.03)', padding: '0.6rem 0.8rem', borderRadius: '4px' }}>
-                        <span style={{ color: 'var(--text-2)', fontSize: '0.8rem' }}>{lang === 'zh' ? '平均净收益 (已扣费)' : 'Avg Net Return'}</span>
-                        <span className={`font-mono ${getReturnClass(avgRetVal)}`} style={{ fontWeight: 700, fontSize: '0.85rem' }}>{formatReturn(avgRetVal)}</span>
-                      </div>
-                      
-                      <div style={{ display: 'flex', justifyContent: 'space-between', background: 'rgba(255,255,255,0.01)', border: '1px solid rgba(255,255,255,0.03)', padding: '0.6rem 0.8rem', borderRadius: '4px' }}>
-                        <span style={{ color: 'var(--text-2)', fontSize: '0.8rem' }}>{lang === 'zh' ? '平均毛收益' : 'Avg Gross Return'}</span>
-                        <span className={`font-mono ${getReturnClass(avgRetGross)}`} style={{ fontWeight: 700, fontSize: '0.85rem' }}>{formatReturn(avgRetGross)}</span>
-                      </div>
-
-                      <div style={{ display: 'flex', justifyContent: 'space-between', background: 'rgba(255,255,255,0.01)', border: '1px solid rgba(255,255,255,0.03)', padding: '0.6rem 0.8rem', borderRadius: '4px' }}>
-                        <span style={{ color: 'var(--text-2)', fontSize: '0.8rem' }}>{lang === 'zh' ? '平均行业 Alpha (已扣费)' : 'Avg Sector Alpha'}</span>
-                        <span className={`font-mono ${getReturnClass(avgAlphaVal)}`} style={{ fontWeight: 700, fontSize: '0.85rem' }}>{formatReturn(avgAlphaVal)}</span>
-                      </div>
-
-                      <div style={{ display: 'flex', justifyContent: 'space-between', background: 'rgba(255,255,255,0.01)', border: '1px solid rgba(255,255,255,0.03)', padding: '0.6rem 0.8rem', borderRadius: '4px' }}>
-                        <span style={{ color: 'var(--text-2)', fontSize: '0.8rem' }}>{lang === 'zh' ? '组合最大回撤' : 'Portfolio Max Drawdown'}</span>
-                        <span className="font-mono" style={{ fontWeight: 700, color: 'var(--red)', fontSize: '0.85rem' }}>{(maxDdVal || 0).toFixed(2)}%</span>
-                      </div>
-                    </div>
-                  );
-                })()}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Right column: SVG Returns Curves Visual */}
-        <div className="module" style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-          <div className="section-header" style={{ marginBottom: '1rem' }}>
-            <div className="section-icon">📊</div>
-            <div>
-              <div className="section-title">
-                {activeTab === 'portfolio' 
-                  ? (lang === 'zh' ? '等权组合复利净值走势曲线' : 'Portfolio Compounded Equity Curve') 
-                  : (lang === 'zh' ? '平均持仓收益曲线' : 'Average Holding Period Returns')}
-              </div>
-            </div>
-          </div>
-          
-          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            {activeTab === 'portfolio' ? (
-              (() => {
-                const curveList = backtestData.portfolio_equity_curves?.[portfolioPeriod] || [];
-                const { min, max } = getPortfolioMinMax(curveList);
-                const range = max - min;
-                
-                // Helper to get coordinates
-                const getCoords = (key) => {
-                  if (!curveList || curveList.length === 0) return '';
-                  return curveList.map((item, idx) => {
-                    const val = item[key] || 100.0;
-                    const x = chartPadding.left + (idx / (curveList.length - 1)) * (chartWidth - chartPadding.left - chartPadding.right);
-                    const y = chartPadding.top + (1 - (val - min) / range) * (chartHeight - chartPadding.top - chartPadding.bottom);
-                    return `${x.toFixed(1)},${y.toFixed(1)}`;
-                  }).join(' ');
-                };
-
-                return (
-                  <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} style={{ width: '100%', height: 'auto', background: 'var(--chart-bg)', borderRadius: '4px', border: '1px solid var(--border)' }}>
-                    {/* Grid Lines & Y Axis Labels */}
-                    {(() => {
-                      const labelsCount = 4;
-                      const gridlines = [];
-                      for (let i = 0; i <= labelsCount; i++) {
-                        const val = min + (i / labelsCount) * range;
-                        const y = chartPadding.top + (1 - (val - min) / range) * (chartHeight - chartPadding.top - chartPadding.bottom);
-                        gridlines.push(
-                          <g key={i}>
-                            <line 
-                              x1={chartPadding.left} 
-                              y1={y} 
-                              x2={chartWidth - chartPadding.right} 
-                              y2={y} 
-                              stroke="var(--chart-grid)" 
-                              strokeDasharray="3,3" 
-                            />
-                            <text 
-                              x={chartPadding.left - 8} 
-                              y={y + 3} 
-                              fill="var(--text-3)" 
-                              fontSize="8" 
-                              textAnchor="end" 
-                              fontFamily="var(--mono)"
-                            >
-                              {val.toFixed(1)}
-                            </text>
-                          </g>
-                        );
-                      }
-                      return gridlines;
-                    })()}
-                    
-                    {/* Axes lines */}
-                    <line x1={chartPadding.left} y1={chartPadding.top} x2={chartPadding.left} y2={chartHeight - chartPadding.bottom} stroke="var(--border)" />
-                    <line x1={chartPadding.left} y1={chartHeight - chartPadding.bottom} x2={chartWidth - chartPadding.right} y2={chartHeight - chartPadding.bottom} stroke="var(--border)" />
-
-                    {/* Draw curves */}
-                    {curveList.length > 0 && (
-                      <>
-                        <polyline
-                          fill="none"
-                          stroke="var(--green)"
-                          strokeWidth="1.5"
-                          strokeDasharray="3,3"
-                          points={getCoords('equity_theoretical')}
-                        />
-                        <polyline
-                          fill="none"
-                          stroke="var(--cyan)"
-                          strokeWidth="2.5"
-                          points={getCoords('equity_executable')}
-                          style={{ filter: 'drop-shadow(0 0 4px rgba(2, 239, 239, 0.3))' }}
-                        />
-                        <polyline
-                          fill="none"
-                          stroke="var(--gold)"
-                          strokeWidth="1.5"
-                          points={getCoords('equity_benchmark')}
-                        />
-                      </>
-                    )}
-
-                    {/* X Axis Labels */}
-                    {(() => {
-                      if (curveList.length === 0) return null;
-                      const labelsCount = 4;
-                      const step = Math.max(1, Math.floor(curveList.length / labelsCount));
-                      const labels = [];
-                      for (let i = 0; i < curveList.length; i += step) {
-                        const item = curveList[i];
-                        const x = chartPadding.left + (i / (curveList.length - 1)) * (chartWidth - chartPadding.left - chartPadding.right);
-                        labels.push(
-                          <text 
-                            key={i} 
-                            x={x} 
-                            y={chartHeight - 10} 
-                            fill="var(--text-3)" 
-                            fontSize="8" 
-                            textAnchor="middle" 
-                            fontFamily="var(--mono)"
-                          >
-                            {item.date.substring(5)}
-                          </text>
-                        );
-                      }
-                      const lastIdx = curveList.length - 1;
-                      if (lastIdx % step !== 0) {
-                        const item = curveList[lastIdx];
-                        const x = chartPadding.left + (chartWidth - chartPadding.left - chartPadding.right);
-                        labels.push(
-                          <text 
-                            key={lastIdx} 
-                            x={x} 
-                            y={chartHeight - 10} 
-                            fill="var(--text-3)" 
-                            fontSize="8" 
-                            textAnchor="middle" 
-                            fontFamily="var(--mono)"
-                          >
-                            {item.date.substring(5)}
-                          </text>
-                        );
-                      }
-                      return labels;
-                    })()}
-                  </svg>
-                );
-              })()
-            ) : (
-              // Original SVG Curves
-              <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} style={{ width: '100%', height: 'auto', background: 'var(--chart-bg)', borderRadius: '4px', border: '1px solid var(--border)' }}>
-                {/* Grid Lines */}
-                <line x1={chartPadding.left} y1={chartHeight / 2} x2={chartWidth - chartPadding.right} y2={chartHeight / 2} stroke="var(--chart-grid)" strokeDasharray="3,3" />
-                <line x1={chartPadding.left} y1={chartPadding.top} x2={chartPadding.left} y2={chartHeight - chartPadding.bottom} stroke="var(--border)" />
-                <line x1={chartPadding.left} y1={chartHeight - chartPadding.bottom} x2={chartWidth - chartPadding.right} y2={chartHeight - chartPadding.bottom} stroke="var(--border)" />
-
-                {/* Draw curves */}
-                {activeTab === 'stock' ? (
-                  <>
-                    {computedStats.by_zone['momentum'] && (
-                      <polyline
-                        fill="none"
-                        stroke="var(--green)"
-                        strokeWidth="3"
-                        points={getChartPoints(computedStats.by_zone['momentum'])}
-                        style={{ filter: 'drop-shadow(0 0 5px rgba(34, 217, 138, 0.4))' }}
-                      />
-                    )}
-                    {computedStats.by_zone['accumulation'] && (
-                      <polyline
-                        fill="none"
-                        stroke="var(--gold)"
-                        strokeWidth="3"
-                        points={getChartPoints(computedStats.by_zone['accumulation'])}
-                        style={{ filter: 'drop-shadow(0 0 5px rgba(246, 201, 14, 0.4))' }}
-                      />
-                    )}
-                  </>
-                ) : (
-                  // Sector curve (overall filtered)
-                  <polyline
-                    fill="none"
-                    stroke="var(--cyan)"
-                    strokeWidth="3"
-                    points={getChartPoints(computedSectorStats.overall)}
-                    style={{ filter: 'drop-shadow(0 0 5px rgba(2, 239, 239, 0.4))' }}
-                  />
-                )}
-
-                {/* Dots on line vertices */}
-                {periods.map((p, idx) => {
-                  const x = chartPadding.left + (idx / (periods.length - 1)) * (chartWidth - chartPadding.left - chartPadding.right);
-                  return (
-                    <g key={p}>
-                      <text x={x} y={chartHeight - 10} fill="var(--text-3)" fontSize="10" textAnchor="middle" fontFamily="var(--mono)">{p.toUpperCase()}</text>
-                    </g>
-                  );
-                })}
-              </svg>
-            )}
-          </div>
-          
-          <div style={{ display: 'flex', gap: '1.5rem', justifyContent: 'center', marginTop: '0.75rem', fontSize: '0.75rem' }}>
-            {activeTab === 'portfolio' ? (
-              <>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <span style={{ display: 'inline-block', width: '10px', height: '10px', backgroundColor: 'var(--cyan)', borderRadius: '50%' }} />
-                  <span style={{ color: 'var(--text-2)' }}>{lang === 'zh' ? '组合可执行净值' : 'Portfolio Executable Net'}</span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <span style={{ display: 'inline-block', width: '10px', height: '10px', border: '1px dashed var(--green)', backgroundColor: 'transparent', borderRadius: '50%' }} />
-                  <span style={{ color: 'var(--text-2)' }}>{lang === 'zh' ? '组合理论净值' : 'Portfolio Theoretical Net'}</span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <span style={{ display: 'inline-block', width: '10px', height: '10px', backgroundColor: 'var(--gold)', borderRadius: '50%' }} />
-                  <span style={{ color: 'var(--text-2)' }}>{lang === 'zh' ? '行业基准指数' : 'Sector Benchmark Index'}</span>
-                </div>
-              </>
-            ) : activeTab === 'stock' ? (
-              <>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <span style={{ display: 'inline-block', width: '10px', height: '10px', backgroundColor: 'var(--green)', borderRadius: '50%' }} />
-                  <span style={{ color: 'var(--text-2)' }}>{t('momentumZone')}</span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <span style={{ display: 'inline-block', width: '10px', height: '10px', backgroundColor: 'var(--gold)', borderRadius: '50%' }} />
-                  <span style={{ color: 'var(--text-2)' }}>{t('accumZone')}</span>
-                </div>
-              </>
-            ) : (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                <span style={{ display: 'inline-block', width: '10px', height: '10px', backgroundColor: 'var(--cyan)', borderRadius: '50%' }} />
-                <span style={{ color: 'var(--text-2)' }}>{lang === 'zh' ? '筛选板块综合平均收益' : 'Selected Sector Avg Return'}</span>
-              </div>
-            )}
-          </div>
-        </div>
+        <BvStatsBreakdown
+          activeTab={activeTab}
+          lang={lang}
+          t={t}
+          periods={periods}
+          computedStats={computedStats}
+          computedSectorStats={computedSectorStats}
+          uniqueSectors={uniqueSectors}
+          backtestData={backtestData}
+          portfolioPeriod={portfolioPeriod}
+          setPortfolioPeriod={setPortfolioPeriod}
+          returnType={returnType}
+        />
+        <BvReturnsCurveChart
+          activeTab={activeTab}
+          lang={lang}
+          portfolioPeriod={portfolioPeriod}
+          periods={periods}
+          computedStats={computedStats}
+          computedSectorStats={computedSectorStats}
+          backtestData={backtestData}
+        />
       </div>
 
       {/* 5. Historical Signal Log Table */}
-      <div className="module">
-        <div className="section-header" style={{ marginBottom: '1.2rem' }}>
-          <div className="section-icon">📋</div>
-          <div>
-            <div className="section-title">
-              {activeTab === 'stock' && t('historicalLogsTitle')}
-              {activeTab === 'sector' && (lang === 'zh' ? '板块历史推荐日志' : 'Sector History Logs')}
-              {activeTab === 'portfolio' && (lang === 'zh' ? '组合调仓历史明细 (每日 Top 5)' : 'Portfolio Rebalancing Logs (Daily Top 5)')}
-            </div>
-          </div>
-        </div>
-
-        <div style={{ overflowX: 'auto' }}>
-          {activeTab === 'stock' && (
-            <table className="backtest-table" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.8rem' }}>
-              <thead>
-                <tr style={{ borderBottom: '1px solid var(--border)', color: 'var(--text-2)' }}>
-                  <th style={{ padding: '0.75rem 1rem' }}>{lang === 'zh' ? '日期' : 'Date'}</th>
-                  <th style={{ padding: '0.75rem 1rem' }}>{lang === 'zh' ? '代码' : 'Ticker'}</th>
-                  <th style={{ padding: '0.75rem 1rem' }}>{lang === 'zh' ? '发出信号' : 'Signal'}</th>
-                  <th style={{ padding: '0.75rem 1rem' }}>{lang === 'zh' ? '触发价' : 'Trigger Price'}</th>
-                  <th style={{ padding: '0.75rem 1rem', textAlign: 'right' }}>1D Hold</th>
-                  <th style={{ padding: '0.75rem 1rem', textAlign: 'right' }}>3D Hold</th>
-                  <th style={{ padding: '0.75rem 1rem', textAlign: 'right' }}>5D Hold</th>
-                  <th style={{ padding: '0.75rem 1rem', textAlign: 'right' }}>10D Hold</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredLogs.slice(0, 100).map((log, idx) => {
-                  const s_signal = SIGNAL_MAP[lang]?.[log.signal] || log.signal;
-                  return (
-                    <tr key={idx} style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.02)', background: idx % 2 === 0 ? 'rgba(255,255,255,0.01)' : 'transparent' }}>
-                      <td className="font-mono" style={{ padding: '0.75rem 1rem', color: 'var(--text-2)' }}>{log.date}</td>
-                      <td className="font-mono" style={{ padding: '0.75rem 1rem', fontWeight: 700, color: 'var(--cyan)' }}>{log.symbol}</td>
-                      <td style={{ padding: '0.75rem 1rem' }}>
-                        <span className={`zone-badge ${log.signal.includes('主升浪') ? 'momentum' : 'accumulation'}`} style={{ padding: '0.1rem 0.35rem', fontSize: '0.68rem', borderRadius: '3px' }}>
-                          {s_signal}
-                        </span>
-                      </td>
-                      <td className="font-mono" style={{ padding: '0.75rem 1rem' }}>${log.price.toFixed(2)}</td>
-                      <td className={`font-mono ${getReturnClass(getLogReturnVal(log, '1d'))}`} style={{ padding: '0.75rem 1rem', textAlign: 'right', fontWeight: 600 }}>
-                        {formatReturn(getLogReturnVal(log, '1d'))}
-                      </td>
-                      <td className={`font-mono ${getReturnClass(getLogReturnVal(log, '3d'))}`} style={{ padding: '0.75rem 1rem', textAlign: 'right', fontWeight: 600 }}>
-                        {formatReturn(getLogReturnVal(log, '3d'))}
-                      </td>
-                      <td className={`font-mono ${getReturnClass(getLogReturnVal(log, '5d'))}`} style={{ padding: '0.75rem 1rem', textAlign: 'right', fontWeight: 600 }}>
-                        {formatReturn(getLogReturnVal(log, '5d'))}
-                      </td>
-                      <td className={`font-mono ${getReturnClass(getLogReturnVal(log, '10d'))}`} style={{ padding: '0.75rem 1rem', textAlign: 'right', fontWeight: 600 }}>
-                        {formatReturn(getLogReturnVal(log, '10d'))}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          )}
-
-          {activeTab === 'sector' && (
-            <table className="backtest-table" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.8rem' }}>
-              <thead>
-                <tr style={{ borderBottom: '1px solid var(--border)', color: 'var(--text-2)' }}>
-                  <th style={{ padding: '0.75rem 1rem' }}>{lang === 'zh' ? '日期' : 'Date'}</th>
-                  <th style={{ padding: '0.75rem 1rem' }}>{lang === 'zh' ? '板块名称' : 'Sector Name'}</th>
-                  <th style={{ padding: '0.75rem 1rem' }}>{lang === 'zh' ? '板块信号' : 'Sector Signal'}</th>
-                  <th style={{ padding: '0.75rem 1rem' }}>{lang === 'zh' ? '当日均涨幅' : 'Day Avg Return'}</th>
-                  <th style={{ padding: '0.75rem 1rem', textAlign: 'right' }}>1D Hold</th>
-                  <th style={{ padding: '0.75rem 1rem', textAlign: 'right' }}>3D Hold</th>
-                  <th style={{ padding: '0.75rem 1rem', textAlign: 'right' }}>5D Hold</th>
-                  <th style={{ padding: '0.75rem 1rem', textAlign: 'right' }}>10D Hold</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredSectorLogs.slice(0, 100).map((log, idx) => {
-                  const s_signal = SIGNAL_MAP[lang]?.[log.signal] || log.signal;
-                  return (
-                    <tr key={idx} style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.02)', background: idx % 2 === 0 ? 'rgba(255,255,255,0.01)' : 'transparent' }}>
-                      <td className="font-mono" style={{ padding: '0.75rem 1rem', color: 'var(--text-2)' }}>{log.date}</td>
-                      <td style={{ padding: '0.75rem 1rem', fontWeight: 700, color: 'var(--cyan)' }}>{formatSectorName(log.sector, lang)}</td>
-                      <td style={{ padding: '0.75rem 1rem' }}>
-                        <span className={`zone-badge ${log.zone === 'hot' ? 'momentum' : 'accumulation'}`} style={{ padding: '0.1rem 0.35rem', fontSize: '0.68rem', borderRadius: '3px' }}>
-                          {s_signal}
-                        </span>
-                      </td>
-                      <td className={`font-mono ${getReturnClass(log.avg_chg)}`} style={{ padding: '0.75rem 1rem' }}>{formatReturn(log.avg_chg)}</td>
-                      <td className={`font-mono ${getReturnClass(getLogReturnVal(log, '1d'))}`} style={{ padding: '0.75rem 1rem', textAlign: 'right', fontWeight: 600 }}>
-                        {formatReturn(getLogReturnVal(log, '1d'))}
-                      </td>
-                      <td className={`font-mono ${getReturnClass(getLogReturnVal(log, '3d'))}`} style={{ padding: '0.75rem 1rem', textAlign: 'right', fontWeight: 600 }}>
-                        {formatReturn(getLogReturnVal(log, '3d'))}
-                      </td>
-                      <td className={`font-mono ${getReturnClass(getLogReturnVal(log, '5d'))}`} style={{ padding: '0.75rem 1rem', textAlign: 'right', fontWeight: 600 }}>
-                        {formatReturn(getLogReturnVal(log, '5d'))}
-                      </td>
-                      <td className={`font-mono ${getReturnClass(getLogReturnVal(log, '10d'))}`} style={{ padding: '0.75rem 1rem', textAlign: 'right', fontWeight: 600 }}>
-                        {formatReturn(getLogReturnVal(log, '10d'))}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          )}
-
-          {activeTab === 'portfolio' && (
-            <table className="backtest-table" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.8rem' }}>
-              <thead>
-                <tr style={{ borderBottom: '1px solid var(--border)', color: 'var(--text-2)' }}>
-                  <th style={{ padding: '0.75rem 1rem' }}>{lang === 'zh' ? '交易日期' : 'Date'}</th>
-                  <th style={{ padding: '0.75rem 1rem' }}>{lang === 'zh' ? '股票代码' : 'Ticker'}</th>
-                  <th style={{ padding: '0.75rem 1rem' }}>{lang === 'zh' ? '推荐信号' : 'Signal'}</th>
-                  <th style={{ padding: '0.75rem 1rem' }}>{lang === 'zh' ? '综合评分' : 'Composite Score'}</th>
-                  <th style={{ padding: '0.75rem 1rem' }}>{lang === 'zh' ? '调仓触发价' : 'Trigger Price'}</th>
-                  <th style={{ padding: '0.75rem 1rem', textAlign: 'right' }}>{portfolioPeriod.toUpperCase()} {lang === 'zh' ? '持仓收益' : 'Return'}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(backtestData.portfolio_logs || []).slice(0, 50).flatMap((dayLog, dayIdx) => {
-                  return (dayLog.selections || []).map((sel, selIdx) => {
-                    const s_signal = SIGNAL_MAP[lang]?.[sel.signal] || sel.signal;
-                    const retKey = returnType === 'executable' ? `ret_${portfolioPeriod}_executable` : `ret_${portfolioPeriod}`;
-                    const retVal = sel[retKey];
-                    
-                    return (
-                      <tr 
-                        key={`${dayLog.date}-${sel.symbol}`} 
-                        style={{ 
-                          borderBottom: selIdx === dayLog.selections.length - 1 ? '2px solid var(--border)' : '1px solid rgba(255, 255, 255, 0.02)',
-                          background: dayIdx % 2 === 0 ? 'rgba(255,255,255,0.01)' : 'transparent' 
-                        }}
-                      >
-                        {selIdx === 0 ? (
-                          <td 
-                            className="font-mono" 
-                            rowSpan={dayLog.selections.length} 
-                            style={{ 
-                              padding: '0.75rem 1rem', 
-                              color: 'var(--text-1)', 
-                              fontWeight: 700, 
-                              verticalAlign: 'top',
-                              borderRight: '1px solid rgba(255,255,255,0.05)' 
-                            }}
-                          >
-                            {dayLog.date}
-                          </td>
-                        ) : null}
-                        <td className="font-mono" style={{ padding: '0.75rem 1rem', fontWeight: 700, color: 'var(--cyan)' }}>{sel.symbol}</td>
-                        <td style={{ padding: '0.75rem 1rem' }}>
-                          <span className={`zone-badge ${sel.signal.includes('主升浪') ? 'momentum' : 'accumulation'}`} style={{ padding: '0.1rem 0.35rem', fontSize: '0.68rem', borderRadius: '3px' }}>
-                            {s_signal}
-                          </span>
-                        </td>
-                        <td className="font-mono" style={{ padding: '0.75rem 1rem', color: 'var(--gold)', fontWeight: 600 }}>{sel.composite_score.toFixed(1)}</td>
-                        <td className="font-mono" style={{ padding: '0.75rem 1rem' }}>${sel.price.toFixed(2)}</td>
-                        <td className={`font-mono ${getReturnClass(retVal)}`} style={{ padding: '0.75rem 1rem', textAlign: 'right', fontWeight: 600 }}>
-                          {formatReturn(retVal)}
-                        </td>
-                      </tr>
-                    );
-                  });
-                })}
-              </tbody>
-            </table>
-          )}
-
-          {activeTab === 'stock' && filteredLogs.length > 100 && (
-            <div style={{ textAlign: 'center', padding: '1rem', color: 'var(--text-3)', fontSize: '0.75rem' }}>
-              {lang === 'zh' 
-                ? `已截断显示，上方仅展示最新的 100 条信号（当前共筛选出 ${filteredLogs.length} 条记录）` 
-                : `Showing latest 100 signals (Filtered ${filteredLogs.length} records total)`
-              }
-            </div>
-          )}
-
-          {activeTab === 'sector' && filteredSectorLogs.length > 100 && (
-            <div style={{ textAlign: 'center', padding: '1rem', color: 'var(--text-3)', fontSize: '0.75rem' }}>
-              {lang === 'zh' 
-                ? `已截断显示，上方仅展示最新的 100 条信号（当前共筛选出 ${filteredSectorLogs.length} 条记录）` 
-                : `Showing latest 100 signals (Filtered ${filteredSectorLogs.length} records total)`
-              }
-            </div>
-          )}
-
-          {activeTab === 'portfolio' && (backtestData.portfolio_logs || []).length > 50 && (
-            <div style={{ textAlign: 'center', padding: '1rem', color: 'var(--text-3)', fontSize: '0.75rem' }}>
-              {lang === 'zh' 
-                ? `已截断显示，上方仅展示最新的 50 个交易日（当前共 ${(backtestData.portfolio_logs || []).length} 个交易日）` 
-                : `Showing latest 50 days (Total ${(backtestData.portfolio_logs || []).length} portfolio days)`
-              }
-            </div>
-          )}
-        </div>
-      </div>
+      <BvSignalHistoryTable
+        activeTab={activeTab}
+        lang={lang}
+        t={t}
+        filteredLogs={filteredLogs}
+        filteredSectorLogs={filteredSectorLogs}
+        backtestData={backtestData}
+        portfolioPeriod={portfolioPeriod}
+        returnType={returnType}
+      />
     </div>
   );
 }
