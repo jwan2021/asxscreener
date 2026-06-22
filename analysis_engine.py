@@ -135,8 +135,11 @@ def main():
     if use_mock:
         data_lineage = "mock"
         sector_results, all_results, trends, mock_macro, mock_waneye = generate_mock_data(warnings_list, trading_state=trading_state)
-        macro_data = mock_macro
-        waneye_data = mock_waneye
+        # 仅当真实数据缺失时，才用 Mock 数据覆盖
+        if not waneye_data.get("headlines"):
+            waneye_data = mock_waneye
+        if macro_data.get("yield_trend") == 0.0 and macro_data.get("aud_trend") == 0.0:
+            macro_data = mock_macro
     else:
         if failed_count > 0:
             data_lineage = "degraded"
@@ -213,9 +216,10 @@ def main():
     if not use_mock and stock_dfs:
         write_daily_prices_to_db(stock_dfs)
 
-    # 9. 执行回测与重放计算
-    run_audit_backtest(ALGO_VERSION)
-    run_replay_backtest(ALGO_VERSION)
+    # 9. 执行回测与重放计算 (仅在真实数据模式下执行)
+    if not use_mock:
+        run_audit_backtest(ALGO_VERSION)
+        run_replay_backtest(ALGO_VERSION)
 
     print(f"\n✅ 分析完成！数据已写入 public/data.json")
     print(f"   数据血缘: {data_lineage.upper()}")
