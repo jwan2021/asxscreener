@@ -69,12 +69,11 @@ def main():
         warnings_list.append("大盘基准 ^AORD 抓取失败，降级至 ^AXJO 基准")
         index_df = fetch_ticker("^AXJO", period="3mo")
         
-    if index_df is not None and not index_df.empty and len(index_df) >= 30:
+    if index_df is not None and not index_df.empty and len(index_df) >= STRATEGY_CONFIG['stock_analyzer']['min_data_len_initial']:
         print(f"  ✓ 大盘基准下载成功 (数据天数: {len(index_df)})")
     else:
-        print("  ⚠️ 无法获取足够的大盘基准数据，将切换为 Mock 降级模式")
-        warnings_list.append("大盘数据不足，强制切换至全仿真 Mock 模式")
-        use_mock = True
+        print("  ⚠️ 无法获取足够的大盘基准数据，将继续使用降级数据运行")
+        warnings_list.append("大盘数据不足，部分大盘相对指标将被略过")
 
     # 3. Assess global threats and check risk/control states
     threat_info = assess_threats(waneye_data, manual_halt=MANUAL_HALT_SIGNALS)
@@ -107,7 +106,7 @@ def main():
             if i > 0 and i % 10 == 0:
                 time.sleep(2)  # 速率限制
             df = fetch_ticker(symbol, period="3mo")
-            if df is not None and not df.empty and len(df) >= 30:
+            if df is not None and not df.empty and len(df) >= STRATEGY_CONFIG['stock_analyzer']['min_data_len_initial']:
                 stock_dfs[symbol] = df
                 r = analyze_stock(symbol, df, index_df, sentiment_data, waneye_sector_sent, trading_state=trading_state)
                 if r:
@@ -124,9 +123,13 @@ def main():
             warnings_list.append(f"个股拉取出现部分缺失，失败数: {failed_count}/{len(ALL_SYMBOLS)}，系统在降级数据源下运行")
             
         if len(all_results) < 5:
-            print("  ⚠️ 有效拉取个股数量过少，切换为 Mock 降级模式以确保 UI 完整性")
-            warnings_list.append("有效拉取个股少于5只，已自动转为仿真数据运行")
-            use_mock = True
+            if not waneye_data.get("headlines") or (macro_data.get("yield_trend") == 0.0 and macro_data.get("aud_trend") == 0.0):
+                print("  ⚠️ 有效拉取个股数量过少且外围基础数据缺失，切换为 Mock 降级模式以确保 UI 完整性")
+                warnings_list.append("核心真实数据全面获取失败，已自动转为仿真数据运行")
+                use_mock = True
+            else:
+                print("  ⚠️ 有效拉取个股数量过少，但将保留外围真实数据继续运行 (重度降级模式)")
+                warnings_list.append("个股数据拉取极少，但保留真实宏观/情绪数据运行")
 
     # 5. 决定数据血缘 Data Lineage (分离风控状态)
     if use_mock:
@@ -161,6 +164,16 @@ def main():
         print("\n[7/7] 正在计算 30 天历史趋势走势...")
         trends, aligned_dates = build_sector_trends(index_df, stock_dfs)
 
+        # Inject heat_score into all_results for database and API consistency
+        sector_heat_map = {s["name"]: s["heat_score"] for s in sector_results}
+        symbol_to_sector = {}
+        for sec_name, syms in SECTORS.items():
+            for sym in syms:
+                symbol_to_sector[sym] = sec_name
+        for stock in all_results:
+            sec = symbol_to_sector.get(stock["symbol"], "Unknown")
+            stock["heat_score"] = sector_heat_map.get(sec, 50)
+
     # 排序
     # 先按板块类型排序 (industry 在前，theme 在后)，再按热度评分降序排列
     sector_results.sort(key=lambda x: (0 if x.get("type", "industry") == "industry" else 1, -x["heat_score"]))
@@ -193,7 +206,9 @@ def main():
 
     # 8. 同步写入 PostgreSQL 数据库
     latest_trading_date = aligned_dates[-1] if ('aligned_dates' in locals() and aligned_dates) else None
-    write_to_db(output, ALGO_VERSION, run_date=latest_trading_date)
+    
+    if not use_mock:
+        write_to_db(output, ALGO_VERSION, run_date=latest_trading_date)
 
     if not use_mock and stock_dfs:
         write_daily_prices_to_db(stock_dfs)

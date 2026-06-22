@@ -1,7 +1,7 @@
 import os
 import json
 import psycopg2
-from psycopg2.extras import Json
+from psycopg2.extras import Json, execute_values
 
 # SQL statements to initialize required database tables
 DDL_STATEMENTS = [
@@ -74,6 +74,7 @@ DDL_STATEMENTS = [
         rsi NUMERIC(5,2),
         rs_ratio_5d NUMERIC(6,3),
         news_sentiment NUMERIC(4,2),
+        heat_score INT,
         signal VARCHAR(30) NOT NULL,
         zone VARCHAR(20) NOT NULL,
         next_open NUMERIC(10,2)
@@ -93,6 +94,7 @@ DDL_STATEMENTS = [
     """,
     # Safe alter statement to append next_open to stock_signals if missing
     "ALTER TABLE stock_signals ADD COLUMN IF NOT EXISTS next_open NUMERIC(10,2);",
+    "ALTER TABLE stock_signals ADD COLUMN IF NOT EXISTS heat_score INT;",
     # Add indexes for performance optimization
     "CREATE INDEX IF NOT EXISTS idx_snapshots_generated_at ON market_snapshots(generated_at DESC);",
     "CREATE INDEX IF NOT EXISTS idx_snapshots_payload_gin ON market_snapshots USING gin (payload);",
@@ -183,26 +185,9 @@ def write_to_db(data, algo_version="v1.2.0", run_date=None):
         
         # 4. Insert normalized sector signals
         print("  Inserting normalized sector signals...")
+        sector_values = []
         for sector in data.get("sectors", []):
-            cur.execute("""
-                INSERT INTO sector_signals (
-                    date, sector_name, algo_version, up_count, down_count,
-                    avg_chg, avg_vol_ratio, avg_rs_5d, avg_sentiment, heat_score,
-                    signal, zone, matched_risks_count, matched_opportunities_count
-                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                ON CONFLICT (date, sector_name, algo_version) DO UPDATE SET
-                    up_count = EXCLUDED.up_count,
-                    down_count = EXCLUDED.down_count,
-                    avg_chg = EXCLUDED.avg_chg,
-                    avg_vol_ratio = EXCLUDED.avg_vol_ratio,
-                    avg_rs_5d = EXCLUDED.avg_rs_5d,
-                    avg_sentiment = EXCLUDED.avg_sentiment,
-                    heat_score = EXCLUDED.heat_score,
-                    signal = EXCLUDED.signal,
-                    zone = EXCLUDED.zone,
-                    matched_risks_count = EXCLUDED.matched_risks_count,
-                    matched_opportunities_count = EXCLUDED.matched_opportunities_count;
-            """, (
+            sector_values.append((
                 run_date,
                 sector.get("name"),
                 algo_version,
@@ -219,25 +204,32 @@ def write_to_db(data, algo_version="v1.2.0", run_date=None):
                 to_int(len(sector.get("matched_opportunities", [])), 0)
             ))
             
+        if sector_values:
+            execute_values(cur, """
+                INSERT INTO sector_signals (
+                    date, sector_name, algo_version, up_count, down_count,
+                    avg_chg, avg_vol_ratio, avg_rs_5d, avg_sentiment, heat_score,
+                    signal, zone, matched_risks_count, matched_opportunities_count
+                ) VALUES %s
+                ON CONFLICT (date, sector_name, algo_version) DO UPDATE SET
+                    up_count = EXCLUDED.up_count,
+                    down_count = EXCLUDED.down_count,
+                    avg_chg = EXCLUDED.avg_chg,
+                    avg_vol_ratio = EXCLUDED.avg_vol_ratio,
+                    avg_rs_5d = EXCLUDED.avg_rs_5d,
+                    avg_sentiment = EXCLUDED.avg_sentiment,
+                    heat_score = EXCLUDED.heat_score,
+                    signal = EXCLUDED.signal,
+                    zone = EXCLUDED.zone,
+                    matched_risks_count = EXCLUDED.matched_risks_count,
+                    matched_opportunities_count = EXCLUDED.matched_opportunities_count;
+            """, sector_values)
+            
         # 5. Insert normalized stock signals
         print("  Inserting normalized stock signals...")
+        stock_values = []
         for stock in data.get("stocks", []):
-            cur.execute("""
-                INSERT INTO stock_signals (
-                    date, symbol, algo_version, price, chg_pct, chg_5d,
-                    vol_ratio, rsi, rs_ratio_5d, news_sentiment, signal, zone
-                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                ON CONFLICT (date, symbol, algo_version) DO UPDATE SET
-                    price = EXCLUDED.price,
-                    chg_pct = EXCLUDED.chg_pct,
-                    chg_5d = EXCLUDED.chg_5d,
-                    vol_ratio = EXCLUDED.vol_ratio,
-                    rsi = EXCLUDED.rsi,
-                    rs_ratio_5d = EXCLUDED.rs_ratio_5d,
-                    news_sentiment = EXCLUDED.news_sentiment,
-                    signal = EXCLUDED.signal,
-                    zone = EXCLUDED.zone;
-            """, (
+            stock_values.append((
                 run_date,
                 stock.get("symbol"),
                 algo_version,
@@ -248,9 +240,29 @@ def write_to_db(data, algo_version="v1.2.0", run_date=None):
                 to_float(stock.get("rsi"), 50.0),
                 to_float(stock.get("rs_ratio_5d"), 1.0),
                 to_float(stock.get("news_sentiment"), 0.0),
+                to_int(stock.get("heat_score"), 50),
                 stock.get("signal", "观望"),
                 stock.get("zone", "neutral")
             ))
+            
+        if stock_values:
+            execute_values(cur, """
+                INSERT INTO stock_signals (
+                    date, symbol, algo_version, price, chg_pct, chg_5d,
+                    vol_ratio, rsi, rs_ratio_5d, news_sentiment, heat_score, signal, zone
+                ) VALUES %s
+                ON CONFLICT (date, symbol, algo_version) DO UPDATE SET
+                    price = EXCLUDED.price,
+                    chg_pct = EXCLUDED.chg_pct,
+                    chg_5d = EXCLUDED.chg_5d,
+                    vol_ratio = EXCLUDED.vol_ratio,
+                    rsi = EXCLUDED.rsi,
+                    rs_ratio_5d = EXCLUDED.rs_ratio_5d,
+                    news_sentiment = EXCLUDED.news_sentiment,
+                    heat_score = EXCLUDED.heat_score,
+                    signal = EXCLUDED.signal,
+                    zone = EXCLUDED.zone;
+            """, stock_values)
             
         conn.commit()
         print(f"[DB] Successfully synchronized snapshot #{snapshot_id} and all signals to PostgreSQL!")
@@ -295,21 +307,12 @@ def write_daily_prices_to_db(stock_dfs):
         cur.execute("CREATE INDEX IF NOT EXISTS idx_daily_prices_query ON daily_prices(symbol, date);")
         
         row_count = 0
+        price_values = []
         for symbol, df in stock_dfs.items():
             clean_symbol = symbol.replace(".AX", "")
             for index, row in df.iterrows():
                 date_str = index.strftime("%Y-%m-%d")
-                
-                cur.execute("""
-                    INSERT INTO daily_prices (date, symbol, open, high, low, close, volume)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s)
-                    ON CONFLICT (date, symbol) DO UPDATE SET
-                        open = EXCLUDED.open,
-                        high = EXCLUDED.high,
-                        low = EXCLUDED.low,
-                        close = EXCLUDED.close,
-                        volume = EXCLUDED.volume;
-                """, (
+                price_values.append((
                     date_str,
                     clean_symbol,
                     to_float(row.get("Open")),
@@ -319,6 +322,18 @@ def write_daily_prices_to_db(stock_dfs):
                     to_int(row.get("Volume"))
                 ))
                 row_count += 1
+                
+        if price_values:
+            execute_values(cur, """
+                INSERT INTO daily_prices (date, symbol, open, high, low, close, volume)
+                VALUES %s
+                ON CONFLICT (date, symbol) DO UPDATE SET
+                    open = EXCLUDED.open,
+                    high = EXCLUDED.high,
+                    low = EXCLUDED.low,
+                    close = EXCLUDED.close,
+                    volume = EXCLUDED.volume;
+            """, price_values)
                 
         conn.commit()
         print(f"[DB] Successfully saved {row_count} historical price records to PostgreSQL!")

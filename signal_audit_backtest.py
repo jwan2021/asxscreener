@@ -41,7 +41,7 @@ def run_audit_backtest(algo_version=None):
         else:
             # Load signals
             query = """
-                SELECT date, symbol, price, signal, zone 
+                SELECT date, symbol, price, signal, zone, vol_ratio, rs_ratio_5d, heat_score 
                 FROM stock_signals 
                 WHERE algo_version = %s 
                 ORDER BY symbol, date ASC;
@@ -104,7 +104,8 @@ def run_audit_backtest(algo_version=None):
         full_dates = benchmark_aord.index.union(close_pivot.index).sort_values()
         benchmark_aord = benchmark_aord.reindex(full_dates).ffill()
         close_pivot = close_pivot.reindex(full_dates).ffill()
-        open_pivot = open_pivot.reindex(full_dates).ffill()
+        open_pivot = open_pivot.reindex(full_dates)
+        open_pivot = open_pivot.fillna(close_pivot)
         
         # Calculate shifts for Close-to-Close returns
         ret_1d_mat = (close_pivot.shift(-1) - close_pivot) / close_pivot * 100
@@ -193,6 +194,26 @@ def run_audit_backtest(algo_version=None):
         
         # Join benchmarks
         df_merged = pd.merge(df_merged, bench_combined, on=['date', 'benchmark_symbol'], how='left')
+
+        # Map heat_score from sector to stock (fallback for missing database values)
+        if 'heat_score' in df_sector.columns:
+            heat_scores = df_sector[['date', 'sector_name', 'heat_score']].rename(columns={'heat_score': 'sector_heat_score'})
+            heat_scores['date'] = pd.to_datetime(heat_scores['date']).dt.tz_localize(None).dt.normalize()
+            df_merged = pd.merge(df_merged, heat_scores, on=['date', 'sector_name'], how='left')
+            if 'heat_score' in df_merged.columns:
+                df_merged['heat_score'] = df_merged['heat_score'].fillna(df_merged['sector_heat_score']).fillna(50)
+            else:
+                df_merged['heat_score'] = df_merged['sector_heat_score'].fillna(50)
+            df_merged = df_merged.drop(columns=['sector_heat_score'])
+        else:
+            if 'heat_score' not in df_merged.columns:
+                df_merged['heat_score'] = 50
+
+        # Fill potential NaNs from older algo records
+        if 'vol_ratio' in df_merged.columns:
+            df_merged['vol_ratio'] = df_merged['vol_ratio'].fillna(1.0)
+        if 'rs_ratio_5d' in df_merged.columns:
+            df_merged['rs_ratio_5d'] = df_merged['rs_ratio_5d'].fillna(1.0)
         
         # Compute Alpha Returns
         for p in ['1d', '3d', '5d', '10d']:
@@ -213,17 +234,63 @@ def run_audit_backtest(algo_version=None):
             df_sector.drop(columns=['ret_1d', 'ret_3d', 'ret_5d', 'ret_10d', 'ret_1d_executable', 'ret_3d_executable', 'ret_5d_executable', 'ret_10d_executable'], errors='ignore'),
             sector_daily_returns, on=['date', 'sector_name'], how='inner'
         )
+        # -------------------------------------------------------------
+        # Sector Alpha Aggregation - Subset (Triggered Stocks Only)
+        # -------------------------------------------------------------
+        df_sector_subset_rets = df_merged.groupby(['date', 'sector_name']).agg(
+            ret_1d=('ret_1d', 'mean'),
+            ret_1d_executable=('ret_1d_executable', 'mean'),
+            ret_3d=('ret_3d', 'mean'),
+            ret_3d_executable=('ret_3d_executable', 'mean'),
+            ret_5d=('ret_5d', 'mean'),
+            ret_5d_executable=('ret_5d_executable', 'mean'),
+            ret_10d=('ret_10d', 'mean'),
+            ret_10d_executable=('ret_10d_executable', 'mean')
+        ).reset_index()
+        
+        df_sector_subset = pd.merge(
+            df_sector.drop(columns=['ret_1d', 'ret_3d', 'ret_5d', 'ret_10d', 'ret_1d_executable', 'ret_3d_executable', 'ret_5d_executable', 'ret_10d_executable'], errors='ignore'),
+            df_sector_subset_rets, on=['date', 'sector_name'], how='inner'
+        )
         
         sector_to_bench = {sec_name: meta.get("benchmark", "^AORD").replace(".AX", "") for sec_name, meta in SECTOR_META.items()}
-        df_sector_merged['benchmark_symbol'] = df_sector_merged['sector_name'].map(sector_to_bench).fillna("^AORD")
-        df_sector_merged = pd.merge(df_sector_merged, bench_combined, on=['date', 'benchmark_symbol'], how='left')
-        
-        # Sector Alphas
-        for p in ['1d', '3d', '5d', '10d']:
-            df_sector_merged['alpha_' + p] = df_sector_merged['ret_' + p] - df_sector_merged['bench_ret_' + p]
-            df_sector_merged['alpha_' + p + '_executable'] = df_sector_merged['ret_' + p + '_executable'] - df_sector_merged['bench_ret_' + p]
+        df_sector_subset['benchmark_symbol'] = df_sector_subset['sector_name'].map(sector_to_bench).fillna("^AORD")
+        df_sector_subset = pd.merge(df_sector_subset, bench_combined, on=['date', 'benchmark_symbol'], how='left')
 
-        # Filter replayed signals (apply standard is_trigger_signal check)
+        for p in ['1d', '3d', '5d', '10d']:
+            df_sector_subset['alpha_' + p] = df_sector_subset['ret_' + p] - df_sector_subset['bench_ret_' + p]
+            df_sector_subset['alpha_' + p + '_executable'] = df_sector_subset['ret_' + p + '_executable'] - df_sector_subset['bench_ret_' + p]
+
+        # -------------------------------------------------------------
+        # Sector Alpha Aggregation - Broad (All Component Stocks)
+        # -------------------------------------------------------------
+        rets_df_broad = aligned_metrics.copy()
+        rets_df_broad['sector_name'] = rets_df_broad['symbol'].map(symbol_to_sector)
+        rets_df_broad = rets_df_broad.dropna(subset=['sector_name'])
+        
+        df_sector_broad_rets = rets_df_broad.groupby(['date', 'sector_name']).agg(
+            ret_1d=('ret_1d', 'mean'),
+            ret_1d_executable=('ret_1d_executable', 'mean'),
+            ret_3d=('ret_3d', 'mean'),
+            ret_3d_executable=('ret_3d_executable', 'mean'),
+            ret_5d=('ret_5d', 'mean'),
+            ret_5d_executable=('ret_5d_executable', 'mean'),
+            ret_10d=('ret_10d', 'mean'),
+            ret_10d_executable=('ret_10d_executable', 'mean')
+        ).reset_index()
+
+        df_sector_broad = pd.merge(
+            df_sector.drop(columns=['ret_1d', 'ret_3d', 'ret_5d', 'ret_10d', 'ret_1d_executable', 'ret_3d_executable', 'ret_5d_executable', 'ret_10d_executable'], errors='ignore'),
+            df_sector_broad_rets, on=['date', 'sector_name'], how='inner'
+        )
+        df_sector_broad['benchmark_symbol'] = df_sector_broad['sector_name'].map(sector_to_bench).fillna("^AORD")
+        df_sector_broad = pd.merge(df_sector_broad, bench_combined, on=['date', 'benchmark_symbol'], how='left')
+
+        for p in ['1d', '3d', '5d', '10d']:
+            df_sector_broad['alpha_' + p] = df_sector_broad['ret_' + p] - df_sector_broad['bench_ret_' + p]
+            df_sector_broad['alpha_' + p + '_executable'] = df_sector_broad['ret_' + p + '_executable'] - df_sector_broad['bench_ret_' + p]
+
+        # Filter audit signals (apply standard is_trigger_signal check)
         def is_trigger_signal(sig):
             if not sig:
                 return False
@@ -287,8 +354,10 @@ def run_audit_backtest(algo_version=None):
                 a_col_exec = a_col + "_executable"
                 
                 if not valid_rows.empty:
-                    win_rate_theo = (sum(valid_rows[col] - double_cost > 0) / len(valid_rows)) * 100
-                    win_rate_exec = (sum(valid_rows[col_exec] - double_cost > 0) / len(valid_rows)) * 100
+                    valid_theo = valid_rows[col].dropna()
+                    valid_exec = valid_rows[col_exec].dropna()
+                    win_rate_theo = (sum(valid_theo - double_cost > 0) / len(valid_theo)) * 100 if len(valid_theo) > 0 else 0.0
+                    win_rate_exec = (sum(valid_exec - double_cost > 0) / len(valid_exec)) * 100 if len(valid_exec) > 0 else 0.0
                     
                     overall_stats[name] = {
                         "win_rate": round(float(win_rate_theo), 2),
@@ -328,8 +397,10 @@ def run_audit_backtest(algo_version=None):
                     a_col_exec = a_col + "_executable"
                     
                     if not valid_z.empty:
-                        win_rate_theo = (sum(valid_z[col] - double_cost > 0) / len(valid_z)) * 100
-                        win_rate_exec = (sum(valid_z[col_exec] - double_cost > 0) / len(valid_z)) * 100
+                        valid_theo = valid_z[col].dropna()
+                        valid_exec = valid_z[col_exec].dropna()
+                        win_rate_theo = (sum(valid_theo - double_cost > 0) / len(valid_theo)) * 100 if len(valid_theo) > 0 else 0.0
+                        win_rate_exec = (sum(valid_exec - double_cost > 0) / len(valid_exec)) * 100 if len(valid_exec) > 0 else 0.0
                         
                         zone_stats[zone][name] = {
                             "win_rate": round(float(win_rate_theo), 2),
@@ -372,8 +443,10 @@ def run_audit_backtest(algo_version=None):
                     a_col_exec = a_col + "_executable"
                     
                     if not valid_l.empty:
-                        win_rate_theo = (sum(valid_l[col] - double_cost > 0) / len(valid_l)) * 100
-                        win_rate_exec = (sum(valid_l[col_exec] - double_cost > 0) / len(valid_l)) * 100
+                        valid_theo = valid_l[col].dropna()
+                        valid_exec = valid_l[col_exec].dropna()
+                        win_rate_theo = (sum(valid_theo - double_cost > 0) / len(valid_theo)) * 100 if len(valid_theo) > 0 else 0.0
+                        win_rate_exec = (sum(valid_exec - double_cost > 0) / len(valid_exec)) * 100 if len(valid_exec) > 0 else 0.0
                         
                         liquidity_stats[liq_key][name] = {
                             "win_rate": round(float(win_rate_theo), 2),
@@ -418,6 +491,9 @@ def run_audit_backtest(algo_version=None):
                 "signal": row['signal'],
                 "zone": row['zone'],
                 "price": float(row['price']),
+                "vol_ratio": float(row['vol_ratio']) if pd.notna(row.get('vol_ratio')) else 1.0,
+                "rs_ratio_5d": float(row['rs_ratio_5d']) if pd.notna(row.get('rs_ratio_5d')) else 1.0,
+                "heat_score": int(row['heat_score']) if pd.notna(row.get('heat_score')) else 50,
                 
                 "ret_1d": None if pd.isna(row['ret_1d']) else round(float(row['ret_1d']), 2),
                 "ret_1d_executable": None if pd.isna(row['ret_1d_executable']) else round(float(row['ret_1d_executable']), 2),
@@ -450,67 +526,105 @@ def run_audit_backtest(algo_version=None):
         # Sector Performance
         trigger_sectors = ['🔥 热点爆发', '📡 资金潜入', '📡 资金潜入(舆情降级)', '📈 温和上涨']
         cutoff_sec_date = max_date - pd.Timedelta(days=180)
-        sector_signals_df = df_sector_merged[df_sector_merged['signal'].isin(trigger_sectors) & (df_sector_merged['date'] >= cutoff_sec_date)].copy()
-        matured_sector_signals_df = sector_signals_df[sector_signals_df['date'] <= max_audit_signal_date].copy()
         
-        if len(matured_sector_signals_df) < MIN_SAMPLE_SIZE:
-            cutoff_sec_date = max_date - pd.Timedelta(days=360)
-            sector_signals_df = df_sector_merged[df_sector_merged['signal'].isin(trigger_sectors) & (df_sector_merged['date'] >= cutoff_sec_date)].copy()
-            matured_sector_signals_df = sector_signals_df[sector_signals_df['date'] <= max_audit_signal_date].copy()
-            
-        if len(matured_sector_signals_df) < MIN_SAMPLE_SIZE:
-            sector_signals_df = df_sector_merged[df_sector_merged['signal'].isin(trigger_sectors)].copy()
-            matured_sector_signals_df = sector_signals_df[sector_signals_df['date'] <= max_audit_signal_date].copy()
+        subset_signals_df = df_sector_subset[df_sector_subset['signal'].isin(trigger_sectors) & (df_sector_subset['date'] >= cutoff_sec_date)].copy()
+        broad_signals_df = df_sector_broad[df_sector_broad['signal'].isin(trigger_sectors) & (df_sector_broad['date'] >= cutoff_sec_date)].copy()
+        
+        matured_subset_signals_df = subset_signals_df[subset_signals_df['date'] <= max_audit_signal_date].copy()
+        matured_broad_signals_df = broad_signals_df[broad_signals_df['date'] <= max_audit_signal_date].copy()
 
+        if len(matured_subset_signals_df) < MIN_SAMPLE_SIZE:
+            subset_signals_df = df_sector_subset[df_sector_subset['signal'].isin(trigger_sectors)].copy()
+            broad_signals_df = df_sector_broad[df_sector_broad['signal'].isin(trigger_sectors)].copy()
+            matured_subset_signals_df = subset_signals_df[subset_signals_df['date'] <= max_audit_signal_date].copy()
+            matured_broad_signals_df = broad_signals_df[broad_signals_df['date'] <= max_audit_signal_date].copy()
+
+        # Sector Stats
         sector_overall = {}
         sector_logs = []
-        
-        if len(matured_sector_signals_df) < MIN_SAMPLE_SIZE:
-            sector_overall = {p[0]: {"win_rate": 0.0, "win_rate_executable": 0.0, "avg_return": 0.0, "avg_return_executable": 0.0, "avg_benchmark_return": 0.0, "avg_alpha": 0.0, "sample_size": 0} for p in periods_config}
-        else:
-            for name, col, b_col, a_col in periods_config:
-                valid_sec = matured_sector_signals_df[matured_sector_signals_df[col].notna()]
-                col_exec = col + "_executable"
-                a_col_exec = a_col + "_executable"
+        for name, col, b_col, a_col in periods_config:
+            col_exec = col + "_executable"
+            a_col_exec = a_col + "_executable"
+            
+            # --- Subset Return Stats ---
+            valid_sec_sub = matured_subset_signals_df[matured_subset_signals_df[col].notna()]
+            stat_sub = {
+                "win_rate": 0.0, "win_rate_executable": 0.0,
+                "avg_return": 0.0, "avg_return_executable": 0.0,
+                "avg_benchmark_return": 0.0,
+                "avg_alpha": 0.0, "avg_alpha_executable": 0.0,
+                "sample_size": 0
+            }
+            if not valid_sec_sub.empty:
+                valid_theo = valid_sec_sub[col].dropna()
+                valid_exec = valid_sec_sub[col_exec].dropna()
+                win_rate_theo = (sum(valid_theo - double_cost > 0) / len(valid_theo)) * 100 if len(valid_theo) > 0 else 0.0
+                win_rate_exec = (sum(valid_exec - double_cost > 0) / len(valid_exec)) * 100 if len(valid_exec) > 0 else 0.0
                 
-                if not valid_sec.empty:
-                    win_rate_theo = (sum(valid_sec[col] - double_cost > 0) / len(valid_sec)) * 100
-                    win_rate_exec = (sum(valid_sec[col_exec] - double_cost > 0) / len(valid_sec)) * 100
-                    
-                    sector_overall[name] = {
-                        "win_rate": round(float(win_rate_theo), 2),
-                        "win_rate_executable": round(float(win_rate_exec), 2),
-                        
-                        "avg_return": round(float(valid_sec[col].mean() - double_cost), 2),
-                        "avg_return_gross": round(float(valid_sec[col].mean()), 2),
-                        "avg_return_net": round(float(valid_sec[col].mean() - double_cost), 2),
-                        
-                        "avg_return_executable": round(float(valid_sec[col_exec].mean() - double_cost), 2),
-                        "avg_return_executable_gross": round(float(valid_sec[col_exec].mean()), 2),
-                        "avg_return_executable_net": round(float(valid_sec[col_exec].mean() - double_cost), 2),
-                        
-                        "avg_benchmark_return": round(float(valid_sec[b_col].mean()), 2),
-                        
-                        "avg_alpha": round(float(valid_sec[a_col].mean() - double_cost), 2),
-                        "avg_alpha_gross": round(float(valid_sec[a_col].mean()), 2),
-                        "avg_alpha_net": round(float(valid_sec[a_col].mean() - double_cost), 2),
-                        
-                        "avg_alpha_executable": round(float(valid_sec[a_col_exec].mean() - double_cost), 2),
-                        "avg_alpha_executable_gross": round(float(valid_sec[a_col_exec].mean()), 2),
-                        "avg_alpha_executable_net": round(float(valid_sec[a_col_exec].mean() - double_cost), 2),
-                        
-                        "sample_size": len(valid_sec),
-                        "confidence": get_confidence(len(valid_sec))
-                    }
-                else:
-                    sector_overall[name] = {"win_rate": 0.0, "win_rate_executable": 0.0, "avg_return": 0.0, "avg_return_executable": 0.0, "avg_benchmark_return": 0.0, "avg_alpha": 0.0, "sample_size": 0, "confidence": "low"}
+                stat_sub.update({
+                    "win_rate": round(float(win_rate_theo), 2),
+                    "win_rate_executable": round(float(win_rate_exec), 2),
+                    "avg_return": round(float(valid_sec_sub[col].mean() - double_cost), 2),
+                    "avg_return_gross": round(float(valid_sec_sub[col].mean()), 2),
+                    "avg_return_net": round(float(valid_sec_sub[col].mean() - double_cost), 2),
+                    "avg_return_executable": round(float(valid_sec_sub[col_exec].mean() - double_cost), 2),
+                    "avg_return_executable_gross": round(float(valid_sec_sub[col_exec].mean()), 2),
+                    "avg_return_executable_net": round(float(valid_sec_sub[col_exec].mean() - double_cost), 2),
+                    "avg_benchmark_return": round(float(valid_sec_sub[b_col].mean()), 2),
+                    "avg_alpha": round(float(valid_sec_sub[a_col].mean() - double_cost), 2),
+                    "avg_alpha_gross": round(float(valid_sec_sub[a_col].mean()), 2),
+                    "avg_alpha_net": round(float(valid_sec_sub[a_col].mean() - double_cost), 2),
+                    "avg_alpha_executable": round(float(valid_sec_sub[a_col_exec].mean() - double_cost), 2),
+                    "avg_alpha_executable_gross": round(float(valid_sec_sub[a_col_exec].mean()), 2),
+                    "avg_alpha_executable_net": round(float(valid_sec_sub[a_col_exec].mean() - double_cost), 2),
+                    "sample_size": len(valid_sec_sub)
+                })
 
-            if 'date' in sector_signals_df.columns:
-                sec_log_df = sector_signals_df.sort_values('date', ascending=False)
-            elif sector_signals_df.index.name == 'date':
-                sec_log_df = sector_signals_df.sort_index(ascending=False)
+            # --- Broad Return Stats ---
+            valid_sec_broad = matured_broad_signals_df[matured_broad_signals_df[col].notna()]
+            stat_broad = {
+                "win_rate": 0.0, "win_rate_executable": 0.0,
+                "avg_return": 0.0, "avg_return_executable": 0.0,
+                "avg_benchmark_return": 0.0,
+                "avg_alpha": 0.0, "avg_alpha_executable": 0.0,
+                "sample_size": 0
+            }
+            if not valid_sec_broad.empty:
+                valid_theo = valid_sec_broad[col].dropna()
+                valid_exec = valid_sec_broad[col_exec].dropna()
+                win_rate_theo = (sum(valid_theo - double_cost > 0) / len(valid_theo)) * 100 if len(valid_theo) > 0 else 0.0
+                win_rate_exec = (sum(valid_exec - double_cost > 0) / len(valid_exec)) * 100 if len(valid_exec) > 0 else 0.0
+                
+                stat_broad.update({
+                    "win_rate": round(float(win_rate_theo), 2),
+                    "win_rate_executable": round(float(win_rate_exec), 2),
+                    "avg_return": round(float(valid_sec_broad[col].mean() - double_cost), 2),
+                    "avg_return_gross": round(float(valid_sec_broad[col].mean()), 2),
+                    "avg_return_net": round(float(valid_sec_broad[col].mean() - double_cost), 2),
+                    "avg_return_executable": round(float(valid_sec_broad[col_exec].mean() - double_cost), 2),
+                    "avg_return_executable_gross": round(float(valid_sec_broad[col_exec].mean()), 2),
+                    "avg_return_executable_net": round(float(valid_sec_broad[col_exec].mean() - double_cost), 2),
+                    "avg_benchmark_return": round(float(valid_sec_broad[b_col].mean()), 2),
+                    "avg_alpha": round(float(valid_sec_broad[a_col].mean() - double_cost), 2),
+                    "avg_alpha_gross": round(float(valid_sec_broad[a_col].mean()), 2),
+                    "avg_alpha_net": round(float(valid_sec_broad[a_col].mean() - double_cost), 2),
+                    "avg_alpha_executable": round(float(valid_sec_broad[a_col_exec].mean() - double_cost), 2),
+                    "avg_alpha_executable_gross": round(float(valid_sec_sub[a_col_exec].mean()), 2),
+                    "avg_alpha_executable_net": round(float(valid_sec_broad[a_col_exec].mean() - double_cost), 2),
+                    "sample_size": len(valid_sec_broad)
+                })
+
+            sector_overall[name] = {
+                "broad_return_stats": stat_broad,
+                "subset_return_stats": stat_sub
+            }
+
+            if 'date' in subset_signals_df.columns:
+                sec_log_df = subset_signals_df.sort_values('date', ascending=False)
+            elif subset_signals_df.index.name == 'date':
+                sec_log_df = subset_signals_df.sort_index(ascending=False)
             else:
-                sec_log_df = sector_signals_df
+                sec_log_df = subset_signals_df
 
             for _, row in sec_log_df.iterrows():
                 sector_logs.append({

@@ -229,12 +229,17 @@ The backtesting system is organized as a 2x3 matrix crossing two **Evaluation Mo
     ```
 
 #### 6.2 Sector Signal Backtest
-*   **Sector-Level Return**: The average daily return of all active component stocks in the sector is computed first:
+To avoid methodology bias and provide a clear picture of performance, sector-level returns are calculated using a **Dual-Return Methodology**:
+
+*   **Sector Broad Return (全成分收益)**: The baseline average daily return of *all* active constituent stocks within the sector, simulating a passive sector index hold.
     ```math
-    \text{Sector Return}_{t} = \frac{1}{K} \sum_{s \in \text{Sector}} \text{Return}_{s, t}
+    \text{Broad Return}_{t} = \frac{1}{K} \sum_{s \in \text{All Sector Stocks}} \text{Return}_{s, t}
     ```
-*   **Holding Windows**: Sector returns are evaluated over holding windows of $1$, $3$, $5$, and $10$ trading days post-sector signal trigger.
-*   **Transaction Cost Deduction**: Just like stock-level signals, a double-sided $0.40\%$ fee is subtracted to calculate net average sector returns and alpha outperformance against the sector-specific benchmark.
+*   **Sector Triggered Subset Return (共振子集收益)**: The average daily return of only the specific subset of stocks that simultaneously triggered momentum/accumulation signals when the sector itself fired a signal. This isolates the strategy's stock-picking edge during sector rotations.
+    ```math
+    \text{Subset Return}_{t} = \frac{1}{J} \sum_{s \in \text{Triggered Stocks}} \text{Return}_{s, t}
+    ```
+*   **Holding Windows & Cost Deduction**: Both broad and subset returns are evaluated over holding windows of $1$, $3$, $5$, and $10$ trading days post-sector signal trigger. A double-sided $0.40\%$ fee is subtracted to calculate net average returns.
 
 #### 6.3 Portfolio Simulation Backtest (`backtest_portfolio.py`)
 This simulates a real, capital-constrained trading account implementing the strategy daily. Both engines leverage `backtest_portfolio.py` to run this simulation.
