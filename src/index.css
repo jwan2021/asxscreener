@@ -4,6 +4,7 @@
    DESIGN TOKENS — ASX Expert Terminal
    ============================================================ */
 :root {
+  color-scheme: dark;
   --bg:          #080c14;
   --bg-surface:  rgba(13, 20, 35, 0.75);
   --bg-card:     rgba(18, 26, 44, 0.85);
@@ -49,6 +50,7 @@
 }
 
 [data-theme="light"] {
+  color-scheme: light;
   --bg:          #f6f8fc;
   --bg-surface:  rgba(255, 255, 255, 0.85);
   --bg-card:     #ffffff;
@@ -140,7 +142,7 @@ body {
   box-shadow: 0 0 20px var(--green-glow);
 }
 
-.logo-text { font-size: 1.2rem; font-weight: 700; letter-spacing: -0.5px; }
+.logo-text { font-size: 1.2rem; font-weight: 700; letter-spacing: -0.5px; margin: 0; }
 .logo-sub  { font-size: 0.7rem; color: var(--text-2); letter-spacing: 1.5px; text-transform: uppercase; margin-top: 0.1rem; }
 
 .header-meta {
@@ -700,7 +702,7 @@ body {
    ============================================================ */
 @media (max-width: 640px) {
   .app { padding: 0 1rem 3rem; }
-  .heatmap-grid { grid-template-columns: 1fr 1fr; }
+  .heatmap-grid { grid-template-columns: 1fr; }
   .header-meta .updated-at { display: none; }
   .trend-tooltip {
     position: static;
@@ -711,6 +713,72 @@ body {
   .macro-stats {
     flex-direction: column;
     gap: 0.75rem;
+  }
+
+  /* Mobile Header Optimization */
+  .header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1.25rem;
+    padding: 1.25rem 0;
+    position: static; /* sticky header takes too much height on mobile */
+  }
+
+  .logo {
+    justify-content: center;
+    text-align: center;
+  }
+
+  .tab-navigation {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    justify-content: center;
+  }
+
+  .header-meta {
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.5rem !important;
+  }
+
+  .lang-toggle-btn {
+    padding: 0.35rem 0.6rem;
+    font-size: 0.72rem;
+  }
+
+  /* Mobile Filter Panel Full Width Inputs */
+  .filter-panel {
+    gap: 0.75rem !important;
+  }
+  .filter-panel > div {
+    width: 100% !important;
+  }
+  .filter-panel > div > input,
+  .filter-panel > div > select {
+    width: 100% !important;
+  }
+  .filter-panel > button {
+    width: 100% !important;
+    margin-top: 0.25rem;
+  }
+
+  /* Mobile Status Bar Layout */
+  .status-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+    padding: 1rem;
+  }
+  .status-item {
+    justify-content: space-between;
+  }
+  .score-item {
+    margin-left: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid var(--border);
+    padding-top: 0.5rem;
   }
 }
 
@@ -1105,16 +1173,7 @@ body {
   line-height: 1.4;
 }
 
-@media (max-width: 640px) {
-  .status-bar {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.75rem;
-  }
-  .score-item {
-    margin-left: 0;
-  }
-}
+/* Combined into main max-width: 640px media query above */
 
 /* ============================================================
    SECTOR DETAIL PANEL SCROLLBAR
@@ -1300,4 +1359,32 @@ body {
 
 [data-theme="light"] .metric-card:hover {
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+}
+
+/* ============================================================
+   FOOTER STYLE
+   ============================================================ */
+.footer {
+  margin-top: 3rem;
+  padding: 2rem 0;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+
+.footer-link {
+  color: var(--cyan);
+  text-decoration: none;
+  font-weight: 600;
+  margin-left: 0.25rem;
+  transition: color 0.2s, text-shadow 0.2s;
+}
+
+.footer-link:hover {
+  color: var(--green);
+  text-shadow: 0 0 8px var(--green-glow);
+  text-decoration: underline;
 }

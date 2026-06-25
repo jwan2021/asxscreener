@@ -3,12 +3,84 @@ import { getT } from '../utils/translations';
 
 export default function Header({ updatedAt, lang, setLang, activeTab, setActiveTab, hasBacktestData, theme, setTheme }) {
   const t = getT(lang);
+
+  const handleSaveHtml = () => {
+    let styles = '';
+    for (const sheet of document.styleSheets) {
+      try {
+        const node = sheet.ownerNode;
+        if (!node) continue;
+
+        // Only extract styles from our application tags (link/style) to prevent 
+        // third-party browser extension styles (e.g. Dark Reader) from polluting the export.
+        const tagName = node.tagName;
+        let isAppStyle = false;
+        if (tagName === 'LINK') {
+          const href = node.getAttribute('href') || '';
+          isAppStyle = href.startsWith('/') || href.startsWith(window.location.origin);
+        } else if (tagName === 'STYLE') {
+          const id = node.getAttribute('id') || '';
+          const className = node.className || '';
+          // Vite dev mode injected style tag check
+          const isViteStyle = node.hasAttribute('data-vite-dev-id');
+          // Avoid known extensions (e.g. DarkReader, password managers)
+          const isExtension = id.startsWith('chrome-') || id.includes('extension') || className.includes('darkreader');
+          isAppStyle = isViteStyle || !isExtension;
+        }
+
+        if (!isAppStyle) continue;
+
+        if (sheet.cssRules) {
+          for (const rule of sheet.cssRules) {
+            styles += rule.cssText + '\n';
+          }
+        }
+      } catch (e) {
+        console.warn('Could not read cssRules from stylesheet', sheet, e);
+      }
+    }
+
+    const rootEl = document.getElementById('root');
+    const rootHtml = rootEl ? rootEl.innerHTML : '';
+
+    const htmlContent = `<!DOCTYPE html>
+<html lang="${lang}" data-theme="${theme}">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>${document.title}</title>
+    <style>
+      ${styles}
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      ${rootHtml}
+    </div>
+  </body>
+</html>`;
+
+    const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+
+    const dateStr = new Date().toISOString().slice(0, 10);
+    const tabName = activeTab === 'terminal' ? 'Live_Terminal' : 'Backtest_Panel';
+    link.download = `ASX_Screener_${tabName}_${dateStr}.html`;
+
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <header className="header">
       <div className="logo">
         <div className="logo-icon">⚡</div>
         <div>
-          <div className="logo-text">{t('title')}</div>
+          <h1 className="logo-text" id="header-logo-title">{t('title')}</h1>
           <div className="logo-sub">{t('sub')}</div>
         </div>
       </div>
@@ -16,6 +88,7 @@ export default function Header({ updatedAt, lang, setLang, activeTab, setActiveT
       {/* Tab Selector Navigation */}
       <div className="tab-navigation" style={{ display: 'flex', gap: '0.5rem', marginLeft: '2rem', marginRight: 'auto' }}>
         <button 
+          id="tab-btn-terminal"
           className={`tab-btn ${activeTab === 'terminal' ? 'active' : ''}`}
           onClick={() => setActiveTab('terminal')}
           style={{
@@ -34,6 +107,7 @@ export default function Header({ updatedAt, lang, setLang, activeTab, setActiveT
           ⚡ {t('viewTerminal')}
         </button>
         <button 
+          id="tab-btn-backtest"
           className={`tab-btn ${activeTab === 'backtest' ? 'active' : ''}`}
           onClick={() => setActiveTab('backtest')}
           style={{
@@ -57,6 +131,16 @@ export default function Header({ updatedAt, lang, setLang, activeTab, setActiveT
 
       <div className="header-meta">
         <button 
+          id="save-html-btn"
+          className="lang-toggle-btn"
+          onClick={handleSaveHtml}
+          style={{ marginRight: '0.25rem' }}
+          title={t('saveHtmlTooltip')}
+        >
+          <span>💾</span> {t('saveHtml')}
+        </button>
+        <button 
+          id="theme-toggle-btn"
           className="lang-toggle-btn" 
           onClick={() => setTheme(th => th === 'dark' ? 'light' : 'dark')}
           style={{ marginRight: '0.25rem' }}
@@ -65,6 +149,7 @@ export default function Header({ updatedAt, lang, setLang, activeTab, setActiveT
           {theme === 'dark' ? t('themeLight') : t('themeDark')}
         </button>
         <button 
+          id="lang-toggle-btn"
           className="lang-toggle-btn" 
           onClick={() => setLang(l => l === 'zh' ? 'en' : 'zh')}
         >

@@ -32,6 +32,12 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
+    document.title = lang === 'zh'
+      ? 'ASX 短线专家 - 龙头股追踪终端'
+      : 'ASX Trader Expert - Leading Stock Terminal';
+  }, [lang]);
+
+  useEffect(() => {
     // 1. Fetch live market analysis data
     fetch('/data.json')
       .then(r => {
@@ -216,6 +222,18 @@ export default function App() {
           onModeChange={setBacktestMode}
         />
       )}
+      <footer className="footer" id="footer-section">
+        {t('footerMainSite')}
+        <a 
+          href="https://wendao51.com" 
+          target="_blank" 
+          rel="noopener noreferrer" 
+          className="footer-link"
+          id="footer-main-link"
+        >
+          wendao51.com
+        </a>
+      </footer>
     </div>
   );
 }

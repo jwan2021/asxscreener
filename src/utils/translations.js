@@ -88,7 +88,10 @@ export const TRANSLATIONS = {
     viewBacktest: "回测看板",
     noBacktestData: "暂无回测数据，请先配置并运行本地回测引擎。",
     themeLight: "☀️ 明亮",
-    themeDark: "🌙 暗黑"
+    themeDark: "🌙 暗黑",
+    saveHtml: "保存为 HTML",
+    saveHtmlTooltip: "将当前页面另存为静态 HTML 文件，便于离线查看或分享",
+    footerMainSite: "访问我们的主网站："
   },
   en: {
     title: "ASX Trader Expert Terminal",
@@ -179,7 +182,10 @@ export const TRANSLATIONS = {
     viewBacktest: "Backtest Panel",
     noBacktestData: "No backtest data found. Please run the backtesting engine first.",
     themeLight: "☀️ Light",
-    themeDark: "🌙 Dark"
+    themeDark: "🌙 Dark",
+    saveHtml: "Save as HTML",
+    saveHtmlTooltip: "Save the current page as a static HTML file for offline viewing or sharing",
+    footerMainSite: "Visit our main site: "
   }
 };
 
@@ -371,7 +377,19 @@ export const translateInsight = (text, lang) => {
   en = en.replace(/低风险提示：建议轻仓/g, "Low Risk: Light position advised");
   en = en.replace(/RSI\((\d+)\)进入超买区间，追高需谨慎。/g, "RSI($1) overbought zone, chasing highs is risky.");
   en = en.replace(/RSI\((\d+)\)进入超卖区间，反弹概率较大。/g, "RSI($1) oversold zone, bounce probability is high.");
-  return en;
+
+  // Add missing patterns for "处于多头排列，且消息面显著偏多" and resonance patterns
+  en = en.replace(/处于多头排列，且消息面显著偏多/g, "in bullish alignment with significantly positive news sentiment");
+  en = en.replace(/与技术形态形成共振，建议逢低布局。/g, "resonating with technical pattern, accumulate on dips recommended.");
+
+  // Clean up any remaining full-width Chinese punctuation for the English translation
+  en = en.replace(/，/g, ", ");
+  en = en.replace(/。/g, ". ");
+  en = en.replace(/：/g, ": ");
+  en = en.replace(/（/g, " (");
+  en = en.replace(/）/g, ") ");
+
+  return en.trim();
 };
 
 export const translateWarning = (warn, lang) => {
