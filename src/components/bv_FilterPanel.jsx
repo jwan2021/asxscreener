@@ -202,12 +202,16 @@ export default function BvFilterPanel({
 
       {/* Return Type Toggle */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-        <label style={{ fontSize: '0.72rem', color: 'var(--text-2)', fontWeight: 600 }}>
-          {lang === 'zh' ? '收益计算口径' : 'Return Model'}
+        <label 
+          title={lang === 'zh' ? '可执行收益：以次日开盘价买入计算的真实交割收益；理论收益：以当日收盘价买入计算的理论收益。' : 'Executable: real returns bought at next day open; Theoretical: theoretical returns bought at signal day close.'}
+          style={{ fontSize: '0.72rem', color: 'var(--text-2)', fontWeight: 600, cursor: 'help' }}
+        >
+          {lang === 'zh' ? '收益计算口径 ⓘ' : 'Return Model ⓘ'}
         </label>
         <div style={{ display: 'flex', gap: '2px', background: 'rgba(0,0,0,0.2)', padding: '2px', borderRadius: '4px', border: '1px solid var(--border)' }}>
           <button
             onClick={() => setReturnType('executable')}
+            title={lang === 'zh' ? '以次日开盘价买入计算的真实交割收益（符合实盘买入逻辑，剔除高开/低开买入偏差）' : 'Actual returns bought at next day open price (Real execution logic)'}
             style={{
               background: returnType === 'executable' ? 'var(--cyan)' : 'transparent',
               color: returnType === 'executable' ? 'black' : 'var(--text-2)',
@@ -224,6 +228,7 @@ export default function BvFilterPanel({
           </button>
           <button
             onClick={() => setReturnType('theoretical')}
+            title={lang === 'zh' ? '以信号发出当日的收盘价买入计算的理论收益' : 'Theoretical returns bought at signal day close price'}
             style={{
               background: returnType === 'theoretical' ? 'var(--cyan)' : 'transparent',
               color: returnType === 'theoretical' ? 'black' : 'var(--text-2)',
