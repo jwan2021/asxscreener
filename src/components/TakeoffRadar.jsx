@@ -305,10 +305,24 @@ function RadarRow({ stock, lang }) {
 
   const translatedSignal = SIGNAL_MAP[lang]?.[stock.signal] || stock.signal;
 
+  const ticker = stock.symbol.split('.')[0];
+  const tvUrl = `https://www.tradingview.com/symbols/ASX-${ticker}/`;
+
   return (
     <div className="radar-row">
       <div>
-        <div className="radar-symbol">{stock.symbol}</div>
+        <a 
+          href={tvUrl} 
+          target="_blank" 
+          rel="noopener noreferrer" 
+          style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'baseline' }}
+          title={lang === 'zh' ? '在 TradingView 中查看交互式 K 线图' : 'View interactive chart on TradingView'}
+        >
+          <div className="radar-symbol" style={{ borderBottom: '1px dashed var(--cyan)', cursor: 'pointer' }}>
+            {stock.symbol}
+          </div>
+          <span style={{ fontSize: '0.62rem', color: 'var(--cyan)', marginLeft: '2px', opacity: 0.8 }}>↗</span>
+        </a>
         {resonanceBadge}
       </div>
       <div>
