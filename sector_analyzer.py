@@ -44,6 +44,10 @@ def calc_sector_stats(sector_name, symbols, all_results, macro_data=None, waneye
 
     momentum_count = sum(1 for s in stocks_in_sector if s["zone"] == "momentum")
     accum_count    = sum(1 for s in stocks_in_sector if s["zone"] == "accumulation")
+    
+    total_stocks = len(stocks_in_sector)
+    momentum_ratio = momentum_count / total_stocks if total_stocks > 0 else 0.0
+    accum_ratio    = accum_count / total_stocks if total_stocks > 0 else 0.0
 
     cfg = STRATEGY_CONFIG["stock_analyzer"]
     # ---- 宏观敏感乘数调节 (Macro Multiplier) ----
@@ -61,7 +65,7 @@ def calc_sector_stats(sector_name, symbols, all_results, macro_data=None, waneye
         elif "Gold" in sector_name:
             macro_bonus += y_trend * cfg["macro_bonus_tech_grow_multiplier"]  # 黄金是避险资产，利率上升利空
         elif "Travel" in sector_name:
-            macro_bonus += aud_trend * 5.0  # 旅游受澳元走强轻微利好
+            macro_bonus += aud_trend * cfg["macro_bonus_travel_multiplier"]  # 旅游受澳元走强轻微利好
         elif "Healthcare" in sector_name:
             macro_bonus += y_trend * cfg["macro_bonus_healthcare_multiplier"]   # 医疗受利率上升压制估值
         elif "Consumer" in sector_name:
@@ -72,7 +76,7 @@ def calc_sector_stats(sector_name, symbols, all_results, macro_data=None, waneye
 
     # 板块整体热度评分 (0-100) — 融入Waneye风险惩罚、战术机会调节
     # 限制基础技术面总得分上限为 70 点，保留 30 点空间给宏观、舆情及事件修正，防止强行情截断
-    base_tech_score = avg_chg * 6 + avg_vol_r * 15 + momentum_count * 15 + accum_count * 10
+    base_tech_score = avg_chg * 6 + avg_vol_r * 15 + (momentum_ratio * 80) + (accum_ratio * 50)
     rs_bonus = (avg_rs - 1.0) * 30
     base_and_rs_capped = min(cfg["base_tech_rs_cap"], max(0.0, base_tech_score + rs_bonus))
     

@@ -1,7 +1,7 @@
 import React from 'react';
 import { getT } from '../utils/translations';
 
-export default function Header({ updatedAt, lang, setLang, activeTab, setActiveTab, hasBacktestData, theme, setTheme }) {
+export default function Header({ updatedAt, lang, setLang, activeTab, setActiveTab, hasBacktestData, theme, setTheme, selectedVersion, onVersionChange, versionsList }) {
   const t = getT(lang);
 
   const handleSaveHtml = () => {
@@ -148,6 +148,34 @@ export default function Header({ updatedAt, lang, setLang, activeTab, setActiveT
         >
           {theme === 'dark' ? t('themeLight') : t('themeDark')}
         </button>
+        {versionsList && versionsList.length > 0 && (
+          <div className="version-selector-container" style={{ display: 'inline-flex', alignItems: 'center', marginRight: '0.5rem' }}>
+            <span style={{ fontSize: '0.72rem', color: 'var(--text-3)', marginRight: '0.4rem', fontWeight: 600 }}>
+              {lang === 'zh' ? '策略版本:' : 'Strategy:'}
+            </span>
+            <select
+              value={selectedVersion}
+              onChange={(e) => onVersionChange(e.target.value)}
+              style={{
+                background: 'var(--bg-card, #1e2022)',
+                border: '1px solid var(--border, #2d3139)',
+                color: 'var(--text-1)',
+                fontSize: '0.75rem',
+                padding: '0.2rem 0.5rem',
+                borderRadius: '4px',
+                outline: 'none',
+                cursor: 'pointer',
+                fontFamily: 'var(--mono, monospace)'
+              }}
+            >
+              {versionsList.map(v => (
+                <option key={v} value={v}>
+                  {v === 'v1.2.0-4fea7cba' ? `${v} (Latest)` : v}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         <button 
           id="lang-toggle-btn"
           className="lang-toggle-btn" 

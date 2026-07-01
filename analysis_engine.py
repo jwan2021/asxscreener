@@ -186,6 +186,8 @@ def main():
     # 输出 JSON
     print("\n正在输出数据文件...")
     output = {
+        "algo_version":  ALGO_VERSION,
+        "strategy_config": STRATEGY_CONFIG,
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "data_lineage": data_lineage,
         "trading_state": trading_state,
@@ -205,6 +207,8 @@ def main():
 
     os.makedirs("public", exist_ok=True)
     with open("public/data.json", "w", encoding="utf-8") as f:
+        json.dump(output, f, ensure_ascii=False, indent=2)
+    with open(f"public/data_{ALGO_VERSION}.json", "w", encoding="utf-8") as f:
         json.dump(output, f, ensure_ascii=False, indent=2)
 
     # 8. 同步写入 PostgreSQL 数据库

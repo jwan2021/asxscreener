@@ -87,9 +87,12 @@ def run_audit_backtest(algo_version=None):
             dates_sorted = sorted(df['date'].unique())
             benchmark_aord = pd.DataFrame(index=pd.to_datetime(dates_sorted))
             benchmark_aord['close'] = 1.0
+            benchmark_aord['open'] = 1.0
             
         benchmark_aord.index = pd.DatetimeIndex(pd.to_datetime(benchmark_aord['date'] if 'date' in benchmark_aord.columns else benchmark_aord.index)).tz_localize(None).normalize()
-        benchmark_aord = benchmark_aord[['close']].rename(columns={'close': 'benchmark_price'}).sort_index()
+        if 'open' not in benchmark_aord.columns:
+            benchmark_aord['open'] = benchmark_aord['close']
+        benchmark_aord = benchmark_aord[['close', 'open']].rename(columns={'close': 'benchmark_price', 'open': 'benchmark_open'}).sort_index()
         benchmark_aord = benchmark_aord[~benchmark_aord.index.duplicated(keep='first')]
 
         # Group and pivot daily prices
@@ -158,17 +161,27 @@ def run_audit_backtest(algo_version=None):
                 bench_df = benchmark_aord.copy()
             else:
                 bench_df.index = pd.DatetimeIndex(pd.to_datetime(bench_df['date'])).tz_localize(None).normalize()
-                bench_df = bench_df[['close']].rename(columns={'close': 'close_price'}).sort_index()
+                if 'open' not in bench_df.columns:
+                    bench_df['open'] = bench_df['close']
+                bench_df = bench_df[['close', 'open']].rename(columns={'close': 'close_price', 'open': 'open_price'}).sort_index()
                 bench_df = bench_df[~bench_df.index.duplicated(keep='first')]
                 
             bench_df = bench_df.reindex(full_dates).ffill()
             close_b = bench_df['close_price'] if 'close_price' in bench_df.columns else bench_df['benchmark_price']
+            open_b = bench_df['open_price'] if 'open_price' in bench_df.columns else bench_df['benchmark_open']
+            
+            # Fill missing open with close if any
+            open_b = open_b.fillna(close_b)
             
             bench_cols[clean_bench] = pd.DataFrame({
                 'bench_ret_1d': (close_b.shift(-1) - close_b) / close_b * 100,
                 'bench_ret_3d': (close_b.shift(-3) - close_b) / close_b * 100,
                 'bench_ret_5d': (close_b.shift(-5) - close_b) / close_b * 100,
-                'bench_ret_10d': (close_b.shift(-10) - close_b) / close_b * 100
+                'bench_ret_10d': (close_b.shift(-10) - close_b) / close_b * 100,
+                'bench_ret_1d_executable': (close_b.shift(-1) - open_b.shift(-1)) / open_b.shift(-1) * 100,
+                'bench_ret_3d_executable': (close_b.shift(-3) - open_b.shift(-1)) / open_b.shift(-1) * 100,
+                'bench_ret_5d_executable': (close_b.shift(-5) - open_b.shift(-1)) / open_b.shift(-1) * 100,
+                'bench_ret_10d_executable': (close_b.shift(-10) - open_b.shift(-1)) / open_b.shift(-1) * 100
             })
             
         bench_combined_rows = []
@@ -218,7 +231,7 @@ def run_audit_backtest(algo_version=None):
         # Compute Alpha Returns
         for p in ['1d', '3d', '5d', '10d']:
             df_merged['alpha_' + p] = df_merged['ret_' + p] - df_merged['bench_ret_' + p]
-            df_merged['alpha_' + p + '_executable'] = df_merged['ret_' + p + '_executable'] - df_merged['bench_ret_' + p]
+            df_merged['alpha_' + p + '_executable'] = df_merged['ret_' + p + '_executable'] - df_merged['bench_ret_' + p + '_executable']
             
         # Calculate Sector Daily returns
         sector_daily_returns = df_merged.groupby(['date', 'sector_name'])[[
@@ -609,7 +622,7 @@ def run_audit_backtest(algo_version=None):
                     "avg_alpha_gross": round(float(valid_sec_broad[a_col].mean()), 2),
                     "avg_alpha_net": round(float(valid_sec_broad[a_col].mean() - double_cost), 2),
                     "avg_alpha_executable": round(float(valid_sec_broad[a_col_exec].mean() - double_cost), 2),
-                    "avg_alpha_executable_gross": round(float(valid_sec_sub[a_col_exec].mean()), 2),
+                    "avg_alpha_executable_gross": round(float(valid_sec_broad[a_col_exec].mean()), 2),
                     "avg_alpha_executable_net": round(float(valid_sec_broad[a_col_exec].mean() - double_cost), 2),
                     "sample_size": len(valid_sec_broad)
                 })
@@ -685,6 +698,7 @@ def run_audit_backtest(algo_version=None):
         # Build output structure
         output = {
             "algo_version": algo_version,
+            "strategy_config": STRATEGY_CONFIG,
             "total_signals": len(signals_df),
             "matured_signals": len(matured_signals_df),
             "pending_signals": len(pending_signals_df),
@@ -771,6 +785,13 @@ def run_all_audit_backtests():
                     versions.append(v)
         except Exception as e:
             print(f"[AUDIT BACKTEST] Failed to fetch database versions: {e}")
+            
+    # Scan public/ directory for other generated versions
+    import glob
+    for fpath in glob.glob("public/backtest_audit_*.json"):
+        vname = os.path.basename(fpath).replace("backtest_audit_", "").replace(".json", "")
+        if vname and vname != "versions" and vname not in versions:
+            versions.append(vname)
             
     print(f"[AUDIT BACKTEST] Found {len(versions)} versions to backtest: {versions}")
     

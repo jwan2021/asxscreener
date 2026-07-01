@@ -84,6 +84,7 @@ def analyze_stock(symbol, df, index_df=None, sentiment_data=None, waneye_sector_
         ma_bullish = (
             latest["MA5"] > latest["MA10"] > latest["MA20"]
             and latest["Close"] > latest["MA5"]
+            and latest["Close"] > latest["MA60"]
         )
 
         # ---- 突破颈线 (带数据长度保护) ----
@@ -99,7 +100,7 @@ def analyze_stock(symbol, df, index_df=None, sentiment_data=None, waneye_sector_
         )
 
         # ---- 3.2 低风险模式：提高信号阈值 ----
-        vol_percentile = volume.iloc[-61:-1].rank(pct=True).iloc[-1] if len(volume) >= 61 else 0.5
+        vol_percentile = volume.iloc[-61:].rank(pct=True).iloc[-1] if len(volume) >= 61 else 0.5
         state_key = "low_risk" if trading_state == "low_risk" else "default"
         vol_percentile_threshold = cfg["vol_percentile_threshold"][state_key]
         breakout_vol_spike = vol_percentile > vol_percentile_threshold
@@ -112,8 +113,12 @@ def analyze_stock(symbol, df, index_df=None, sentiment_data=None, waneye_sector_
 
         # ---- ATR 波动率过滤 ----
         atr_period = cfg["atr_period"]
-        atr_14 = df['High'].rolling(atr_period).max() - df['Low'].rolling(atr_period).min()
-        atr_pct = (atr_14.iloc[-1] / latest['Close']) * 100 if len(df) >= atr_period else 3.0
+        tr1 = df['High'] - df['Low']
+        tr2 = (df['High'] - df['Close'].shift(1)).abs()
+        tr3 = (df['Low'] - df['Close'].shift(1)).abs()
+        tr = pd.concat([tr1, tr2, tr3], axis=1).max(axis=1)
+        atr_series = tr.rolling(window=atr_period).mean()
+        atr_pct = (atr_series.iloc[-1] / latest['Close']) * 100 if len(df) >= atr_period else 3.0
 
         # ---- 潜伏区趋势底部确认条件 ----
         low_60d = df['Low'].iloc[-61:-1].min() if len(df) >= 61 else df['Low'].min()

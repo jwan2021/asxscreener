@@ -10,6 +10,7 @@ import TakeoffRadar from './components/TakeoffRadar';
 import WaneyePanel from './components/WaneyePanel';
 import AiInsights from './components/AiInsights';
 import BacktestView from './components/BacktestView';
+import StrategyConfigPanel from './components/StrategyConfigPanel';
 
 export default function App() {
   const [data, setData]             = useState(null);
@@ -20,6 +21,7 @@ export default function App() {
   const [replayVersions, setReplayVersions] = useState({ latest: '', versions: [] });
   const [selectedAuditVersion, setSelectedAuditVersion] = useState('');
   const [selectedReplayVersion, setSelectedReplayVersion] = useState('');
+  const [selectedStrategyVersion, setSelectedStrategyVersion] = useState('v1.2.0-4fea7cba');
   const [loading, setLoading]       = useState(true);
   const [error, setError]           = useState(null);
   const [lang, setLang]             = useState('en');
@@ -103,6 +105,45 @@ export default function App() {
       .catch(() => {});
   }, []);
 
+  const handleStrategyVersionChange = (version) => {
+    setSelectedStrategyVersion(version);
+    setSelectedAuditVersion(version);
+    setSelectedReplayVersion(version);
+    
+    // Sync the backtest data immediately as well
+    if (backtestMode === 'audit') {
+      const isLatest = version === auditVersions.latest;
+      const filename = isLatest ? '/backtest_audit.json' : `/backtest_audit_${version}.json`;
+      fetch(filename)
+        .then(r => r.ok ? r.json() : null)
+        .then(json => { if (json) setAuditData(json); });
+    } else {
+      const isLatest = version === replayVersions.latest;
+      const filename = isLatest ? '/backtest_replay.json' : `/backtest_replay_${version}.json`;
+      fetch(filename)
+        .then(r => r.ok ? r.json() : null)
+        .then(json => { if (json) setReplayData(json); });
+    }
+
+    // Load versioned terminal data
+    const isLatest = version === auditVersions.latest;
+    const terminalFile = isLatest ? '/data.json' : `/data_${version}.json`;
+    fetch(terminalFile)
+      .then(r => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
+      .then(json => {
+        setData(json);
+      })
+      .catch(err => {
+        console.warn(`Failed to load terminal data for ${version}, falling back to legacy fallback/main data`, err);
+        fetch('/data.json')
+          .then(r => r.json())
+          .then(json => setData(json));
+      });
+  };
+
   const loadBacktestVersion = (version) => {
     if (backtestMode === 'audit') {
       setSelectedAuditVersion(version);
@@ -137,7 +178,18 @@ export default function App() {
   if (loading) {
     return (
       <div className="app">
-        <Header lang={lang} setLang={setLang} activeTab={activeTab} setActiveTab={setActiveTab} hasBacktestData={!!auditData || !!replayData} theme={theme} setTheme={setTheme} />
+        <Header 
+          lang={lang} 
+          setLang={setLang} 
+          activeTab={activeTab} 
+          setActiveTab={setActiveTab} 
+          hasBacktestData={!!auditData || !!replayData} 
+          theme={theme} 
+          setTheme={setTheme}
+          selectedVersion={selectedStrategyVersion}
+          onVersionChange={handleStrategyVersionChange}
+          versionsList={auditVersions.versions}
+        />
         <div className="loading-screen">
           <div className="spinner" />
           <div className="loading-text">{t('loading')}</div>
@@ -149,7 +201,18 @@ export default function App() {
   if (error || !data) {
     return (
       <div className="app">
-        <Header lang={lang} setLang={setLang} activeTab={activeTab} setActiveTab={setActiveTab} hasBacktestData={!!auditData || !!replayData} theme={theme} setTheme={setTheme} />
+        <Header 
+          lang={lang} 
+          setLang={setLang} 
+          activeTab={activeTab} 
+          setActiveTab={setActiveTab} 
+          hasBacktestData={!!auditData || !!replayData} 
+          theme={theme} 
+          setTheme={setTheme}
+          selectedVersion={selectedStrategyVersion}
+          onVersionChange={handleStrategyVersionChange}
+          versionsList={auditVersions.versions}
+        />
         <div className="loading-screen">
           <div style={{ fontSize: '2rem' }}>⚠️</div>
           <div className="loading-text">
@@ -174,10 +237,20 @@ export default function App() {
         hasBacktestData={!!auditData || !!replayData}
         theme={theme}
         setTheme={setTheme}
+        selectedVersion={selectedStrategyVersion}
+        onVersionChange={handleStrategyVersionChange}
+        versionsList={auditVersions.versions}
       />
       
       {activeTab === 'terminal' ? (
         <>
+          {/* 0. Strategy Configuration Parameters Panel */}
+          <StrategyConfigPanel 
+            version={selectedStrategyVersion} 
+            config={data.strategy_config} 
+            lang={lang} 
+          />
+
           {/* 1. Data Lineage Status Bar */}
           <LineageStatusBar 
             lineage={data.data_lineage ?? 'real'} 

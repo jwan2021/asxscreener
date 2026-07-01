@@ -22,8 +22,8 @@ STRATEGY_CONFIG = {
             "low_risk": 0.75
         },
         "accum_spike_threshold": {
-            "default": 0.8,
-            "low_risk": 1.0
+            "default": 1.1,
+            "low_risk": 1.3
         },
         "rs_threshold": {
             "default": 1.01,
@@ -54,6 +54,7 @@ STRATEGY_CONFIG = {
         "macro_bonus_resource_multiplier": 10.0,
         "macro_bonus_healthcare_multiplier": -20.0,
         "macro_bonus_consumer_multiplier": -15.0,
+        "macro_bonus_travel_multiplier": 5.0,
         
         # Turnover/Liquidity filter limits
         "turnover_tier2_limit": 2000000.0,  # AUD 2M
