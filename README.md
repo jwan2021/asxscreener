@@ -43,21 +43,21 @@ graph TD
     Config -.-> Backtest
 
     %% Orchestrator
-    A[Cron / GitHub Actions] --> Engine(analysis_engine.py <br> Orchestrator)
-    Engine -->|1. Scrape Global Sentiment| Scraper[waneye_scraper.py]
-    Engine -->|2. Pull Rates & Commodities| Fetcher[macro_fetcher.py]
-    Engine -->|3. Evaluate System Risk Level| ThreatAs(threat_assessor.py <br> Risk Multipliers)
-    Engine -->|4. Pull Prices & Analyze Tickers| StockAna(stock_analyzer.py <br> Ticker Signals & AI Insight)
-    Engine -->|5. Compute Weights & Performance| SectorAna(sector_analyzer.py <br> Sector Stats & Trends)
+    A[Cron / GitHub Actions] --> Engine(algo_src/analysis_engine.py <br> Orchestrator)
+    Engine -->|1. Scrape Global Sentiment| Scraper[algo_src/waneye_scraper.py]
+    Engine -->|2. Pull Rates & Commodities| Fetcher[algo_src/macro_fetcher.py]
+    Engine -->|3. Evaluate System Risk Level| ThreatAs(algo_src/threat_assessor.py <br> Risk Multipliers)
+    Engine -->|4. Pull Prices & Analyze Tickers| StockAna(algo_src/stock_analyzer.py <br> Ticker Signals & AI Insight)
+    Engine -->|5. Compute Weights & Performance| SectorAna(algo_src/sector_analyzer.py <br> Sector Stats & Trends)
     
     %% Storage & Outputs
     Engine -->|6. Save Snapshot| DB[(Neon PostgreSQL)]
     Engine -->|7. Export Live Dashboard Feed| LiveJSON[public/data.json]
     
     %% Backtester
-    Engine -->|8. Trigger Audit| Audit(signal_audit_backtest.py <br> Live Signal Auditor)
-    Engine -->|9. Trigger Replay| Replay(strategy_replay_backtest.py <br> Walk-Forward Simulator)
-    Audit -.->|Daily Prices Sync| Loader[backtest_loader.py]
+    Engine -->|8. Trigger Audit| Audit(algo_src/signal_audit_backtest.py <br> Live Signal Auditor)
+    Engine -->|9. Trigger Replay| Replay(algo_src/strategy_replay_backtest.py <br> Walk-Forward Simulator)
+    Audit -.->|Daily Prices Sync| Loader[algo_src/backtest_loader.py]
     Replay -.->|Daily Prices Sync| Loader
     Audit -.->|Compounded Curves| Portfolio[backtest_portfolio.py]
     Replay -.->|Compounded Curves| Portfolio
@@ -83,18 +83,18 @@ graph TD
 * **Backend**: Python 3 (pandas, numpy, psycopg2-binary, yfinance).
 * **Database**: Neon Serverless PostgreSQL.
 * **Deployment/Automation**: GitHub Actions (CI/CD) and GitHub Pages / Vercel (Static Web Hosting).
-* **Modular Strategy Engine Architecture**:
-  - `strategy_config.py`: Centralized configuration dictionary (RSI periods, thresholds, transaction fees) and dynamic sector stock symbols listing.
-  - `analysis_engine.py`: Core orchestrator of daily tasks, news/macro retrieval, database updates, and live JSON feeds.
-  - `threat_assessor.py`: Evaluates news/threat alerts to compute global risk states and sector modifier penalties/boosts.
-  - `stock_analyzer.py`: Performs stock-level momentum, accumulation, V-reversals indicators calculations and AI insight generation.
-  - `sector_analyzer.py`: Aggregates stock signals into sector statistics, and computes 30-day normalized sector trends.
-* **Modular Backtester Structure**:
-  - `signal_audit_backtest.py`: Audits historically generated production signals stored in the database.
-  - `strategy_replay_backtest.py`: Performs a strict walk-forward historical simulation (strategy replay) of the current quantitative rules using 2-year OHLCV prices, avoiding look-ahead bias.
-  - `backtest_loader.py`: Safely loads historical daily prices and synchronizes Yahoo Finance downloads.
-  - `backtest_portfolio.py`: Simulates Top-N rebalancing portfolio performance.
-  - `backtest_mock.py`: Automatically provides simulation fallbacks in offline environments.
+* **Modular Strategy Engine Architecture (`algo_src/`)**:
+  - `algo_src/strategy_config.py`: Centralized configuration dictionary (RSI periods, thresholds, transaction fees) and dynamic sector stock symbols listing.
+  - `algo_src/analysis_engine.py`: Core orchestrator of daily tasks, news/macro retrieval, database updates, and live JSON feeds.
+  - `algo_src/threat_assessor.py`: Evaluates news/threat alerts to compute global risk states and sector modifier penalties/boosts.
+  - `algo_src/stock_analyzer.py`: Performs stock-level momentum, accumulation, V-reversals indicators calculations and AI insight generation.
+  - `algo_src/sector_analyzer.py`: Aggregates stock signals into sector statistics, and computes 30-day normalized sector trends.
+* **Modular Backtester Structure (`algo_src/`)**:
+  - `algo_src/signal_audit_backtest.py`: Audits historically generated production signals stored in the database.
+  - `algo_src/strategy_replay_backtest.py`: Performs a strict walk-forward historical simulation (strategy replay) of the current quantitative rules using 2-year OHLCV prices, avoiding look-ahead bias.
+  - `algo_src/backtest_loader.py`: Safely loads historical daily prices and synchronizes Yahoo Finance downloads.
+  - `algo_src/backtest_portfolio.py`: Simulates Top-N rebalancing portfolio performance.
+  - `algo_src/backtest_mock.py`: Automatically provides simulation fallbacks in offline environments.
 
 
 ---
@@ -127,7 +127,7 @@ graph TD
    ```
 5. Run the analysis engine to analyze market data, update the database, and generate backtests:
    ```bash
-   python analysis_engine.py
+   python algo_src/analysis_engine.py
    ```
 
 ### 2. Frontend Setup
