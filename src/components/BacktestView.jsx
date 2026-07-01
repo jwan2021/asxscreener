@@ -53,12 +53,14 @@ export default function BacktestView({
   const [filterDate, setFilterDate] = useState('');
   const [filterStartDate, setFilterStartDate] = useState(defaultStartDateStr);
   const [filterEndDate, setFilterEndDate] = useState(maxDateStr);
+  const [onlyRadar, setOnlyRadar] = useState(false);
 
   // Synchronize state when backtestData changes (e.g., toggling between Audit and Replay modes, or version changes)
   useEffect(() => {
     setFilterStartDate(defaultStartDateStr);
     setFilterEndDate(maxDateStr);
     setFilterDate('');
+    setOnlyRadar(false);
   }, [backtestData, defaultStartDateStr, maxDateStr]);
 
   // --- 1. Stock Specific States & Logic ---
@@ -76,9 +78,10 @@ export default function BacktestView({
       const dateMatch = filterDate 
         ? log.date === filterDate
         : ((!filterStartDate || log.date >= filterStartDate) && (!filterEndDate || log.date <= filterEndDate));
-      return tickerMatch && dateMatch;
+      const radarMatch = !onlyRadar || log.zone === 'momentum' || log.zone === 'accumulation';
+      return tickerMatch && dateMatch && radarMatch;
     });
-  }, [logs, filterTicker, filterDate, filterStartDate, filterEndDate]);
+  }, [logs, filterTicker, filterDate, filterStartDate, filterEndDate, onlyRadar]);
 
   const periods = ['1d', '3d', '5d', '10d'];
 
@@ -488,6 +491,8 @@ export default function BacktestView({
         uniqueSectors={uniqueSectors}
         datesSorted={datesSorted}
         formatSectorName={formatSectorName}
+        onlyRadar={onlyRadar}
+        setOnlyRadar={setOnlyRadar}
       />
 
       {/* 3. Overall Stats Cards Grid */}

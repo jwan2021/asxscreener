@@ -24,7 +24,9 @@ export default function BvFilterPanel({
   uniqueSymbols,
   uniqueSectors,
   datesSorted,
-  formatSectorName
+  formatSectorName,
+  onlyRadar,
+  setOnlyRadar
 }) {
   return (
     <div className="filter-panel" style={{
@@ -276,6 +278,37 @@ export default function BvFilterPanel({
         </div>
       )}
 
+      {/* Radar Only Filter (Only Stock Tab) */}
+      {activeTab === 'stock' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+          <label style={{ fontSize: '0.72rem', color: 'var(--text-2)', fontWeight: 600 }}>
+            {lang === 'zh' ? '信号过滤' : 'Signal Scope'}
+          </label>
+          <label style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.5rem',
+            background: 'var(--bg-hover)',
+            border: '1px solid var(--border)',
+            borderRadius: '4px',
+            padding: '0.4rem 0.6rem',
+            color: 'var(--text-1)',
+            fontSize: '0.8rem',
+            cursor: 'pointer',
+            height: '34px',
+            boxSizing: 'border-box'
+          }}>
+            <input
+              type="checkbox"
+              checked={onlyRadar}
+              onChange={(e) => setOnlyRadar(e.target.checked)}
+              style={{ cursor: 'pointer', width: '14px', height: '14px', accentColor: 'var(--cyan)' }}
+            />
+            <span>{lang === 'zh' ? '只看起飞雷达信号' : 'Radar Signals Only'}</span>
+          </label>
+        </div>
+      )}
+
       {/* Reset button */}
       <button 
         onClick={() => {
@@ -284,6 +317,7 @@ export default function BvFilterPanel({
           setFilterDate('');
           setFilterStartDate(defaultStartDateStr);
           setFilterEndDate(maxDateStr);
+          if (setOnlyRadar) setOnlyRadar(false);
         }}
         disabled={activeTab === 'portfolio'}
         style={{
