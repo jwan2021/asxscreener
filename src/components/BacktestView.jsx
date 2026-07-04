@@ -34,6 +34,7 @@ export default function BacktestView({
   const [activeTab, setActiveTab] = useState('stock');
   const [returnType, setReturnType] = useState('executable');
   const [portfolioPeriod, setPortfolioPeriod] = useState('5d');
+  const [signalType, setSignalType] = useState('all'); // 'all' | 'bull' | 'bear'
 
   // --- Date Range Bounds & Initialization ---
   const datesSorted = useMemo(() => {
@@ -79,9 +80,15 @@ export default function BacktestView({
         ? log.date === filterDate
         : ((!filterStartDate || log.date >= filterStartDate) && (!filterEndDate || log.date <= filterEndDate));
       const radarMatch = !onlyRadar || log.zone === 'momentum' || log.zone === 'accumulation';
-      return tickerMatch && dateMatch && radarMatch;
+      // Signal type filter
+      const bearZone = log.bear_zone || 'neutral';
+      const signalTypeMatch =
+        signalType === 'all'  ? true :
+        signalType === 'bull' ? (log.zone === 'momentum' || log.zone === 'accumulation') :
+        /* bear */              (bearZone === 'distribution' || bearZone === 'distribution_lite');
+      return tickerMatch && dateMatch && radarMatch && signalTypeMatch;
     });
-  }, [logs, filterTicker, filterDate, filterStartDate, filterEndDate, onlyRadar]);
+  }, [logs, filterTicker, filterDate, filterStartDate, filterEndDate, onlyRadar, signalType]);
 
   const periods = ['1d', '3d', '5d', '10d'];
 
@@ -89,12 +96,15 @@ export default function BacktestView({
     const total = filteredLogs.length;
     const overall = {};
     const isExec = returnType === 'executable';
+    const isBear = signalType === 'bear'; // bear mode: return < 0 = win
     
     periods.forEach(p => {
       const col = isExec ? `ret_${p}_executable` : `ret_${p}`;
       const valid = filteredLogs.filter(l => l[col] !== null && l[col] !== undefined);
       if (valid.length > 0) {
-        const wins = valid.filter(l => l[col] > 0).length;
+        const wins = isBear
+          ? valid.filter(l => l[col] < 0).length   // bear: price fell = correct prediction
+          : valid.filter(l => l[col] > 0).length;
         const win_rate = (wins / valid.length) * 100;
         const avg_return = valid.reduce((sum, l) => sum + l[col], 0) / valid.length;
         overall[p] = {
@@ -107,14 +117,19 @@ export default function BacktestView({
       }
     });
 
-    const by_zone = { momentum: {}, accumulation: {} };
-    ['momentum', 'accumulation'].forEach(zone => {
-      const zoneLogs = filteredLogs.filter(l => l.zone === zone);
+    const by_zone = { momentum: {}, accumulation: {}, distribution: {}, distribution_lite: {} };
+    ['momentum', 'accumulation', 'distribution', 'distribution_lite'].forEach(zone => {
+      const isBearZone = zone === 'distribution' || zone === 'distribution_lite';
+      const zoneLogs = zone === 'distribution' || zone === 'distribution_lite'
+        ? filteredLogs.filter(l => (l.bear_zone || 'neutral') === zone)
+        : filteredLogs.filter(l => l.zone === zone);
       periods.forEach(p => {
         const col = isExec ? `ret_${p}_executable` : `ret_${p}`;
         const valid = zoneLogs.filter(l => l[col] !== null && l[col] !== undefined);
         if (valid.length > 0) {
-          const wins = valid.filter(l => l[col] > 0).length;
+          const wins = isBearZone
+            ? valid.filter(l => l[col] < 0).length
+            : valid.filter(l => l[col] > 0).length;
           const win_rate = (wins / valid.length) * 100;
           const avg_return = valid.reduce((sum, l) => sum + l[col], 0) / valid.length;
           by_zone[zone][p] = {
@@ -128,8 +143,8 @@ export default function BacktestView({
       });
     });
 
-    return { total, overall, by_zone };
-  }, [filteredLogs, returnType]);
+    return { total, overall, by_zone, isBear };
+  }, [filteredLogs, returnType, signalType]);
 
 
   // --- 2. Sector Specific States & Logic ---
@@ -493,6 +508,8 @@ export default function BacktestView({
         formatSectorName={formatSectorName}
         onlyRadar={onlyRadar}
         setOnlyRadar={setOnlyRadar}
+        signalType={signalType}
+        setSignalType={setSignalType}
       />
 
       {/* 3. Overall Stats Cards Grid */}

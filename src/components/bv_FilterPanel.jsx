@@ -26,7 +26,9 @@ export default function BvFilterPanel({
   datesSorted,
   formatSectorName,
   onlyRadar,
-  setOnlyRadar
+  setOnlyRadar,
+  signalType,
+  setSignalType
 }) {
   return (
     <div className="filter-panel" style={{
@@ -278,6 +280,40 @@ export default function BvFilterPanel({
         </div>
       )}
 
+      {/* Signal Type Toggle (Only Stock Tab) */}
+      {activeTab === 'stock' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+          <label style={{ fontSize: '0.72rem', color: 'var(--text-2)', fontWeight: 600 }}>
+            {lang === 'zh' ? '信号类型' : 'Signal Type'}
+          </label>
+          <div style={{ display: 'flex', gap: '2px', background: 'rgba(0,0,0,0.2)', padding: '2px', borderRadius: '4px', border: '1px solid var(--border)' }}>
+            {[
+              { key: 'all',  labelZh: '全部',      labelEn: 'All',  color: 'var(--cyan)' },
+              { key: 'bull', labelZh: '📈 多头',   labelEn: '📈 Bull', color: 'var(--green)' },
+              { key: 'bear', labelZh: '📉 空头',   labelEn: '📉 Bear', color: 'var(--red, #e74c3c)' },
+            ].map(({ key, labelZh, labelEn, color }) => (
+              <button
+                key={key}
+                onClick={() => setSignalType(key)}
+                style={{
+                  background: signalType === key ? color : 'transparent',
+                  color: signalType === key ? (key === 'all' ? 'black' : 'white') : 'var(--text-2)',
+                  border: 'none',
+                  padding: '0.35rem 0.55rem',
+                  fontSize: '0.72rem',
+                  fontWeight: 600,
+                  borderRadius: '3px',
+                  cursor: 'pointer',
+                  transition: 'all 0.2s'
+                }}
+              >
+                {lang === 'zh' ? labelZh : labelEn}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Radar Only Filter (Only Stock Tab) */}
       {activeTab === 'stock' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
@@ -318,6 +354,7 @@ export default function BvFilterPanel({
           setFilterStartDate(defaultStartDateStr);
           setFilterEndDate(maxDateStr);
           if (setOnlyRadar) setOnlyRadar(false);
+          if (setSignalType) setSignalType('all');
         }}
         disabled={activeTab === 'portfolio'}
         style={{

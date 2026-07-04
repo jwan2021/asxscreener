@@ -40,7 +40,7 @@ export default function BvStatsBreakdown({
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-        {activeTab === 'stock' && (
+        {activeTab === 'stock' && !computedStats.isBear && (
           <>
             {/* Momentum confirmation */}
             <div style={{ background: 'rgba(255,255,255,0.01)', border: '1px solid rgba(255,255,255,0.03)', padding: '1rem', borderRadius: 'var(--radius-sm)' }}>
@@ -74,6 +74,54 @@ export default function BvStatsBreakdown({
                       <div style={{ fontSize: '0.62rem', color: 'var(--text-2)', textTransform: 'uppercase' }}>{p}</div>
                       <div className="font-mono" style={{ fontSize: '0.85rem', fontWeight: 700, margin: '0.15rem 0' }}>{data.win_rate}%</div>
                       <div className={`font-mono ${getReturnClass(data.avg_return)}`} style={{ fontSize: '0.7rem' }}>{formatReturn(data.avg_return)}</div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* Bear Mode Zone Breakdown */}
+        {activeTab === 'stock' && computedStats.isBear && (
+          <>
+            {/* Distribution Zone */}
+            <div style={{ background: 'rgba(231,76,60,0.03)', border: '1px solid rgba(231,76,60,0.15)', padding: '1rem', borderRadius: 'var(--radius-sm)' }}>
+              <h4 style={{ margin: '0 0 0.75rem 0', color: 'var(--red, #e74c3c)', fontSize: '0.85rem', fontWeight: 700, borderBottom: '1px solid rgba(231,76,60,0.2)', paddingBottom: '0.3rem' }}>
+                ⚠️ {t('distributionZone')}
+                <span style={{ fontSize: '0.68rem', fontWeight: 400, marginLeft: '0.5rem', color: 'var(--text-3)' }}>
+                  {lang === 'zh' ? '（空方胜率：股价实际下跌=胜）' : '(Bear Win Rate: price fell = correct)'}
+                </span>
+              </h4>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.5rem', textAlign: 'center' }}>
+                {periods.map(p => {
+                  const data = computedStats.by_zone['distribution']?.[p] || { win_rate: 0, avg_return: 0, sample_size: 0 };
+                  return (
+                    <div key={p}>
+                      <div style={{ fontSize: '0.62rem', color: 'var(--text-2)', textTransform: 'uppercase' }}>{p}</div>
+                      <div className="font-mono" style={{ fontSize: '0.85rem', fontWeight: 700, margin: '0.15rem 0', color: data.win_rate >= 50 ? 'var(--red, #e74c3c)' : 'var(--text-1)' }}>{data.win_rate}%</div>
+                      <div className={`font-mono ${getReturnClass(data.avg_return)}`} style={{ fontSize: '0.7rem' }}>{formatReturn(data.avg_return)}</div>
+                      <div style={{ fontSize: '0.58rem', color: 'var(--text-3)' }}>n={data.sample_size}</div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Distribution Lite Zone */}
+            <div style={{ background: 'rgba(230,126,34,0.03)', border: '1px solid rgba(230,126,34,0.15)', padding: '1rem', borderRadius: 'var(--radius-sm)' }}>
+              <h4 style={{ margin: '0 0 0.75rem 0', color: 'var(--orange, #e67e22)', fontSize: '0.85rem', fontWeight: 700, borderBottom: '1px solid rgba(230,126,34,0.2)', paddingBottom: '0.3rem' }}>
+                🔶 {t('distributionLiteZone')}
+              </h4>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.5rem', textAlign: 'center' }}>
+                {periods.map(p => {
+                  const data = computedStats.by_zone['distribution_lite']?.[p] || { win_rate: 0, avg_return: 0, sample_size: 0 };
+                  return (
+                    <div key={p}>
+                      <div style={{ fontSize: '0.62rem', color: 'var(--text-2)', textTransform: 'uppercase' }}>{p}</div>
+                      <div className="font-mono" style={{ fontSize: '0.85rem', fontWeight: 700, margin: '0.15rem 0', color: data.win_rate >= 50 ? 'var(--orange, #e67e22)' : 'var(--text-1)' }}>{data.win_rate}%</div>
+                      <div className={`font-mono ${getReturnClass(data.avg_return)}`} style={{ fontSize: '0.7rem' }}>{formatReturn(data.avg_return)}</div>
+                      <div style={{ fontSize: '0.58rem', color: 'var(--text-3)' }}>n={data.sample_size}</div>
                     </div>
                   );
                 })}

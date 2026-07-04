@@ -7,6 +7,7 @@ import MacroPanel from './components/MacroPanel';
 import SectorHeatmap from './components/SectorHeatmap';
 import SectorTrendChart from './components/SectorTrendChart';
 import TakeoffRadar from './components/TakeoffRadar';
+import BearRadar from './components/BearRadar';
 import WaneyePanel from './components/WaneyePanel';
 import AiInsights from './components/AiInsights';
 import BacktestView from './components/BacktestView';
@@ -276,6 +277,13 @@ export default function App() {
             radar={data.radar ?? {}} 
             lang={lang} 
             tradingState={data.trading_state ?? (data.halt_signals ? 'halted' : 'active')} 
+          />
+
+          {/* 6b. Bear Radar — 空头预警雷达 */}
+          <BearRadar
+            bearRadar={data.bear_radar ?? {}}
+            radar={data.radar ?? {}}
+            lang={lang}
           />
 
           {/* 7. Waneye Headlines and Highlights center */}

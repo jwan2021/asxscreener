@@ -41,7 +41,8 @@ def run_audit_backtest(algo_version=None):
         else:
             # Load signals
             query = """
-                SELECT date, symbol, price, signal, zone, vol_ratio, rs_ratio_5d, heat_score 
+                SELECT date, symbol, price, signal, zone, vol_ratio, rs_ratio_5d, heat_score,
+                       bear_signal, bear_zone
                 FROM stock_signals 
                 WHERE algo_version = %s 
                 ORDER BY symbol, date ASC;
@@ -530,7 +531,10 @@ def run_audit_backtest(algo_version=None):
                 "ret_10d_executable": None if pd.isna(row['ret_10d_executable']) else round(float(row['ret_10d_executable']), 2),
                 "bench_ret_10d": None if pd.isna(row['bench_ret_10d']) else round(float(row['bench_ret_10d']), 2),
                 "alpha_10d": None if pd.isna(row['alpha_10d']) else round(float(row['alpha_10d']), 2),
-                "alpha_10d_executable": None if pd.isna(row['alpha_10d_executable']) else round(float(row['alpha_10d_executable']), 2)
+                "alpha_10d_executable": None if pd.isna(row['alpha_10d_executable']) else round(float(row['alpha_10d_executable']), 2),
+                # 空头信号字段
+                "bear_signal": row.get('bear_signal') if pd.notna(row.get('bear_signal')) else None,
+                "bear_zone":   row.get('bear_zone') if pd.notna(row.get('bear_zone')) else "neutral",
             })
 
         # Run Portfolio Simulator using matured signals

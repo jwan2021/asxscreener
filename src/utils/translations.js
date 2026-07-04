@@ -34,9 +34,9 @@ export const TRANSLATIONS = {
     volRatio: "量比",
     sentiment: "舆情",
     breakout: "突破",
-    insightsTitle: "AI 舆情与异动点评 (Anomaly AI Insights)",
-    insightsDesc: "全市场异动股票的智能诊断。包含起飞雷达推荐股，以及那些因突发利空或低流动性而被雷达降级拦截的异动股点评。",
-    emptyInsights: "暂无明显异动信号，市场处于平静期",
+    insightsTitle: "AI 多空双向智能诊断 (AI Bull & Bear Diagnostic Hub)",
+    insightsDesc: "全市场多头/空头异动股票及起飞/空头雷达推荐个股的智能点评与诊断，实时透视多空博弈及降级拦截个股。",
+    emptyInsights: "暂无明显多空异动信号，市场处于平静期",
     trendTitle: "板块历史走势",
     trendDesc: "各大板块最近 30 个交易日的成交额加权归一化收益对比，包含大盘基准",
     updateAt: "更新于",
@@ -91,7 +91,24 @@ export const TRANSLATIONS = {
     themeDark: "🌙 暗黑",
     saveHtml: "保存为 HTML",
     saveHtmlTooltip: "将当前页面另存为静态 HTML 文件，便于离线查看或分享",
-    footerMainSite: "访问我们的主网站："
+    footerMainSite: "访问我们的主网站：",
+
+    // Bear Radar 空头预警系统
+    bearRadarTitle: "空头预警雷达 (Bear Radar)",
+    bearRadarDesc: "实时检测潜在下跌风险个股。可与起飞雷达信号进行交叉検验，尉得小心冲突信号。",
+    distributionZone: "派发区（主跌浪）",
+    distributionBadge: "主跌浪",
+    distributionLiteZone: "疑似出货区",
+    distributionLiteBadge: "疑似出货",
+    emptyDistribution: "当前无主跌浪信号",
+    emptyDistributionSub: "市场战法尚未呆现明显崩盘形态",
+    emptyDistributionLite: "当前无疑似出货信号",
+    emptyDistributionLiteSub: "岚未发现高位放量下跌异动",
+    conflictSignal: "⚔️ 冲突信号",
+    conflictSignalDesc: "该股同时出现在起飞雷达（多头）和空头预警（空头），信号冲突，建议谨慎操作。",
+    bearRSI: "RSI",
+    bearWinRateLabel: "空方胜率",
+    bearWinRateDesc: "信号发出后股价实际下跌（即空头预测正确）的比例"
   },
   en: {
     title: "ASX Trader Expert Terminal",
@@ -128,9 +145,9 @@ export const TRANSLATIONS = {
     volRatio: "Vol Ratio",
     sentiment: "Sent",
     breakout: "Breakout",
-    insightsTitle: "Anomaly AI Insights",
-    insightsDesc: "Diagnostic center for all market anomalies. Analyzes radar recommendations and details why other high-volatility stocks were downgraded to 'Watch'.",
-    emptyInsights: "No anomaly signals today. Market is quiet.",
+    insightsTitle: "AI Bull & Bear Diagnostic Hub",
+    insightsDesc: "Real-time AI diagnostic center for active bull/bear trends, radar recommendations, and risk control assessment of downgraded anomalies.",
+    emptyInsights: "No significant diagnostic signals today. Market is quiet.",
     trendTitle: "Trend Tracker",
     trendDesc: "30-day normalized index of sector performance using turnover-weighting against ^AORD benchmark.",
     updateAt: "Updated at",
@@ -185,7 +202,24 @@ export const TRANSLATIONS = {
     themeDark: "🌙 Dark",
     saveHtml: "Save as HTML",
     saveHtmlTooltip: "Save the current page as a static HTML file for offline viewing or sharing",
-    footerMainSite: "Visit our main site: "
+    footerMainSite: "Visit our main site: ",
+
+    // Bear Radar
+    bearRadarTitle: "Bear Radar",
+    bearRadarDesc: "Real-time detection of potential bearish stocks. Cross-validate against Take-off Radar to spot conflicting signals.",
+    distributionZone: "Distribution Zone (Sell-Off)",
+    distributionBadge: "Distribution",
+    distributionLiteZone: "Suspected Distribution",
+    distributionLiteBadge: "Suspect Dist",
+    emptyDistribution: "No distribution signal detected",
+    emptyDistributionSub: "No confirmed bearish breakdown pattern",
+    emptyDistributionLite: "No suspected distribution detected",
+    emptyDistributionLiteSub: "No high-RSI reversal or sharp decline found",
+    conflictSignal: "⚔️ Conflict",
+    conflictSignalDesc: "This stock appears in both Take-off Radar (bullish) and Bear Radar (bearish). Signals conflict — exercise caution.",
+    bearRSI: "RSI",
+    bearWinRateLabel: "Bear Win Rate",
+    bearWinRateDesc: "% of bear signals where price actually fell (correct bearish prediction)"
   }
 };
 
@@ -216,7 +250,13 @@ export const SIGNAL_MAP = {
     "潜伏区 (轻仓) (低流动性)": "潜伏区 (轻仓)(低流动性) ○",
     "V型反转 ⚡ (低流动性)": "V型反转 (低流动性) ⚡",
     "消息共振 ◉ (低流动性)": "消息共振 (低流动性) ○",
-    "消息共振 ◉": "消息共振 ◉"
+    "消息共振 ◉": "消息共振 ◉",
+    // Bear signals
+    "主跌浪 ↓": "主跌浪 ↓",
+    "主跌浪(待确认) ↓": "主跌浪(待确认) ↓",
+    "疑似出货区 ↓": "疑似出货区 ↓",
+    "死亡交叉 ✗": "死亡交叉 ✗",
+    "利空共振 ↓": "利空共振 ↓"
   },
   en: {
     "主升浪 ▶": "Momentum ▶",
@@ -244,7 +284,13 @@ export const SIGNAL_MAP = {
     "潜伏区 (轻仓) (低流动性)": "Accumulation (Light)(Low Liq) ○",
     "V型反转 ⚡ (低流动性)": "V-Reversal (Low Liq) ⚡",
     "消息共振 ◉ (低流动性)": "Resonance (Low Liq) ◉",
-    "消息共振 ◉": "News Resonance ◉"
+    "消息共振 ◉": "News Resonance ◉",
+    // Bear signals
+    "主跌浪 ↓": "Distribution ↓",
+    "主跌浪(待确认) ↓": "Distribution (Unconfirmed) ↓",
+    "疑似出货区 ↓": "Suspected Distribution ↓",
+    "死亡交叉 ✗": "Death Cross ✗",
+    "利空共振 ↓": "Bearish Resonance ↓"
   }
 };
 

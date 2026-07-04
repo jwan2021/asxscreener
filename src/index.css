@@ -364,7 +364,7 @@ body {
 
 .radar-row {
   display: grid;
-  grid-template-columns: 60px 1fr auto;
+  grid-template-columns: 95px 1fr auto;
   align-items: center;
   gap: 1rem;
   padding: 0.75rem 1.2rem;
@@ -437,6 +437,8 @@ body {
 
 .insight-card.momentum    { border-left-color: var(--green); }
 .insight-card.accumulation{ border-left-color: var(--gold); }
+.insight-card.distribution-card{ border-left-color: var(--red); }
+.insight-card.distribution-lite-card{ border-left-color: var(--orange); }
 .insight-card.watch       { border-left-color: var(--cyan); }
 .insight-card.neutral     { border-left-color: var(--text-3); }
 
@@ -696,6 +698,33 @@ body {
 .radar-res-badge.pos { background: rgba(34, 217, 138, 0.1); color: var(--green); }
 .radar-res-badge.neg { background: rgba(255, 92, 114, 0.1); color: var(--red); }
 .radar-res-badge.neutral { background: rgba(255, 255, 255, 0.05); color: var(--text-2); }
+
+/* ============================================================
+   AI INSIGHTS GRID & ANIMATION
+   ============================================================ */
+.ai-insights-grid {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  gap: 2rem;
+}
+
+@media (max-width: 850px) {
+  .ai-insights-grid {
+    grid-template-columns: 1fr !important;
+    gap: 1.5rem;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
 
 /* ============================================================
    RESPONSIVE

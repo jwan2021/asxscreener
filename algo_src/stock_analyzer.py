@@ -183,6 +183,47 @@ def analyze_stock(symbol, df, index_df=None, sentiment_data=None, waneye_sector_
         signal = "观望"
         zone = "neutral"
 
+        # ---- 空头预警信号计算 ----
+        # 均线死叉（空头排列）
+        ma_bearish = (
+            not pd.isna(latest["MA5"]) and not pd.isna(latest["MA10"]) and not pd.isna(latest["MA20"])
+            and latest["MA5"] < latest["MA10"]
+            and latest["MA10"] < latest["MA20"]
+            and latest["Close"] < latest["MA5"]
+        )
+
+        # 今日放量下跌（量比 > 1.0 且当日收跌）
+        bear_vol_spike = vol_ratio > 1.0 and chg_pct < 0
+
+        # 5日加速下跌
+        sharp_decline_5d = chg_5d < -8.0
+
+        # 高位回落：RSI > 65 且今日跌幅 > -2%（疑似高位获利了结）
+        high_rsi_reversal = rsi_val > 65 and chg_pct < -2.0
+
+        # 主跌浪核心条件：均线空排 + 放量下跌 + 跑输大盘 + 近5日累计亏损
+        is_distribution = (
+            ma_bearish
+            and bear_vol_spike
+            and rs_ratio_5d < 1.0
+            and chg_5d < -3.0
+        )
+
+        # 疑似出货区（不要求完整均线空排，但有高位崩盘或加速下跌迹象）
+        is_distribution_lite = (
+            (high_rsi_reversal or sharp_decline_5d)
+            and bear_vol_spike
+            and not is_distribution
+        )
+
+        # 跌破20日低点（颈线失守）且均线死叉
+        low_20 = df["Low"].iloc[-21:-1].min() if len(df) >= 21 else df["Low"].min()
+        breakdown_below_support = latest["Close"] < low_20 and ma_bearish
+
+        # 分配空头信号
+        bear_signal = None
+        bear_zone = "neutral"
+
         # 主升浪必须包含 breakout，且至少满足其余 3 个条件中的 2 个，并且满足 ATR 波动率过滤
         is_momentum = breakout and sum([ma_bullish, breakout_vol_spike, is_strong]) >= cfg["momentum_ma_conditions_min"] and atr_pct > cfg["atr_pct_threshold"]
 
@@ -233,6 +274,23 @@ def analyze_stock(symbol, df, index_df=None, sentiment_data=None, waneye_sector_
             else:
                 signal = "多头排列"
                 zone = "watch"
+
+        # ---- 空头信号分配 ----
+        if is_distribution:
+            if has_bad_news:
+                bear_signal = "主跌浪 ↓"
+            else:
+                bear_signal = "主跌浪(待确认) ↓"
+            bear_zone = "distribution"
+        elif is_distribution_lite:
+            bear_signal = "疑似出货区 ↓"
+            bear_zone = "distribution_lite"
+        elif breakdown_below_support:
+            bear_signal = "死亡交叉 ✗"
+            bear_zone = "distribution_lite"
+        elif has_bad_news and zone in ("watch", "neutral"):
+            bear_signal = "利空共振 ↓"
+            bear_zone = "distribution_lite"
 
         # ---- 10. 成交额与流动性过滤 ----
         avg_turnover_20d = float((df["Close"] * df["Volume"]).rolling(20).mean().iloc[-1]) if len(df) >= 20 else turnover
@@ -287,6 +345,10 @@ def analyze_stock(symbol, df, index_df=None, sentiment_data=None, waneye_sector_
             "ma_bullish":       bool(ma_bullish),
             "breakout":         bool(breakout),
             "ai_insight":       ai_insight,
+            # ---- 空头预警字段 ----
+            "bear_signal":      bear_signal,
+            "bear_zone":        bear_zone,
+            "ma_bearish":       bool(ma_bearish),
         }
     except Exception as e:
         print(f"  Error analyzing {symbol}: {e}")

@@ -95,6 +95,8 @@ DDL_STATEMENTS = [
     # Safe alter statement to append next_open to stock_signals if missing
     "ALTER TABLE stock_signals ADD COLUMN IF NOT EXISTS next_open NUMERIC(10,2);",
     "ALTER TABLE stock_signals ADD COLUMN IF NOT EXISTS heat_score INT;",
+    "ALTER TABLE stock_signals ADD COLUMN IF NOT EXISTS bear_signal VARCHAR(40);",
+    "ALTER TABLE stock_signals ADD COLUMN IF NOT EXISTS bear_zone VARCHAR(30);",
     # Add indexes for performance optimization
     "CREATE INDEX IF NOT EXISTS idx_snapshots_generated_at ON market_snapshots(generated_at DESC);",
     "CREATE INDEX IF NOT EXISTS idx_snapshots_payload_gin ON market_snapshots USING gin (payload);",
@@ -242,14 +244,17 @@ def write_to_db(data, algo_version="v1.2.0", run_date=None):
                 to_float(stock.get("news_sentiment"), 0.0),
                 to_int(stock.get("heat_score"), 50),
                 stock.get("signal", "观望"),
-                stock.get("zone", "neutral")
+                stock.get("zone", "neutral"),
+                stock.get("bear_signal"),
+                stock.get("bear_zone", "neutral"),
             ))
             
         if stock_values:
             execute_values(cur, """
                 INSERT INTO stock_signals (
                     date, symbol, algo_version, price, chg_pct, chg_5d,
-                    vol_ratio, rsi, rs_ratio_5d, news_sentiment, heat_score, signal, zone
+                    vol_ratio, rsi, rs_ratio_5d, news_sentiment, heat_score, signal, zone,
+                    bear_signal, bear_zone
                 ) VALUES %s
                 ON CONFLICT (date, symbol, algo_version) DO UPDATE SET
                     price = EXCLUDED.price,
@@ -261,7 +266,9 @@ def write_to_db(data, algo_version="v1.2.0", run_date=None):
                     news_sentiment = EXCLUDED.news_sentiment,
                     heat_score = EXCLUDED.heat_score,
                     signal = EXCLUDED.signal,
-                    zone = EXCLUDED.zone;
+                    zone = EXCLUDED.zone,
+                    bear_signal = EXCLUDED.bear_signal,
+                    bear_zone = EXCLUDED.bear_zone;
             """, stock_values)
             
         conn.commit()

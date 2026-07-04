@@ -202,6 +202,10 @@ def main():
         "radar": {
             "momentum":    [s for s in all_results if s["zone"] == "momentum"],
             "accumulation": [s for s in all_results if s["zone"] == "accumulation"],
+        },
+        "bear_radar": {
+            "distribution":      [s for s in all_results if s.get("bear_zone") == "distribution"],
+            "distribution_lite": [s for s in all_results if s.get("bear_zone") == "distribution_lite"],
         }
     }
 
@@ -232,6 +236,8 @@ def main():
     print(f"   交易信号阀门下发: {'拦截中 (HALTED)' if halt_signals else '正常下发 (ACTIVE)'}")
     print(f"   主升浪个股: {len(output['radar']['momentum'])}")
     print(f"   潜伏区个股: {len(output['radar']['accumulation'])}")
+    print(f"   主跌浪个股: {len(output['bear_radar']['distribution'])}")
+    print(f"   疑似出货个股: {len(output['bear_radar']['distribution_lite'])}")
     print("=" * 55)
 
 if __name__ == "__main__":
