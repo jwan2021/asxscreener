@@ -29,6 +29,12 @@ A high-performance quantitative analysis terminal and backtesting dashboard for 
    - High-fidelity custom SVG holding period return curves and compounded portfolio equity curves.
    - Interactive data-list filters allowing search/select by Ticker, Sector, Signal Date, and Strategy parameters versions.
 
+6. **Real-time Live Analyzer (实时量化多维度诊断探针)**
+   - Allows users to input any custom stock ticker (e.g. `TLS.AX`, `BHP.AX` or US stocks like `AAPL`) not restricted to the preset lists.
+   - Replicates the Python quantitative engine logic fully in JavaScript (Moving Averages, RSI, Volume Ratio, ATR, and breakout indicators).
+   - Features real-time responsive recalculations, rendering interactive SVG K-line charts with overlays, and a dual-source serverless proxy (query1 + query2 failover) to completely bypass CORS and DNS resolution restrictions.
+
+
 ---
 
 ## 🛠 Architecture & Tech Stack (系统架构与技术栈)
