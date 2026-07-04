@@ -66,7 +66,7 @@ export default function Header({ updatedAt, lang, setLang, activeTab, setActiveT
     link.href = url;
 
     const dateStr = new Date().toISOString().slice(0, 10);
-    const tabName = activeTab === 'terminal' ? 'Live_Terminal' : 'Backtest_Panel';
+    const tabName = activeTab === 'terminal' ? 'Live_Terminal' : activeTab === 'live_analyzer' ? 'Live_Analyzer' : 'Backtest_Panel';
     link.download = `ASX_Screener_${tabName}_${dateStr}.html`;
 
     document.body.appendChild(link);
@@ -126,6 +126,25 @@ export default function Header({ updatedAt, lang, setLang, activeTab, setActiveT
           title={!hasBacktestData ? t('noBacktestData') : ''}
         >
           📊 {t('viewBacktest')}
+        </button>
+        <button 
+          id="tab-btn-live-analyzer"
+          className={`tab-btn ${activeTab === 'live_analyzer' ? 'active' : ''}`}
+          onClick={() => setActiveTab('live_analyzer')}
+          style={{
+            background: activeTab === 'live_analyzer' ? 'rgba(99, 179, 237, 0.15)' : 'transparent',
+            border: '1px solid',
+            borderColor: activeTab === 'live_analyzer' ? 'var(--cyan)' : 'transparent',
+            color: activeTab === 'live_analyzer' ? 'var(--cyan)' : 'var(--text-2)',
+            padding: '0.4rem 1rem',
+            borderRadius: '4px',
+            cursor: 'pointer',
+            fontSize: '0.8rem',
+            fontWeight: 600,
+            transition: 'all 0.2s'
+          }}
+        >
+          📡 {t('viewLiveAnalyzer')}
         </button>
       </div>
 

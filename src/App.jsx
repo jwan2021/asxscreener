@@ -12,6 +12,7 @@ import WaneyePanel from './components/WaneyePanel';
 import AiInsights from './components/AiInsights';
 import BacktestView from './components/BacktestView';
 import StrategyConfigPanel from './components/StrategyConfigPanel';
+import LiveAnalyzer from './components/LiveAnalyzer';
 
 export default function App() {
   const [data, setData]             = useState(null);
@@ -243,7 +244,7 @@ export default function App() {
         versionsList={auditVersions.versions}
       />
       
-      {activeTab === 'terminal' ? (
+      {activeTab === 'terminal' && (
         <>
           {/* 0. Strategy Configuration Parameters Panel */}
           <StrategyConfigPanel 
@@ -292,7 +293,9 @@ export default function App() {
           {/* 8. AI Analysis Insights list */}
           <AiInsights stocks={data.stocks ?? []} lang={lang} />
         </>
-      ) : (
+      )}
+
+      {activeTab === 'backtest' && (
         <BacktestView 
           backtestData={backtestMode === 'audit' ? auditData : replayData} 
           lang={lang} 
@@ -301,6 +304,14 @@ export default function App() {
           onVersionChange={loadBacktestVersion}
           backtestMode={backtestMode}
           onModeChange={setBacktestMode}
+        />
+      )}
+
+      {activeTab === 'live_analyzer' && (
+        <LiveAnalyzer 
+          globalData={data} 
+          lang={lang} 
+          theme={theme}
         />
       )}
       <footer className="footer" id="footer-section">

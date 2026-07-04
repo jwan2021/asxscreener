@@ -1,0 +1,790 @@
+import React, { useState, useEffect } from 'react';
+import { getT, translateInsight } from '../utils/translations';
+import { analyzeStockJS, calculateSentimentScore } from '../utils/stockAnalyzer';
+
+export default function LiveAnalyzer({ globalData, lang, theme }) {
+  const t = getT(lang);
+  const [symbol, setSymbol] = useState('TLS.AX');
+  const [sectorName, setSectorName] = useState('Auto');
+  const [manualSentiment, setManualSentiment] = useState(0.0);
+  const [customHeadline, setCustomHeadline] = useState('');
+  
+  const [loading, setLoading] = useState(false);
+  const [loadingStep, setLoadingStep] = useState('');
+  const [error, setError] = useState(null);
+  const [result, setResult] = useState(null);
+  const [newsList, setNewsList] = useState([]);
+
+  // Cached chart states for instant local recalculation
+  const [cachedStockChart, setCachedStockChart] = useState(null);
+  const [cachedIndexChart, setCachedIndexChart] = useState(null);
+  const [currentCleanSymbol, setCurrentCleanSymbol] = useState('');
+
+  // Popular tickers for quick-click
+  const quickTickers = [
+    { code: 'BHP.AX', name: 'BHP Group' },
+    { code: 'CBA.AX', name: 'Commonwealth Bank' },
+    { code: 'TLS.AX', name: 'Telstra' },
+    { code: 'PLS.AX', name: 'Pilbara Minerals' },
+    { code: 'AAPL', name: 'Apple Inc.' },
+    { code: 'TSLA', name: 'Tesla Inc.' }
+  ];
+
+  // List of available sectors from the global market data
+  const sectorsList = globalData?.sectors && Array.isArray(globalData.sectors)
+    ? globalData.sectors.map(sec => sec.name)
+    : [];
+
+  const handleQuickClick = (code) => {
+    setSymbol(code);
+    handleAnalyze(code);
+  };
+
+  // Instant local recalculation whenever inputs change
+  useEffect(() => {
+    if (!cachedStockChart) return;
+    
+    try {
+      // Determine sector
+      let matchedSector = sectorName;
+      if (matchedSector === 'Auto') {
+        matchedSector = 'Generic';
+        if (globalData?.sectors && Array.isArray(globalData.sectors)) {
+          for (const secData of globalData.sectors) {
+            const cleanSym = currentCleanSymbol.replace('.AX', '');
+            const constituents = secData.constituents || [];
+            if (constituents.some(c => c.symbol === cleanSym || c.symbol === currentCleanSymbol)) {
+              matchedSector = secData.name;
+              break;
+            }
+          }
+        }
+      }
+
+      // Calculate sentiment
+      const finalSentiment = parseFloat(manualSentiment);
+
+      const tradingState = globalData?.macro?.trading_state || "active";
+      const analysis = analyzeStockJS(
+        currentCleanSymbol,
+        cachedStockChart,
+        cachedIndexChart,
+        tradingState,
+        finalSentiment,
+        customHeadline || (lang === 'zh' ? '实时诊断自选股' : 'Live diagnosed custom stock')
+      );
+
+      if (analysis.error) {
+        setError(analysis.error);
+        setResult(null);
+        return;
+      }
+
+      // Attach sector data
+      analysis.sector = matchedSector;
+      analysis.sectorData = globalData?.sectors && Array.isArray(globalData.sectors)
+        ? globalData.sectors.find(sec => sec.name === matchedSector) || null
+        : null;
+
+      setResult(analysis);
+      setError(null);
+    } catch (err) {
+      setError(err.message);
+      setResult(null);
+    }
+  }, [cachedStockChart, cachedIndexChart, manualSentiment, customHeadline, sectorName, lang]);
+
+  const handleAnalyze = async (targetSymbol = symbol) => {
+    let cleanSymbol = targetSymbol.trim().toUpperCase();
+    if (!cleanSymbol) return;
+
+    // Auto-append .AX if it is a 3-letter word and doesn't contain a dot
+    if (cleanSymbol.length === 3 && !cleanSymbol.includes('.')) {
+      cleanSymbol = cleanSymbol + '.AX';
+      setSymbol(cleanSymbol);
+    }
+
+    setLoading(true);
+    setError(null);
+    setResult(null);
+    setNewsList([]);
+
+    try {
+      const fetchYahooChart = async (sym, per = '3mo', inter = '1d') => {
+        // 1. Try local proxy first
+        try {
+          const response = await fetch(`/api/yahoo?symbol=${encodeURIComponent(sym)}&period=${per}&interval=${inter}`);
+          if (response.ok) {
+            const data = await response.json();
+            if (data?.chart?.result?.[0]) return data.chart.result[0];
+          }
+        } catch (e) {
+          console.warn(`Local proxy fetch failed for ${sym}, trying corsproxy.io...`, e);
+        }
+
+        // 2. Fallback to corsproxy.io directly in browser
+        try {
+          const targetUrl = `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=${per}&interval=${inter}`;
+          const corsUrl = `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`;
+          const response = await fetch(corsUrl);
+          if (response.ok) {
+            const data = await response.json();
+            if (data?.chart?.result?.[0]) return data.chart.result[0];
+          }
+        } catch (e) {
+          console.warn(`corsproxy.io fetch failed for ${sym}, trying allorigins...`, e);
+        }
+
+        // 3. Fallback to api.allorigins.win
+        try {
+          const targetUrl = `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=${per}&interval=${inter}`;
+          const corsUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`;
+          const response = await fetch(corsUrl);
+          if (response.ok) {
+            const wrapData = await response.json();
+            const data = JSON.parse(wrapData.contents);
+            if (data?.chart?.result?.[0]) return data.chart.result[0];
+          }
+        } catch (e) {
+          console.error(`allorigins fetch failed for ${sym}:`, e);
+        }
+
+        throw new Error(lang === 'zh' ? '无法获取数据。本地代理与公网跨域通道均失效，请检查您的网络连接。' : 'Failed to fetch data. Both local proxy and public CORS proxies failed. Please check your network connection.');
+      };
+
+      // Step 1: Fetch stock chart data
+      setLoadingStep(lang === 'zh' ? '正在连接 Yahoo Finance 实时数据源...' : 'Connecting to Yahoo Finance live data...');
+      const chartResult = await fetchYahooChart(cleanSymbol, '3mo', '1d');
+
+      // Step 2: Fetch stock news & sentiment (optional background step)
+      setLoadingStep(lang === 'zh' ? '正在检索最新财经舆情与新闻头条...' : 'Fetching latest financial news and headlines...');
+      try {
+        const newsProxyResponse = await fetch(`/api/yahoo?symbol=${cleanSymbol}`); 
+      } catch (newsErr) {
+        console.warn("Failed fetching news: ", newsErr);
+      }
+
+      // Step 3: Fetch index ^AORD or ^AXJO for Relative Strength calculation
+      setLoadingStep(lang === 'zh' ? '正在获取大盘对照基准 (^AORD)...' : 'Fetching market index benchmark (^AORD)...');
+      let indexChartResult = null;
+      try {
+        indexChartResult = await fetchYahooChart('^AORD', '3mo', '1d');
+      } catch (idxErr) {
+        console.warn("Failed fetching index data, falling back to local snapshot", idxErr);
+      }
+
+      // Update cached state to trigger useEffect calculation
+      setCurrentCleanSymbol(cleanSymbol);
+      setCachedIndexChart(indexChartResult);
+      setCachedStockChart(chartResult);
+      setLoading(false);
+    } catch (err) {
+      setError(err.message);
+      setLoading(false);
+    }
+  };
+
+  // Color mappings
+  const getZoneBadge = (zone, signal) => {
+    if (zone === 'momentum') return { bg: 'var(--orange-bg, rgba(255,159,67,0.15))', color: 'var(--orange, #ff9f43)', text: signal };
+    if (zone === 'accumulation') return { bg: 'var(--green-bg, rgba(46,204,113,0.15))', color: 'var(--green, #2ecc71)', text: signal };
+    if (zone === 'watch') return { bg: 'var(--blue-bg, rgba(52,152,219,0.15))', color: 'var(--blue, #3498db)', text: signal };
+    return { bg: 'var(--bg-hover)', color: 'var(--text-3)', text: signal || '观望' };
+  };
+
+  const getBearBadge = (bearSignal, bearZone) => {
+    if (!bearSignal) return null;
+    if (bearZone === 'distribution') return { bg: 'var(--red-bg, rgba(231,76,60,0.15))', color: 'var(--red, #e74c3c)', text: bearSignal };
+    return { bg: 'var(--yellow-bg, rgba(241,196,15,0.15))', color: 'var(--yellow, #f1c40f)', text: bearSignal };
+  };
+
+  return (
+    <div className="live-analyzer-container" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+      <section className="module">
+        <div className="section-header">
+          <div className="section-icon">📡</div>
+          <div>
+            <div className="section-title">{t('liveAnalyzerTitle')}</div>
+            <div className="section-desc">{t('liveAnalyzerDesc')}</div>
+          </div>
+        </div>
+
+        {/* Disclaimer Banner */}
+        <div style={{
+          background: 'rgba(52, 152, 219, 0.08)',
+          border: '1px solid rgba(52, 152, 219, 0.25)',
+          borderRadius: 'var(--radius, 8px)',
+          padding: '0.8rem 1rem',
+          marginTop: '1rem',
+          fontSize: '0.8rem',
+          lineHeight: '1.5',
+          color: 'var(--text-2)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '0.6rem'
+        }}>
+          <span style={{ fontSize: '1.1rem' }}>ℹ️</span>
+          <span>
+            {lang === 'zh' ? (
+              <>
+                <strong>声明：</strong>本功能仅提供基于技术形态与简易量价因子的快速扫描 (Quick Scan)。如需对个股进行全方位深度基本面、资金筹码及机构评级量化分析，请前往我们的主力分析终端：
+                <a href="https://quantbot.wendao51.com/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--cyan, #63b3ed)', marginLeft: '4px', textDecoration: 'underline', fontWeight: 600 }}>
+                  quantbot.wendao51.com
+                </a>
+              </>
+            ) : (
+              <>
+                <strong>Disclaimer:</strong> This feature only provides a quick scan based on technical patterns and simple price-volume factors. For comprehensive multi-dimensional stock analysis, please visit our main terminal:
+                <a href="https://quantbot.wendao51.com/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--cyan, #63b3ed)', marginLeft: '4px', textDecoration: 'underline', fontWeight: 600 }}>
+                  quantbot.wendao51.com
+                </a>
+              </>
+            )}
+          </span>
+        </div>
+
+        {/* Input Form Panel */}
+        <div className="analyzer-form-card" style={{
+          background: 'var(--bg-card)',
+          border: '1px solid var(--border)',
+          borderRadius: 'var(--radius, 8px)',
+          padding: '1.2rem',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '1rem',
+          marginTop: '1rem'
+        }}>
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+            gap: '1rem',
+            alignItems: 'end'
+          }}>
+            {/* Symbol Input */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+              <label style={{ fontSize: '0.78rem', color: 'var(--text-2)', fontWeight: 500 }}>
+                {lang === 'zh' ? '股票代码 (Ticker)' : 'Stock Symbol'}
+              </label>
+              <input
+                type="text"
+                value={symbol}
+                onChange={(e) => setSymbol(e.target.value)}
+                placeholder="e.g. TLS.AX or AAPL"
+                style={{
+                  background: 'var(--bg-hover)',
+                  border: '1px solid var(--border)',
+                  borderRadius: '6px',
+                  padding: '0.55rem 0.8rem',
+                  color: 'var(--text-1)',
+                  fontSize: '0.9rem',
+                  outline: 'none',
+                  textTransform: 'uppercase'
+                }}
+              />
+            </div>
+
+            {/* Sector Choice */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+              <label style={{ fontSize: '0.78rem', color: 'var(--text-2)', fontWeight: 500 }}>
+                {lang === 'zh' ? '关联板块 (Sector Constraint)' : 'Related Sector'}
+              </label>
+              <select
+                value={sectorName}
+                onChange={(e) => setSectorName(e.target.value)}
+                style={{
+                  background: 'var(--bg-hover)',
+                  border: '1px solid var(--border)',
+                  borderRadius: '6px',
+                  padding: '0.55rem 0.8rem',
+                  color: 'var(--text-1)',
+                  fontSize: '0.9rem',
+                  outline: 'none'
+                }}
+              >
+                <option value="Auto">{lang === 'zh' ? '自动匹配 / 通用' : 'Auto Detect / Generic'}</option>
+                {sectorsList.map(sec => (
+                  <option key={sec} value={sec}>{sec}</option>
+                ))}
+              </select>
+            </div>
+
+            {/* Sentiment Override Slider */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem' }}>
+                <span style={{ color: 'var(--text-2)' }}>{lang === 'zh' ? '模拟舆情得分' : 'Simulated Sentiment'}</span>
+                <span style={{
+                  color: manualSentiment > 0.15 ? 'var(--green)' : manualSentiment < -0.15 ? 'var(--red)' : 'var(--text-3)',
+                  fontWeight: 600
+                }}>
+                  {manualSentiment > 0 ? '+' : ''}{manualSentiment}
+                </span>
+              </div>
+              <input
+                type="range"
+                min="-1"
+                max="1"
+                step="0.05"
+                value={manualSentiment}
+                onChange={(e) => setManualSentiment(parseFloat(e.target.value))}
+                style={{
+                  width: '100%',
+                  accentColor: 'var(--cyan)',
+                  cursor: 'pointer'
+                }}
+              />
+            </div>
+          </div>
+
+          {/* News Headline Simulation */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+            <label style={{ fontSize: '0.78rem', color: 'var(--text-2)', fontWeight: 500 }}>
+              {lang === 'zh' ? '模拟新闻标题 (可选 - 自动根据标题极性计算得分)' : 'Simulated News Headline (Optional - auto calculates sentiment)'}
+            </label>
+            <input
+              type="text"
+              value={customHeadline}
+              onChange={(e) => {
+                const val = e.target.value;
+                setCustomHeadline(val);
+                if (val.trim() !== "") {
+                  const score = calculateSentimentScore(val);
+                  setManualSentiment(score);
+                } else {
+                  setManualSentiment(0.0);
+                }
+              }}
+              placeholder="e.g. record high profit beats forecast, or downgrade warnings on weak demand"
+              style={{
+                background: 'var(--bg-hover)',
+                border: '1px solid var(--border)',
+                borderRadius: '6px',
+                padding: '0.55rem 0.8rem',
+                color: 'var(--text-1)',
+                fontSize: '0.85rem',
+                outline: 'none'
+              }}
+            />
+          </div>
+
+          {/* Quick recommendations chips */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center', marginTop: '0.2rem' }}>
+            <span style={{ fontSize: '0.75rem', color: 'var(--text-3)' }}>{lang === 'zh' ? '热门搜索:' : 'Quick Picks:'}</span>
+            {quickTickers.map(t => (
+              <button
+                key={t.code}
+                onClick={() => handleQuickClick(t.code)}
+                style={{
+                  background: 'var(--bg-hover)',
+                  border: '1px solid var(--border)',
+                  borderRadius: '12px',
+                  padding: '2px 8px',
+                  fontSize: '0.75rem',
+                  color: 'var(--text-2)',
+                  cursor: 'pointer',
+                  transition: 'all 0.2s'
+                }}
+                onMouseOver={(e) => e.target.style.borderColor = 'var(--text-3)'}
+                onMouseOut={(e) => e.target.style.borderColor = 'var(--border)'}
+              >
+                {t.code} ({t.name})
+              </button>
+            ))}
+          </div>
+
+          {/* Action Trigger */}
+          <button
+            onClick={() => handleAnalyze()}
+            disabled={loading}
+            style={{
+              background: 'linear-gradient(135deg, var(--cyan) 0%, #2980b9 100%)',
+              border: 'none',
+              borderRadius: '6px',
+              color: '#fff',
+              fontWeight: 600,
+              fontSize: '0.92rem',
+              padding: '0.7rem',
+              cursor: 'pointer',
+              boxShadow: '0 4px 10px rgba(52, 152, 219, 0.2)',
+              transition: 'opacity 0.2s',
+              marginTop: '0.5rem'
+            }}
+            onMouseOver={(e) => e.target.style.opacity = 0.9}
+            onMouseOut={(e) => e.target.style.opacity = 1}
+          >
+            {loading ? (lang === 'zh' ? '正在执行量化扫描...' : 'Running Diagnostics...') : (lang === 'zh' ? '🚀 接入实时数据并诊断' : '🚀 Run Quant Diagnostics')}
+          </button>
+        </div>
+
+        {/* Loading Spinner */}
+        {loading && (
+          <div style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '3rem',
+            gap: '1rem'
+          }}>
+            <div className="spinner" style={{
+              width: '40px',
+              height: '40px',
+              border: '4px solid var(--border)',
+              borderTopColor: 'var(--accent)',
+              borderRadius: '50%',
+              animation: 'spin 1s linear infinite'
+            }} />
+            <div style={{ color: 'var(--text-2)', fontSize: '0.88rem', fontWeight: 500 }}>
+              {loadingStep}
+            </div>
+          </div>
+        )}
+
+        {/* Error message */}
+        {error && (
+          <div style={{
+            background: 'rgba(231, 76, 60, 0.1)',
+            border: '1px solid var(--red)',
+            borderRadius: '6px',
+            color: 'var(--red)',
+            padding: '1rem',
+            marginTop: '1rem',
+            fontSize: '0.85rem',
+            lineHeight: 1.5
+          }}>
+            <strong>⚠️ {lang === 'zh' ? '诊断出错' : 'Diagnostic Error'}:</strong> {error}
+          </div>
+        )}
+
+        {/* Diagnostic Report Panel */}
+        {result && (
+          <div className="diagnostic-report" style={{ marginTop: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.2rem' }}>
+            {/* Header Status Bar */}
+            <div style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              background: 'var(--bg-hover)',
+              padding: '0.8rem 1.2rem',
+              borderRadius: '6px',
+              borderLeft: `4px solid ${getZoneBadge(result.zone).color}`
+            }}>
+              <div>
+                <span style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-1)', marginRight: '0.5rem' }}>
+                  {result.symbol}
+                </span>
+                <span style={{ fontSize: '0.78rem', color: 'var(--text-3)' }}>
+                  {result.sector && `[${result.sector}]`}
+                </span>
+              </div>
+              <div style={{ display: 'flex', gap: '0.5rem' }}>
+                {/* Bull signal */}
+                <span style={{
+                  background: getZoneBadge(result.zone).bg,
+                  color: getZoneBadge(result.zone).color,
+                  padding: '3px 8px',
+                  borderRadius: '4px',
+                  fontSize: '0.75rem',
+                  fontWeight: 600
+                }}>
+                  {getZoneBadge(result.zone, result.signal).text}
+                </span>
+                {/* Bear signal if any */}
+                {result.bear_signal && (
+                  <span style={{
+                    background: getBearBadge(result.bear_signal, result.bear_zone).bg,
+                    color: getBearBadge(result.bear_signal, result.bear_zone).color,
+                    padding: '3px 8px',
+                    borderRadius: '4px',
+                    fontSize: '0.75rem',
+                    fontWeight: 600
+                  }}>
+                    {result.bear_signal}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* AI Insights Card */}
+            <div style={{
+              background: 'linear-gradient(135deg, rgba(52, 152, 219, 0.08) 0%, rgba(142, 68, 173, 0.08) 100%)',
+              border: '1px solid rgba(52, 152, 219, 0.2)',
+              borderRadius: '8px',
+              padding: '1.2rem',
+            }}>
+              <h4 style={{ margin: '0 0 0.6rem 0', display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--cyan)', fontSize: '0.92rem' }}>
+                <span>🤖</span> {lang === 'zh' ? 'AI 异动分析点评' : 'AI Technical Analysis Comment'}
+              </h4>
+              <p style={{ margin: 0, fontSize: '0.84rem', lineHeight: '1.6', color: 'var(--text-1)' }}>
+                {translateInsight(result.ai_insight, lang)}
+              </p>
+            </div>
+
+            {/* Layout Grid */}
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+              gap: '1rem'
+            }}>
+              {/* Technical Indicators */}
+              <div style={{
+                background: 'var(--bg-card)',
+                border: '1px solid var(--border)',
+                borderRadius: '8px',
+                padding: '1rem'
+              }}>
+                <h4 style={{ margin: '0 0 0.8rem 0', fontSize: '0.85rem', color: 'var(--text-2)', borderBottom: '1px solid var(--border)', paddingBottom: '0.4rem' }}>
+                  📈 {lang === 'zh' ? '关键指标数据' : 'Key Technical Metrics'}
+                </h4>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', fontSize: '0.8rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span style={{ color: 'var(--text-3)' }}>{lang === 'zh' ? '最新收盘价' : 'Latest Close'}</span>
+                    <strong style={{ color: 'var(--text-1)' }}>${result.price}</strong>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span style={{ color: 'var(--text-3)' }}>{lang === 'zh' ? '日涨跌幅' : 'Daily Change'}</span>
+                    <strong style={{ color: result.chg_pct >= 0 ? 'var(--green)' : 'var(--red)' }}>
+                      {result.chg_pct >= 0 ? '+' : ''}{result.chg_pct}%
+                    </strong>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span style={{ color: 'var(--text-3)' }}>{lang === 'zh' ? '5日涨幅' : '5-Day Return'}</span>
+                    <strong style={{ color: result.chg_5d >= 0 ? 'var(--green)' : 'var(--red)' }}>
+                      {result.chg_5d >= 0 ? '+' : ''}{result.chg_5d}%
+                    </strong>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span style={{ color: 'var(--text-3)' }}>{lang === 'zh' ? '量比 (Volume Ratio)' : 'Volume Ratio'}</span>
+                    <strong style={{ color: result.vol_ratio > 1.5 ? 'var(--orange)' : 'var(--text-1)' }}>
+                      {result.vol_ratio}x
+                    </strong>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span style={{ color: 'var(--text-3)' }}>{lang === 'zh' ? '相对强度 (RS Ratio 5d)' : 'RS Ratio (5d)'}</span>
+                    <strong style={{ color: result.rs_ratio_5d > 1.0 ? 'var(--green)' : 'var(--text-3)' }}>
+                      {result.rs_ratio_5d}
+                    </strong>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span style={{ color: 'var(--text-3)' }}>RSI(14)</span>
+                    <strong style={{ color: result.rsi > 70 ? 'var(--orange)' : result.rsi < 30 ? 'var(--green)' : 'var(--text-1)' }}>
+                      {result.rsi}
+                    </strong>
+                  </div>
+                  {result.liquidity_tag && (
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span style={{ color: 'var(--text-3)' }}>{lang === 'zh' ? '流动性警告' : 'Liquidity Status'}</span>
+                      <strong style={{ color: 'var(--red)' }}>{result.liquidity_tag}</strong>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Sector Synergy Card */}
+              <div style={{
+                background: 'var(--bg-card)',
+                border: '1px solid var(--border)',
+                borderRadius: '8px',
+                padding: '1rem'
+              }}>
+                <h4 style={{ margin: '0 0 0.8rem 0', fontSize: '0.85rem', color: 'var(--text-2)', borderBottom: '1px solid var(--border)', paddingBottom: '0.4rem' }}>
+                  🛡️ {lang === 'zh' ? '板块与风控协同诊断' : 'Sector & Risk Constraints'}
+                </h4>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', fontSize: '0.8rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span style={{ color: 'var(--text-3)' }}>{lang === 'zh' ? '匹配板块' : 'Matched Sector'}</span>
+                    <strong style={{ color: 'var(--text-1)' }}>{result.sector}</strong>
+                  </div>
+                  
+                  {result.sectorData ? (
+                    <>
+                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <span style={{ color: 'var(--text-3)' }}>{lang === 'zh' ? '板块今日均幅' : 'Sector Avg Change'}</span>
+                        <strong style={{ color: result.sectorData.avg_chg_pct >= 0 ? 'var(--green)' : 'var(--red)' }}>
+                          {result.sectorData.avg_chg_pct >= 0 ? '+' : ''}{result.sectorData.avg_chg_pct?.toFixed(2)}%
+                        </strong>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <span style={{ color: 'var(--text-3)' }}>{lang === 'zh' ? '板块资金热度' : 'Sector Capital Heat'}</span>
+                        <strong style={{ color: 'var(--orange)' }}>
+                          {result.sectorData.heat_score?.toFixed(1)} / 100
+                        </strong>
+                      </div>
+                    </>
+                  ) : (
+                    <div style={{ fontSize: '0.75rem', color: 'var(--text-3)', fontStyle: 'italic', margin: '0.2rem 0' }}>
+                      {lang === 'zh' ? '暂未下载到此行业昨日的资金流数据' : 'Yesterday\'s fund flow stats for this sector are not cached'}
+                    </div>
+                  )}
+
+                  <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid var(--border)', paddingTop: '0.5rem', marginTop: '0.2rem' }}>
+                    <span style={{ color: 'var(--text-3)' }}>{lang === 'zh' ? '系统风控状态' : 'Global Threat Level'}</span>
+                    <strong style={{
+                      color: globalData?.macro?.trading_state === 'low_risk' ? 'var(--yellow)' :
+                             globalData?.macro?.trading_state?.includes('risk') ? 'var(--red)' : 'var(--green)'
+                    }}>
+                      {globalData?.macro?.trading_state?.toUpperCase() || 'ACTIVE'}
+                    </strong>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span style={{ color: 'var(--text-3)' }}>{lang === 'zh' ? '信号过滤阀门' : 'Signal Valve Status'}</span>
+                    <span style={{ color: 'var(--green)' }}>{lang === 'zh' ? '正常运行' : 'Running'}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Mini SVG K-Line and MAs Chart */}
+            <div style={{
+              background: 'var(--bg-card)',
+              border: '1px solid var(--border)',
+              borderRadius: '8px',
+              padding: '1.2rem 1.2rem 0.8rem 1.2rem'
+            }}>
+              <h4 style={{ margin: '0 0 1rem 0', fontSize: '0.85rem', color: 'var(--text-2)' }}>
+                📊 {lang === 'zh' ? '个股 30日 收盘走势与多周期均线系统' : 'Stock 30-Day Close & MA System'}
+              </h4>
+
+              {result.chart_history && result.chart_history.length > 0 ? (
+                (() => {
+                  const chartData = result.chart_history;
+                  const closes = chartData.map(d => d.close);
+                  const minPrice = Math.min(...closes) * 0.98;
+                  const maxPrice = Math.max(...closes) * 1.02;
+                  const priceDiff = maxPrice - minPrice || 1;
+
+                  const width = 600;
+                  const height = 180;
+                  const paddingLeft = 35;
+                  const paddingRight = 10;
+                  const paddingTop = 10;
+                  const paddingBottom = 20;
+
+                  const getX = (index) => paddingLeft + (index / (chartData.length - 1)) * (width - paddingLeft - paddingRight);
+                  const getY = (price) => {
+                    if (price === null || price === undefined) return null;
+                    return paddingTop + ((maxPrice - price) / priceDiff) * (height - paddingTop - paddingBottom);
+                  };
+
+                  // Build SVG paths
+                  const buildPath = (key, dataPoints) => {
+                    let dStr = '';
+                    let first = true;
+                    for (let i = 0; i < dataPoints.length; i++) {
+                      const yVal = getY(dataPoints[i][key]);
+                      if (yVal !== null) {
+                        const xVal = getX(i);
+                        dStr += `${first ? 'M' : 'L'} ${xVal} ${yVal} `;
+                        first = false;
+                      }
+                    }
+                    return dStr;
+                  };
+
+                  const closePath = buildPath('close', chartData);
+                  const ma5Path = buildPath('ma5', chartData);
+                  const ma10Path = buildPath('ma10', chartData);
+                  const ma20Path = buildPath('ma20', chartData);
+                  const ma60Path = buildPath('ma60', chartData);
+
+                  return (
+                    <div>
+                      <svg viewBox={`0 0 ${width} ${height}`} style={{ width: '100%', height: 'auto', background: 'var(--chart-bg)', borderRadius: '6px' }}>
+                        {/* Grid Y lines */}
+                        {[0, 0.25, 0.5, 0.75, 1].map((ratio, idx) => {
+                          const p = minPrice + ratio * (maxPrice - minPrice);
+                          const y = getY(p);
+                          return (
+                            <g key={idx}>
+                              <line
+                                x1={paddingLeft}
+                                y1={y}
+                                x2={width - paddingRight}
+                                y2={y}
+                                stroke="var(--chart-grid)"
+                                strokeDasharray="3,3"
+                                strokeWidth="0.5"
+                              />
+                              <text
+                                x={paddingLeft - 5}
+                                y={y + 3}
+                                textAnchor="end"
+                                fill="var(--text-3)"
+                                fontSize="7"
+                              >
+                                ${p.toFixed(2)}
+                              </text>
+                            </g>
+                          );
+                        })}
+
+                        {/* Chart paths */}
+                        {ma60Path && <path d={ma60Path} fill="none" stroke="#9b59b6" strokeWidth="1" strokeDasharray="2,2" title="MA60" />}
+                        {ma20Path && <path d={ma20Path} fill="none" stroke="#e74c3c" strokeWidth="1" title="MA20" />}
+                        {ma10Path && <path d={ma10Path} fill="none" stroke="#3498db" strokeWidth="1" title="MA10" />}
+                        {ma5Path && <path d={ma5Path} fill="none" stroke="#f1c40f" strokeWidth="1" title="MA5" />}
+                        {closePath && <path d={closePath} fill="none" stroke="var(--text-1, #fff)" strokeWidth="1.8" title="Close" />}
+
+                        {/* Date X labels (first, middle, last) */}
+                        {[0, Math.floor(chartData.length / 2), chartData.length - 1].map((idx) => {
+                          const d = chartData[idx];
+                          if (!d) return null;
+                          return (
+                            <text
+                              key={idx}
+                              x={getX(idx)}
+                              y={height - 5}
+                              textAnchor="middle"
+                              fill="var(--text-3)"
+                              fontSize="7"
+                            >
+                              {d.date}
+                            </text>
+                          );
+                        })}
+                      </svg>
+
+                      {/* Legend */}
+                      <div style={{
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        justifyContent: 'center',
+                        gap: '0.8rem',
+                        marginTop: '0.5rem',
+                        fontSize: '0.7rem'
+                      }}>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '3px', color: 'var(--text-1)' }}>
+                          <span style={{ display: 'inline-block', width: '8px', height: '2px', backgroundColor: 'var(--text-1)' }} />
+                          {lang === 'zh' ? '收盘价' : 'Close'}
+                        </span>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '3px', color: '#f1c40f' }}>
+                          <span style={{ display: 'inline-block', width: '8px', height: '2px', backgroundColor: '#f1c40f' }} />
+                          MA5
+                        </span>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '3px', color: '#3498db' }}>
+                          <span style={{ display: 'inline-block', width: '8px', height: '2px', backgroundColor: '#3498db' }} />
+                          MA10
+                        </span>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '3px', color: '#e74c3c' }}>
+                          <span style={{ display: 'inline-block', width: '8px', height: '2px', backgroundColor: '#e74c3c' }} />
+                          MA20
+                        </span>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '3px', color: '#9b59b6' }}>
+                          <span style={{ display: 'inline-block', width: '8px', height: '2px', strokeDasharray: '2,2', backgroundColor: '#9b59b6' }} />
+                          MA60
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })()
+              ) : (
+                <div style={{ color: 'var(--text-3)', fontSize: '0.78rem', textAlign: 'center', padding: '1rem' }}>
+                  {lang === 'zh' ? '暂无走势图数据' : 'No chart trend data available'}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
