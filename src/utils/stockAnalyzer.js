@@ -223,7 +223,9 @@ export function generateAiInsightJS({
   sentiment_val,
   latest_headline,
   trading_state,
-  rsi_val
+  rsi_val,
+  bear_zone,
+  bear_signal
 }) {
   const is_low_risk = trading_state === "low_risk";
   const sym = symbol.replace(".AX", "");
@@ -234,6 +236,8 @@ export function generateAiInsightJS({
     rs_desc = "大幅跑赢大盘，";
   } else if (rs_ratio_5d > 1.01) {
     rs_desc = "走势强于大盘，";
+  } else if (rs_ratio_5d < 0.95) {
+    rs_desc = "走势显著弱于大盘，";
   }
 
   // RSI description
@@ -261,7 +265,14 @@ export function generateAiInsightJS({
   const low_risk_prefix = is_low_risk ? "⚠️ [低风险提示：建议轻仓] " : "";
 
   let text = "";
-  if (zone === "momentum") {
+  // First check if there is a bearish warning signal to prevent contradiction (e.g. FMG in distribution)
+  if (bear_zone && bear_zone !== "neutral") {
+    if (bear_zone === "distribution") {
+      text = `🔴 ${sym} 触发主跌浪预警，当前处于派发区（${bear_signal}）。${rs_desc}${news_desc}均线系统空头排列维持，今日跌幅达 ${Math.abs(chg_pct).toFixed(1)}%，量比 ${vol_ratio.toFixed(1)}，建议规避风险。${rsi_desc}`;
+    } else {
+      text = `⚠️ ${sym} 触发空头预警信号（${bear_signal}）。${rs_desc}${news_desc}技术形态转弱，跌破支持位或处于疑似出货期，追高风险极高。${rsi_desc}`;
+    }
+  } else if (zone === "momentum") {
     text = `${low_risk_prefix}🚀 ${sym} 技术面突破，成交量放大至 ${vol_ratio.toFixed(1)}倍。${rs_desc}${news_desc}量价与消息面产生多头共振，短线爆发动能极强。${rsi_desc}`;
   } else if (zone === "accumulation") {
     if (sentiment_val && sentiment_val > 0.25) {
@@ -640,7 +651,9 @@ export function analyzeStockJS(symbol, stockChart, indexChart = null, trading_st
       sentiment_val,
       latest_headline,
       trading_state,
-      rsi_val: rsiVal
+      rsi_val: rsiVal,
+      bear_zone,
+      bear_signal
     });
 
     // Structure history for chart drawing (last 30 days)

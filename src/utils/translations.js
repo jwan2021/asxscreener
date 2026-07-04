@@ -434,6 +434,14 @@ export const translateInsight = (text, lang) => {
   en = en.replace(/处于多头排列，且消息面显著偏多/g, "in bullish alignment with significantly positive news sentiment");
   en = en.replace(/与技术形态形成共振，建议逢低布局。/g, "resonating with technical pattern, accumulate on dips recommended.");
 
+  // Bearish & Warning Patterns
+  en = en.replace(/触发主跌浪预警，当前处于派发区/g, "triggered main decline warning, currently in distribution zone");
+  en = en.replace(/触发空头预警信号/g, "triggered bearish warning signal");
+  en = en.replace(/均线系统空头排列维持，今日跌幅达/g, "bearish MA alignment maintained, today down ");
+  en = en.replace(/技术形态转弱，跌破支持位或处于疑似出货期，追高风险极高/g, "technical pattern weakening, broke support neckline or suspected distribution, extremely high risk chasing highs");
+  en = en.replace(/走势显著弱于大盘，/g, "significantly underperforming index, ");
+  en = en.replace(/，建议规避风险。/g, ", risk aversion recommended. ");
+
   // Clean up any remaining full-width Chinese punctuation for the English translation
   en = en.replace(/，/g, ", ");
   en = en.replace(/。/g, ". ");

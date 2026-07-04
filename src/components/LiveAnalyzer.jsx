@@ -633,6 +633,83 @@ export default function LiveAnalyzer({ globalData, lang, theme }) {
               </div>
             </div>
 
+            {/* Score Calculation Logic Explanation */}
+            <div style={{
+              background: 'var(--bg-card)',
+              border: '1px solid var(--border)',
+              borderRadius: '8px',
+              padding: '1.2rem',
+              fontSize: '0.8rem',
+              lineHeight: '1.6',
+              color: 'var(--text-2)'
+            }}>
+              <h4 style={{ margin: '0 0 0.8rem 0', fontSize: '0.88rem', color: 'var(--text-1)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                🧮 {lang === 'zh' ? '量化计算与评分逻辑说明' : 'Quant Calculation & Score Methodology'}
+              </h4>
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+                gap: '1.2rem'
+              }}>
+                <div>
+                  <h5 style={{ margin: '0 0 0.4rem 0', color: 'var(--cyan)', fontSize: '0.82rem' }}>
+                    📈 {lang === 'zh' ? '技术指标与信号触发' : 'Technical Metrics & Signals'}
+                  </h5>
+                  <ul style={{ paddingLeft: '1.1rem', margin: 0, display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+                    <li>
+                      <strong>{lang === 'zh' ? '量比 (Volume Ratio)' : 'Volume Ratio'}:</strong>{' '}
+                      {lang === 'zh' 
+                        ? '今日成交量 / 过去20日平均成交量(不含今天)。> 1.1-1.3 代表资金异动明显。'
+                        : 'Today\'s Volume / 20-Day Avg Volume (excluding today). Ratios > 1.1-1.3 highlight abnormal capital flows.'}
+                    </li>
+                    <li>
+                      <strong>{lang === 'zh' ? '相对强度 (RS Ratio)' : 'Relative Strength (RS)'}:</strong>{' '}
+                      {lang === 'zh'
+                        ? '(1 + 个股5日涨幅) / (1 + 大盘指数5日涨幅)。> 1.01 (风控期 1.03) 表示跑赢大盘。'
+                        : '(1 + Stock 5d return) / (1 + Index 5d return). Ratios > 1.01 (1.03 in low-risk state) outperform the index (^AORD).'}
+                    </li>
+                    <li>
+                      <strong>{lang === 'zh' ? '主升浪 (Momentum)' : 'Breakout Momentum'}:</strong>{' '}
+                      {lang === 'zh'
+                        ? '收盘价创21日新高，且均线多头排列 (MA5 > 10 > 20) 且有放量突破和强相对强度。'
+                        : 'Close price breaks 21-day high, with bullish MA alignment (MA5 > 10 > 20) accompanied by volume spikes and strong RS.'}
+                    </li>
+                    <li>
+                      <strong>{lang === 'zh' ? '潜伏区 (Accumulation)' : 'Accumulation Zone'}:</strong>{' '}
+                      {lang === 'zh'
+                        ? '价格近期低于MA20但高于60日底部支持线，且近5日有企稳抬高并伴随资金流入。'
+                        : 'Price is recently below MA20 but stays above the 60-day floor, showing rising lows and volume inflows.'}
+                    </li>
+                  </ul>
+                </div>
+                <div>
+                  <h5 style={{ margin: '0 0 0.4rem 0', color: 'var(--cyan)', fontSize: '0.82rem' }}>
+                    🛡️ {lang === 'zh' ? '板块评分与风控系统' : 'Sector Scores & Risk Controls'}
+                  </h5>
+                  <ul style={{ paddingLeft: '1.1rem', margin: 0, display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+                    <li>
+                      <strong>{lang === 'zh' ? '板块热度分 (Sector Heat)' : 'Sector Heat Score'}:</strong>{' '}
+                      {lang === 'zh'
+                        ? '技术面基础分 + 相对大盘奖惩 + 宏观加成 + 新闻舆情分数 - 全球地缘政治及恐慌指数惩罚项。'
+                        : 'Calculated as: Technical Base + RS Modifier + Macro Bonus + News Sentiment Bonus - Global Risk/Threat Penalties.'}
+                    </li>
+                    <li>
+                      <strong>{lang === 'zh' ? '利空降级 (Signal Downgrade)' : 'Signal Downgrade'}:</strong>{' '}
+                      {lang === 'zh'
+                        ? '当个股或所属板块新闻舆情得分 < -0.15 且利空消息较新鲜时，强技术买入信号会自动降级为“观望”。'
+                        : 'When stock or sector news sentiment drops below -0.15 with fresh negative alerts, buying signals are downgraded to "Watch".'}
+                    </li>
+                    <li>
+                      <strong>{lang === 'zh' ? '风控轻仓 (Risk Light-position)' : 'Risk Light-position'}:</strong>{' '}
+                      {lang === 'zh'
+                        ? '系统根据全球恐慌得分 (Waneye Score < 30) 或地缘政治威胁，提高买入阈值并标记“轻仓”建议。'
+                        : 'Depending on global panic indexes (Waneye Score < 30) or geopolitical threats, buy thresholds rise and trigger "Light-position" tags.'}
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
             {/* Mini SVG K-Line and MAs Chart */}
             <div style={{
               background: 'var(--bg-card)',
