@@ -93,12 +93,7 @@ export default function WaneyePanel({ waneye, lang }) {
             </h3>
             
             {/* Split layout: Matrix on Left, details on Right */}
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: '180px 1fr',
-              gap: '1.5rem',
-              alignItems: 'start'
-            }}>
+            <div className="waneye-split-layout">
               
               {/* Left Column: 2D Risk Matrix Grid (Scaled Down) */}
               <div style={{
@@ -254,7 +249,7 @@ export default function WaneyePanel({ waneye, lang }) {
               {/* Right Column: Flat wrapping detail list (No height constraints, easy reading) */}
               <div style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))',
                 gap: '1rem',
                 width: '100%'
               }}>
@@ -315,7 +310,7 @@ export default function WaneyePanel({ waneye, lang }) {
           </div>
         )}
 
-        <div className="waneye-recs-subgrid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.5rem' }}>
+        <div className="waneye-recs-subgrid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '1.5rem' }}>
           {/* Opportunities */}
           {waneye.opportunities && waneye.opportunities.length > 0 && (
             <div className="waneye-card opportunities-card" style={{ borderLeft: '3px solid var(--green)' }}>

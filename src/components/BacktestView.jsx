@@ -428,7 +428,17 @@ export default function BacktestView({
       </div>
 
       {/* Tabs Selector */}
-      <div style={{ display: 'flex', gap: '0.5rem', background: 'rgba(255,255,255,0.02)', padding: '0.25rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border)', width: 'fit-content' }}>
+      <div style={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        gap: '0.5rem',
+        background: 'rgba(255,255,255,0.02)',
+        padding: '0.25rem',
+        borderRadius: 'var(--radius-md)',
+        border: '1px solid var(--border)',
+        width: 'fit-content',
+        maxWidth: '100%'
+      }}>
         <button 
           onClick={() => setActiveTab('stock')}
           title={lang === 'zh' ? '统计每个独立信号触发事件在未来持有 1D/3D/5D/10D 后的个股胜率与收益。用于评估“单一信号预测的准确度”。' : 'Stats for each independent stock signal trigger. Measures single-signal prediction accuracy.'}

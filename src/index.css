@@ -1055,6 +1055,20 @@ body {
   .waneye-grid { grid-template-columns: 1fr; }
 }
 
+.waneye-split-layout {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (max-width: 768px) {
+  .waneye-split-layout {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+}
+
 .waneye-card {
   background: var(--bg-card);
   border: 1px solid var(--border);
