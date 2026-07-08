@@ -324,8 +324,14 @@ export default function BvMetricCardGrid({
                   title: lang === 'zh' ? '🎯 个股 Alpha (Stock Alpha) ── 选股纯实力超额' : '🎯 Stock Alpha ── Pure Selection Skill',
                   body: lang === 'zh' ? (
                     <div>
-                      <p><strong>核心定义</strong>：策略挑出来的股票跑赢其自身行业指数平均表现的贡献。例如买入 STO，而 STO 的涨幅比整个能源板块均值高出 5%，这就是个股选股 Alpha。</p>
-                      <p><strong>如何看数</strong>：大字 <strong>{card.value}</strong> 代表通过“精选个股”捕获的纯超额收益；小字 <strong>{card.pct}</strong> 代表选股超额在总推动力中的比重。</p>
+                      <p><strong>核心定义</strong>：**策略组合**中选出的具体个股跑赢其自身行业指数平均表现的净超额贡献。例如**组合**买入 STO，而 STO 的涨幅比整个能源板块均值高出 5%，这就是个股选股 Alpha。</p>
+                      <p><strong>如何看数</strong>：
+                        {s && s.stockAlpha >= 0 ? (
+                          <span>大字 <strong>{card.value}</strong> 代表组合通过精选个股捕获的<strong>正向纯超额收益</strong>（跑赢行业）；小字 <strong>{card.pct}</strong> 代表个股超额在组合总推动力中的<strong>正向贡献比重</strong>。</span>
+                        ) : (
+                          <span>大字 <strong>{card.value}</strong> 代表组合因选股表现不佳导致的<strong>负向超额拖累</strong>（跑输行业）；小字 <strong>{card.pct}</strong> 代表该项拖累在组合总拉动力中的<strong>负向比重</strong>。</span>
+                        )}
+                      </p>
                       <p><strong>实力 vs 运气</strong>：这是判定量化选股<strong>纯实力</strong>的终极指标。如果个股 Alpha 显著为正，证明策略有能力在同一个板块中筛选出领涨的龙头股，避开拖后腿的烂股，属于具有技术壁垒的“纯阿尔法”实力。</p>
                     </div>
                   ) : (
