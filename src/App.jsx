@@ -304,6 +304,7 @@ export default function App() {
           onVersionChange={loadBacktestVersion}
           backtestMode={backtestMode}
           onModeChange={setBacktestMode}
+          mainData={data}
         />
       )}
 

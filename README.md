@@ -34,6 +34,12 @@ A high-performance quantitative analysis terminal and backtesting dashboard for 
    - Replicates the Python quantitative engine logic fully in JavaScript (Moving Averages, RSI, Volume Ratio, ATR, and breakout indicators).
    - Features real-time responsive recalculations, rendering interactive SVG K-line charts with overlays, and a dual-source serverless proxy (query1 + query2 failover) to completely bypass CORS and DNS resolution restrictions.
 
+7. **BHB Return Attribution Analysis (基于 BHB 模型的收益归因分析) [NEW]**
+   - Orthogonally decomposes signal returns into **Market Beta (大盘被动贡献)**, **Sector Rotation (行业轮动超额)**, **Stock Alpha (个股纯选股实力)**, and **Timing Premium (择时溢价)** components (residual ≈ 0).
+   - Computes **Information Ratio (IR)** and **t-statistics** to mathematically determine if returns are driven by reproducible **Skill (能力)** or casual **Luck (运气)**.
+   - Highly interactive frontend layout featuring a responsive custom SVG Cumulative curves chart (auto-adjusts to a single-day bar chart when filtered to 1 day) and an active 3-way Drill-down detail table (by Date, Sector, or Stock) with context-aware explanatory guides.
+
+
 
 ---
 

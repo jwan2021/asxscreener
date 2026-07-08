@@ -8,8 +8,17 @@ export default function BvMetricCardGrid({
   computedSectorStats,
   backtestData,
   periods,
-  returnType
+  returnType,
+  attributionResult = null,
+  attributionPeriod = '5d',
+  setAttributionPeriod = () => {},
 }) {
+  const [selectedCard, setSelectedCard] = React.useState(null);
+
+  React.useEffect(() => {
+    setSelectedCard(null);
+  }, [activeTab, attributionPeriod]);
+
   const getReturnClass = (val) => {
     if (val === null || val === undefined) return '';
     return val > 0 ? 'pos' : (val < 0 ? 'neg' : '');
@@ -43,6 +52,383 @@ export default function BvMetricCardGrid({
     );
   };
 
+  // ── Attribution overview cards ──────────────────────────────────────────
+  if (activeTab === 'attribution') {
+    const s = attributionResult?.summary;
+    const zs = attributionResult?.zoneStats || {};
+
+    const skillVerdictLabel = !s ? '' : {
+      skill:          t('attrSkillStrong'),
+      mixed:          t('attrSkillMedium'),
+      luck:           t('attrSkillWeak'),
+      negative:       t('attrSkillNegative'),
+      insufficient:   t('attrSkillInsufficient'),
+    }[s.skillVerdict] || '';
+
+    const skillColor = !s ? 'var(--text-3)' : {
+      skill:        'var(--green)',
+      mixed:        'var(--gold)',
+      luck:         'var(--orange)',
+      negative:     'var(--red)',
+      insufficient: 'var(--text-3)',
+    }[s.skillVerdict] || 'var(--text-3)';
+
+    // Best timing zone
+    let bestZone = null, bestPremium = -Infinity;
+    Object.entries(zs).forEach(([zone, zData]) => {
+      if (zData.timingPremium > bestPremium) {
+        bestPremium = zData.timingPremium;
+        bestZone = zone;
+      }
+    });
+
+    const attrCards = [
+      {
+        key: 'marketBeta',
+        label: t('attrMarketBeta'),
+        icon: '🌐',
+        color: 'var(--cyan)',
+        value: s ? formatReturn(s.marketBeta) : '-',
+        pct: s ? `${s.marketBetaPct > 0 ? '+' : ''}${s.marketBetaPct}%` : '-',
+        sub: lang === 'zh' ? '大盘驱动（被动涨跌）' : 'Index-driven (passive)',
+        tooltip: lang === 'zh' 
+          ? '【大盘驱动收益】代表大盘指数（基准）涨跌对策略的被动贡献。如果该项占大头，说明策略赚的是市场整体上涨红利，属于顺风运气。' 
+          : '[Market Beta] Passive index contribution. A high value means returns are driven by market-wide gains (passive ride-along / market luck).',
+      },
+      {
+        key: 'sectorRotation',
+        label: t('attrSectorRotation'),
+        icon: '🏭',
+        color: 'var(--gold)',
+        value: s ? formatReturn(s.sectorRotation) : '-',
+        pct: s ? `${s.sectorRotationPct > 0 ? '+' : ''}${s.sectorRotationPct}%` : '-',
+        sub: lang === 'zh' ? '选对行业的贡献' : 'Sector selection skill',
+        tooltip: lang === 'zh' 
+          ? '【行业选择超额】策略所配置板块跑赢大盘的平均超额收益。为正数时，代表策略在强弱板块的战术轮动上具备判断力（选对热点行业）。' 
+          : '[Sector Rotation] Active excess return of chosen sectors over market index. Positive values show successful sector allocation capability.',
+      },
+      {
+        key: 'stockAlpha',
+        label: t('attrStockAlpha'),
+        icon: '🎯',
+        color: s && s.stockAlpha >= 0 ? 'var(--green)' : 'var(--red)',
+        value: s ? formatReturn(s.stockAlpha) : '-',
+        pct: s ? `${s.stockAlphaPct > 0 ? '+' : ''}${s.stockAlphaPct}%` : '-',
+        sub: lang === 'zh' ? '选股超额收益' : 'Stock selection alpha',
+        tooltip: lang === 'zh' 
+          ? '【选股纯超额】所选个股跑赢其同行业指数平均表现的贡献。是判定策略选股“纯实力”最关键的指标，正数代表具备真正的挖牛股能力。' 
+          : '[Stock Alpha] Performance of chosen stocks over their industry sector benchmark. The single most critical measure of pure selection skill.',
+      },
+      {
+        key: 'timing',
+        label: t('attrTimingPremium'),
+        icon: '⏱',
+        color: 'rgb(167, 139, 250)',
+        value: bestZone ? formatReturn(bestPremium) : '-',
+        pct: bestZone ? (lang === 'zh' ? `最优: ${bestZone}` : `Best: ${bestZone}`) : '-',
+        sub: lang === 'zh' ? '最优区间 vs 全局均值' : 'Best zone vs global avg',
+        tooltip: lang === 'zh' 
+          ? '【入场择时溢价】对比不同触发区间（如主升浪、资金建仓）所获得的平均超额差异。展示最佳区间的时机选择优势，正数代表时机选择出色。' 
+          : '[Timing Premium] Dynamic active return premium based on signal trigger zones. High values indicate excellent entry timing skill.',
+      },
+      {
+        key: 'residual',
+        label: t('attrResidual'),
+        icon: '⚖️',
+        color: s && Math.abs(s.residual) < 0.05 ? 'var(--green)' : 'var(--orange)',
+        value: s ? formatReturn(s.residual) : '-',
+        pct: s && Math.abs(s.residual) < 0.05 ? t('attrResidualOk') : t('attrResidualWarn'),
+        sub: lang === 'zh' ? '归因加总验证（应≈0）' : 'Decomposition check (≈ 0)',
+        tooltip: lang === 'zh' 
+          ? '【数学加总校对】用于验证归因模型精度的指标。总收益扣除大盘Beta、行业轮动和选股Alpha后的剩余值。理论上必须等于 0，证明计算无漏洞。' 
+          : '[Residual Check] Math validation. Subtracts Beta, Sector, and Alpha from total returns. Theoretically must be 0 to confirm complete decomposition.',
+      },
+      {
+        key: 'ir',
+        label: t('attrIR'),
+        icon: '📊',
+        color: skillColor,
+        value: s ? s.ir.toFixed(3) : '-',
+        pct: skillVerdictLabel,
+        tooltip: lang === 'zh' 
+          ? '【信息比率 IR】用于衡量超额收益的平稳度。值越高代表超额收益获取越稳定。当 n >= 30 且 IR >= 0.5 时，在统计学上大概率可以排除运气干扰，判定为实力驱动。' 
+          : '[Info Ratio IR] Measures excess return consistency. Higher value means more stable outperformance. IR >= 0.5 with n >= 30 rules out luck.',
+        sub: s ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', marginTop: '0.2rem' }}>
+            <div style={{ color: 'var(--text-2)', lineHeight: 1.35 }}>
+              {(() => {
+                if (s.skillVerdict === 'skill') {
+                  return lang === 'zh'
+                    ? '🏆 确定性高：收益分布极均匀，表现为可复制的选股/行业轮动能力。'
+                    : '🏆 High certainty: Steady return distribution, showing reproducible investment skill.';
+                } else if (s.skillVerdict === 'mixed') {
+                  return lang === 'zh'
+                    ? '⚖️ 中等确定性：超额收益平稳度尚可，建议积累更多交易以确认实力。'
+                    : '⚖️ Medium certainty: Moderate return stability, requires more observations.';
+                } else if (s.skillVerdict === 'luck') {
+                  return lang === 'zh'
+                    ? '🎰 确定性低：收益波动极大，超额利润主要靠少数几次运气大涨。'
+                    : '🎰 Low certainty: High return volatility, profits driven by short-term luck.';
+                } else if (s.skillVerdict === 'negative') {
+                  return lang === 'zh'
+                    ? '📉 负超额：策略表现落后于对应板块平均水平。'
+                    : '📉 Underperforming: Failed to deliver positive active returns.';
+                } else {
+                  return lang === 'zh'
+                    ? '⚪ 子样本交易数少于 30 笔：由于应用了条件筛选，小样本量的统计确定性受限，分析结果仅供参考。'
+                    : '⚪ Signals count < 30: Due to active filters, statistical confidence of this subset is limited. For reference only.';
+                }
+              })()}
+            </div>
+            <div style={{ fontSize: '0.58rem', color: skillColor, fontFamily: 'var(--mono)', marginTop: '0.1rem', opacity: 0.85 }}>
+              {lang === 'zh' ? `统计值: t值 ${s.tStat.toFixed(2)}, n=${s.n}` : `Stats: t-stat ${s.tStat.toFixed(2)}, n=${s.n}`}
+            </div>
+          </div>
+        ) : '-',
+      },
+    ];
+
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        {/* Period Selector */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <span style={{ fontSize: '0.78rem', color: 'var(--text-2)', fontWeight: 600 }}>
+            {t('attrPeriodSelector')}:
+          </span>
+          <div style={{ display: 'flex', gap: '2px', background: 'rgba(0,0,0,0.2)', padding: '2px', borderRadius: '4px', border: '1px solid var(--border)' }}>
+            {['1d', '3d', '5d', '10d'].map(p => (
+              <button
+                key={p}
+                onClick={() => setAttributionPeriod(p)}
+                style={{
+                  background: attributionPeriod === p ? 'rgb(139,92,246)' : 'transparent',
+                  color: attributionPeriod === p ? 'white' : 'var(--text-2)',
+                  border: 'none',
+                  padding: '0.25rem 0.6rem',
+                  fontSize: '0.7rem',
+                  fontWeight: 700,
+                  borderRadius: '3px',
+                  cursor: 'pointer',
+                  transition: 'all 0.15s',
+                  fontFamily: 'var(--mono)',
+                }}
+              >
+                {p.toUpperCase()}
+              </button>
+            ))}
+          </div>
+          {attributionResult && (
+            <span style={{ fontSize: '0.72rem', color: 'var(--text-3)', fontFamily: 'var(--mono)' }}>
+              n = {attributionResult.n} {lang === 'zh' ? '条信号' : 'signals'}
+            </span>
+          )}
+        </div>
+
+        {/* Cards Grid */}
+        {!attributionResult ? (
+          <div style={{ 
+            padding: '2rem', textAlign: 'center', color: 'var(--text-3)',
+            background: 'rgba(139,92,246,0.04)', border: '1px dashed rgba(139,92,246,0.3)',
+            borderRadius: 'var(--radius-md)', fontSize: '0.85rem'
+          }}>
+            ⚪ {t('attrNoData')}
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
+              {attrCards.map(card => (
+                <div 
+                  key={card.key} 
+                  className="metric-card" 
+                  title={card.tooltip} 
+                  onClick={() => setSelectedCard(prev => prev === card.key ? null : card.key)}
+                  style={{
+                    background: 'var(--bg-card)',
+                    border: selectedCard === card.key ? '1px solid rgb(139, 92, 246)' : '1px solid var(--border)',
+                    boxShadow: selectedCard === card.key ? '0 0 12px rgba(139, 92, 246, 0.3)' : 'none',
+                    borderRadius: 'var(--radius-md)',
+                    padding: '1.1rem 1.25rem',
+                    borderLeft: `4px solid ${card.color}`,
+                    cursor: 'pointer',
+                    transition: 'all 0.2s',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                      <span style={{ fontSize: '1rem' }}>{card.icon}</span>
+                      <span style={{ fontSize: '0.72rem', color: 'var(--text-2)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                        {card.label}
+                      </span>
+                    </div>
+                    {selectedCard === card.key && (
+                      <span style={{ fontSize: '0.58rem', color: 'rgb(167, 139, 250)', fontWeight: 'bold' }}>
+                        {lang === 'zh' ? '已选' : 'SELECTED'}
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem' }}>
+                    <span className={`font-mono ${card.key !== 'ir' && card.key !== 'residual' ? getReturnClass(attributionResult.summary[card.key]) : ''}`}
+                      style={{ fontSize: '1.5rem', fontWeight: 800, color: card.key === 'ir' || card.key === 'timing' || card.key === 'residual' ? card.color : undefined }}>
+                      {card.value}
+                    </span>
+                    <span style={{ fontSize: '0.72rem', color: card.color, fontWeight: 600, fontFamily: 'var(--mono)' }}>
+                      {card.pct}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: '0.65rem', color: 'var(--text-3)', marginTop: '0.3rem' }}>
+                    {card.key === 'ir' ? (lang === 'zh' ? '点击查看确定性评估' : 'Click to inspect certainty') : card.sub}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Click-to-explain Detail Board */}
+            {selectedCard && (() => {
+              const card = attrCards.find(c => c.key === selectedCard);
+              if (!card) return null;
+
+              const explanations = {
+                marketBeta: {
+                  title: lang === 'zh' ? '🌐 市场 Beta (Market Beta) ── 大盘红利贡献' : '🌐 Market Beta ── Passive Index Gains',
+                  body: lang === 'zh' ? (
+                    <div>
+                      <p><strong>核心定义</strong>：大盘指数涨跌在持仓期内产生的被动收益。例如买入 WES 期间大盘涨了 2%，这 2% 就是市场 Beta 给我们带来的红利。</p>
+                      <p><strong>如何看数</strong>：大字 <strong>{card.value}</strong> 代表每一笔交易中大盘送给我们的平均收益；小字 <strong>{card.pct}</strong> 代表这个贡献在策略“市场+行业+个股”归因绝对值总和中的权重比例。</p>
+                      <p><strong>实力 vs 运气</strong>：大盘涨跌是整个市场普照的 Beta 阳光，属于<strong>随波逐流的运气</strong>而非策略选股本领。如果该占比过高，说明策略在牛市极度吃航，但在熊市里可能会受到同等程度的大盘大跌冲击。</p>
+                    </div>
+                  ) : (
+                    <div>
+                      <p><strong>Core Definition</strong>: Passive returns generated by broad market index movements. If index rose 2% during your hold, this 2% is Market Beta.</p>
+                      <p><strong>Interpretation</strong>: Main number (<strong>{card.value}</strong>) is average return contribution; small number (<strong>{card.pct}</strong>) is the contribution weight among market+sector+alpha components.</p>
+                      <p><strong>Skill vs Luck</strong>: Market growth is a general macro wave (market luck). High beta dependency indicates strategy relies heavily on general bull markets to generate profits.</p>
+                    </div>
+                  )
+                },
+                sectorRotation: {
+                  title: lang === 'zh' ? '🏭 行业轮动 (Sector Rotation) ── 行业选择超额' : '🏭 Sector Rotation ── Sector Allocation Skill',
+                  body: lang === 'zh' ? (
+                    <div>
+                      <p><strong>核心定义</strong>：策略所挑选出的行业指数跑赢大盘的平均超额收益。例如配置了能源板块，而能源板块涨幅比大盘高出 3%，这就是行业轮动贡献。</p>
+                      <p><strong>如何看数</strong>：大字 <strong>{card.value}</strong> 代表通过选对板块平均获取的超额收益；小字 <strong>{card.pct}</strong> 代表行业配置在总推动力中的比重。</p>
+                      <p><strong>实力 vs 运气</strong>：这是策略在“行业轮动与战术选板块”上的<strong>配置实力</strong>。为正数且高，说明策略擅长在资金流入热点时准确捕获强势板块，避开低迷行业。</p>
+                    </div>
+                  ) : (
+                    <div>
+                      <p><strong>Core Definition</strong>: Outperformance of your chosen sector index over the broad market. If Energy beat the market index by 3%, that 3% is the rotation contribution.</p>
+                      <p><strong>Interpretation</strong>: Main number (<strong>{card.value}</strong>) is active return from sector picks; small number (<strong>{card.pct}</strong>) is the contribution weight.</p>
+                      <p><strong>Skill vs Luck</strong>: Measures sector rotation proficiency. A high positive sector rotation shows active capital allocation skill (riding strong sectors and avoiding cold ones).</p>
+                    </div>
+                  )
+                },
+                stockAlpha: {
+                  title: lang === 'zh' ? '🎯 个股 Alpha (Stock Alpha) ── 选股纯实力超额' : '🎯 Stock Alpha ── Pure Selection Skill',
+                  body: lang === 'zh' ? (
+                    <div>
+                      <p><strong>核心定义</strong>：策略挑出来的股票跑赢其自身行业指数平均表现的贡献。例如买入 STO，而 STO 的涨幅比整个能源板块均值高出 5%，这就是个股选股 Alpha。</p>
+                      <p><strong>如何看数</strong>：大字 <strong>{card.value}</strong> 代表通过“精选个股”捕获的纯超额收益；小字 <strong>{card.pct}</strong> 代表选股超额在总推动力中的比重。</p>
+                      <p><strong>实力 vs 运气</strong>：这是判定量化选股<strong>纯实力</strong>的终极指标。如果个股 Alpha 显著为正，证明策略有能力在同一个板块中筛选出领涨的龙头股，避开拖后腿的烂股，属于具有技术壁垒的“纯阿尔法”实力。</p>
+                    </div>
+                  ) : (
+                    <div>
+                      <p><strong>Core Definition</strong>: Performance of selected stocks over their sector index. If STO beat the Energy sector index by 5%, that 5% is pure stock alpha.</p>
+                      <p><strong>Interpretation</strong>: Main number (<strong>{card.value}</strong>) is average return from stock picking; small number (<strong>{card.pct}</strong>) is the contribution weight.</p>
+                      <p><strong>Skill vs Luck</strong>: The ultimate indicator of stock selection skill. A positive Alpha proves the strategy can isolate industry leaders and dump laggards within the same sector.</p>
+                    </div>
+                  )
+                },
+                timing: {
+                  title: lang === 'zh' ? '⏱ 择时溢价 (Timing Premium) ── 入场时机优势' : '⏱ Timing Premium ── Entry Timing Skill',
+                  body: lang === 'zh' ? (
+                    <div>
+                      <p><strong>核心定义</strong>：将策略按信号触发区间（如主升浪区 vs 资金建仓区）分类后，各区间平均超额收益与策略全局平均超额的差异。</p>
+                      <p><strong>如何看数</strong>：大字 <strong>{card.value}</strong> 代表最优区间所带来的额外入场溢价；小字 <strong>{card.pct}</strong> 展示了效果最好的触发信号区间名称。</p>
+                      <p><strong>实力 vs 运气</strong>：反映了算法在 **入场点位与时机选择** 上的实力。如果各区间的溢价区分显著，说明策略信号分类逻辑具有良好的择时预判实力。</p>
+                    </div>
+                  ) : (
+                    <div>
+                      <p><strong>Core Definition</strong>: Active return premium of specific signal trigger zones (e.g. Momentum vs Accumulation) over the global strategy average.</p>
+                      <p><strong>Interpretation</strong>: Main number (<strong>{card.value}</strong>) is the entry premium of the best zone; small text (<strong>{card.pct}</strong>) shows the name of the best performing zone.</p>
+                      <p><strong>Skill vs Luck</strong>: Measures entry point timing capability. Significant timing differences prove the signal triggers are highly synchronized with trend cycles.</p>
+                    </div>
+                  )
+                },
+                residual: {
+                  title: lang === 'zh' ? '⚖️ 残差验证 (Residual Check) ── 归因加总精准度度量' : '⚖️ Residual Check ── Equation Consistency Validation',
+                  body: lang === 'zh' ? (
+                    <div>
+                      <p><strong>核心定义</strong>：用来检验数学归因精度的指标。实际交易总收益扣除大盘Beta、行业轮动和选股Alpha后的剩余差额。</p>
+                      <p><strong>如何看数</strong>：大字 <strong>{card.value}</strong> 为剩余残差均值；右侧为归因是否平衡的校对状态（均值在 0.05% 以内代表完全平衡）。</p>
+                      <p><strong>意义</strong>：代表模型的闭环严谨性。残差为 0 说明我们把每一分钱的盈亏都分析得清清楚楚，没有漏掉任何隐蔽收益。</p>
+                    </div>
+                  ) : (
+                    <div>
+                      <p><strong>Core Definition</strong>: Mathematical consistency check. It is the remaining return after subtracting Beta, Sector Rotation, and Stock Alpha from total return.</p>
+                      <p><strong>Interpretation</strong>: {"Main number ("}<strong>{card.value}</strong>{") is average residual; small badge validates if decomposition is balanced (mean < 0.05% = Balanced)."}</p>
+                      <p><strong>Meaning</strong>: Proves complete attribution coverage. A zero residual confirms we decomposed every cent of return without leaving unexplained leaks.</p>
+                    </div>
+                  )
+                },
+                ir: {
+                  title: lang === 'zh' ? '📊 信息比率 IR (Information Ratio) ── 实力确定性评判' : '📊 Info Ratio IR ── Return Stability & Certainty Verdict',
+                  body: lang === 'zh' ? (
+                    <div>
+                      <p><strong>核心定义</strong>：超额收益的均值除以超额收益的日波动度（即风险调整后的平稳度）。</p>
+                      <p><strong>如何看数</strong>：大字 <strong>{card.value}</strong> 为信息比率数值；右侧为学术能力的评判标签。</p>
+                      <p><strong>实力 vs 运气判定终决</strong>：这是判定是实力还是运气的最终统计指引。IR 值越高，说明策略获取超额的波动性越小，表现越稳定。在学术界，当交易笔数 n &gt;= 30 且 IR &gt;= 0.5（对应 t值 &gt;= 2.0），在统计学上可以有 95% 的信心<strong>拒绝随机运气的假定，判定为真正可复制的实力创造</strong>。</p>
+                    </div>
+                  ) : (
+                    <div>
+                      <p><strong>Core Definition</strong>: Active return divided by daily active volatility (measures return smoothness adjusted for tracking risk).</p>
+                      <p><strong>Interpretation</strong>: Main number (<strong>{card.value}</strong>) is the IR value; small badge is the statistical verdict.</p>
+                      <p><strong>Skill vs Luck Verdict</strong>: {"The final statistical judge. Higher IR means more stable active outperformance. Statistically, an IR >= 0.5 with n >= 30 (t-stat >= 2.0) rules out luck with 95% confidence, proving reproducible investment skill."}</p>
+                    </div>
+                  )
+                }
+              };
+
+              const exp = explanations[selectedCard];
+              return (
+                <div style={{
+                  background: 'rgba(139, 92, 246, 0.04)',
+                  border: '1px solid rgba(139, 92, 246, 0.25)',
+                  borderRadius: 'var(--radius-md)',
+                  padding: '1.25rem 1.5rem',
+                  marginTop: '0.5rem',
+                  fontSize: '0.78rem',
+                  lineHeight: 1.6,
+                  color: 'var(--text-2)',
+                  position: 'relative',
+                  animation: 'fadeIn 0.2s ease-out'
+                }}>
+                  <button
+                    onClick={() => setSelectedCard(null)}
+                    style={{
+                      position: 'absolute', right: '12px', top: '12px',
+                      background: 'transparent', border: 'none', color: 'var(--text-3)',
+                      cursor: 'pointer', fontSize: '1rem', padding: '4px',
+                      transition: 'color 0.15s'
+                    }}
+                    onMouseEnter={(e) => e.target.style.color = 'var(--text-1)'}
+                    onMouseLeave={(e) => e.target.style.color = 'var(--text-3)'}
+                  >
+                    ✕
+                  </button>
+                  <h4 style={{ margin: '0 0 0.75rem 0', color: card.color, fontSize: '0.85rem', fontWeight: 700, borderBottom: '1px solid rgba(255,255,255,0.06)', paddingBottom: '0.5rem' }}>
+                    {exp.title}
+                  </h4>
+                  <div className="custom-scrollbar" style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                    {exp.body}
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // ── Standard (non-attribution) cards ───────────────────────────────────────
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.25rem' }}>
       
@@ -122,3 +508,4 @@ export default function BvMetricCardGrid({
     </div>
   );
 }
+

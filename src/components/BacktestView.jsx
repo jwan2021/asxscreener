@@ -5,6 +5,8 @@ import BvMetricCardGrid from './bv_MetricCardGrid';
 import BvStatsBreakdown from './bv_StatsBreakdown';
 import BvReturnsCurveChart from './bv_ReturnsCurveChart';
 import BvSignalHistoryTable from './bv_SignalHistoryTable';
+import BvAttributionTimeseries from './bv_AttributionTimeseries';
+import { computeAttribution } from '../utils/attributionAnalyzer';
 
 export default function BacktestView({ 
   backtestData, 
@@ -13,7 +15,8 @@ export default function BacktestView({
   selectedVersion = '', 
   onVersionChange = () => {},
   backtestMode = 'audit',
-  onModeChange = () => {}
+  onModeChange = () => {},
+  mainData = null
 }) {
   const t = getT(lang);
 
@@ -30,11 +33,12 @@ export default function BacktestView({
 
   const { logs, sector_logs } = backtestData;
 
-  // Active Tab state: 'stock' | 'sector' | 'portfolio'
+  // Active Tab state: 'stock' | 'sector' | 'portfolio' | 'attribution'
   const [activeTab, setActiveTab] = useState('stock');
   const [returnType, setReturnType] = useState('executable');
   const [portfolioPeriod, setPortfolioPeriod] = useState('5d');
   const [signalType, setSignalType] = useState('all'); // 'all' | 'bull' | 'bear'
+  const [attributionPeriod, setAttributionPeriod] = useState('5d');
 
   // --- Date Range Bounds & Initialization ---
   const datesSorted = useMemo(() => {
@@ -146,6 +150,36 @@ export default function BacktestView({
     return { total, overall, by_zone, isBear };
   }, [filteredLogs, returnType, signalType]);
 
+  // --- Attribution Analysis ---
+  // Build { symbol -> sectorName } from mainData.sectors (data.json)
+  const sectorMap = useMemo(() => {
+    const map = {};
+    const sectors = (mainData && mainData.sectors) ? mainData.sectors : [];
+    sectors.forEach(sec => {
+      (sec.stocks || []).forEach(stk => {
+        if (stk.symbol) map[stk.symbol] = sec.name;
+      });
+    });
+    return map;
+  }, [mainData]);
+
+  // Compute BHB attribution result for the selected period
+  const attributionResult = useMemo(() => {
+    if (!filteredLogs || filteredLogs.length === 0) return null;
+    if (!backtestData || !backtestData.sector_logs) return null;
+    try {
+      return computeAttribution({
+        logs: filteredLogs,
+        sectorLogs: backtestData.sector_logs,
+        sectorMap,
+        period: attributionPeriod,
+        returnType,
+      });
+    } catch (e) {
+      console.warn('Attribution computation error:', e);
+      return null;
+    }
+  }, [filteredLogs, backtestData, sectorMap, attributionPeriod, returnType]);
 
   // --- 2. Sector Specific States & Logic ---
   const [filterSector, setFilterSector] = useState('');
@@ -449,6 +483,26 @@ export default function BacktestView({
         >
           <span>💼</span> {lang === 'zh' ? '等权组合回测' : 'Portfolio Backtest'}
         </button>
+        <button 
+          onClick={() => setActiveTab('attribution')}
+          title={lang === 'zh' ? '将信号收益拆解为市场Beta、行业轮动、个股Alpha，量化运气与能力。' : 'Decompose signal returns into Market Beta, Sector Rotation, Stock Alpha to quantify skill vs. luck.'}
+          style={{
+            background: activeTab === 'attribution' ? 'rgba(139, 92, 246, 0.15)' : 'transparent',
+            border: activeTab === 'attribution' ? '1px solid rgba(139, 92, 246, 0.6)' : '1px solid transparent',
+            color: activeTab === 'attribution' ? 'rgb(167, 139, 250)' : 'var(--text-2)',
+            fontSize: '0.85rem',
+            fontWeight: 700,
+            cursor: 'pointer',
+            padding: '0.45rem 1.2rem',
+            borderRadius: 'var(--radius-sm)',
+            transition: 'all 0.2s',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.35rem'
+          }}
+        >
+          <span>🔬</span> {t('attrTabLabel')}
+        </button>
       </div>
 
       {/* Tab description helper */}
@@ -461,22 +515,27 @@ export default function BacktestView({
         borderRadius: '4px',
         lineHeight: 1.6,
         border: '1px solid var(--border)',
-        borderLeftColor: 'var(--cyan)'
+        borderLeftColor: activeTab === 'attribution' ? 'rgb(139,92,246)' : 'var(--cyan)'
       }}>
         {activeTab === 'stock' && (
           lang === 'zh' 
-            ? '💡 个股信号回测：统计每一个独立信号触发事件在未来 1D、3D、5D、10D 后的个股涨跌。该模式下 BHP 周一触发信号和 CBA 周二触发信号是各自独立计算的。用于评估“单一信号预测个股后续表现的准确度”。'
+            ? '💡 个股信号回测：统计每一个独立信号触发事件在未来 1D、3D、5D、10D 后的个股涨跌。该模式下 BHP 周一触发信号和 CBA 周二触发信号是各自独立计算的。用于评估「单一信号预测个股后续表现的准确度」。'
             : '💡 Stock Backtest: Stats for each independent stock signal trigger over future holding periods. Triggers for BHP on Monday and CBA on Tuesday are evaluated separately. Measures "single-signal prediction accuracy".'
         )}
         {activeTab === 'sector' && (
           lang === 'zh' 
-            ? '💡 板块信号回测：当板块被诊断为“资金涌入/热点爆发”时，统计该板块内所有成分股的未来平均收益率。用于评估“行业板块轮动的强弱和防御效果”。'
+            ? '💡 板块信号回测：当板块被诊断为「资金涌入/热点爆发」时，统计该板块内所有成分股的未来平均收益率。用于评估「行业板块轮动的强弱和防御效果」。'
             : '💡 Sector Backtest: Stats for the entire sector average return after sector triggers a hot alert. Measures "sector rotation strength".'
         )}
         {activeTab === 'portfolio' && (
           lang === 'zh' 
-            ? '💡 等权组合回测：模拟一个真实的交易资金账户。如果某天触发了 10 只股票信号，策略会根据个股的技术面综合得分优选前 5 只（Top-5），等资金比例配资，进行每日滚动调仓，并以复利计算资产净值曲线（Equity Curve），扣除双边交易磨损。注：本模式下日期筛选不可用（因组合收益和回撤计算涉及连续时间序列，且为确保技术指标MA60等计算连贯性需扣除前置 60 个交易日预热）。'
-            : '💡 Portfolio Backtest: Simulates a real-money trading account. If 10 stocks trigger signals, it picks the Top-5 by technical scores, allocates capital equally, rebalances daily, compounds net asset value (Equity Curve), and deducts transaction costs. Note: Date filtering is disabled in this mode (as portfolio returns and drawdowns are computed on a continuous time series, and 60 trading days are deducted for technical indicator MA60 warm-up).'
+            ? '💡 等权组合回测：模拟一个真实的交易资金账户。如果某天触发了 10 只股票信号，策略会根据个股的技术面综合得分优选前 5 只（Top-5），等资金比例配资，进行每日滚动调仓，并以复利计算资产净值曲线（Equity Curve），扣除双边交易磨损。'
+            : '💡 Portfolio Backtest: Simulates a real-money trading account. Picks Top-5 by scores, allocates equally, rebalances daily, compounds net asset value (Equity Curve), and deducts transaction costs.'
+        )}
+        {activeTab === 'attribution' && (
+          lang === 'zh' 
+            ? '🔬 收益归因分析（BHB 模型）：将每笔信号的收益正交拆解为「市场Beta + 行业轮动 + 个股Alpha」。残差≈0即归因平衡。信息比率 IR = avg(α)/std(α) 量化策略能力的稳定性。建议使用 Replay 模式（样本量更大）。'
+            : '🔬 Return Attribution (BHB Model): Orthogonally decomposes each signal return into Market Beta + Sector Rotation + Stock Alpha. Residual ≈ 0 confirms balanced decomposition. IR = avg(α)/std(α) measures skill consistency. Replay mode recommended for larger sample size.'
         )}
       </div>
 
@@ -522,10 +581,54 @@ export default function BacktestView({
         backtestData={backtestData}
         periods={periods}
         returnType={returnType}
+        attributionResult={attributionResult}
+        attributionPeriod={attributionPeriod}
+        setAttributionPeriod={setAttributionPeriod}
       />
 
-      {/* 4. Zone/Sector Breakdown Table & SVG Curves */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1.5rem', alignItems: 'stretch' }}>
+      {/* 4. Zone/Sector Breakdown Table & SVG Curves (hidden in attribution tab) */}
+      {activeTab !== 'attribution' && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1.5rem', alignItems: 'stretch' }}>
+          <BvStatsBreakdown
+            activeTab={activeTab}
+            lang={lang}
+            t={t}
+            periods={periods}
+            computedStats={computedStats}
+            computedSectorStats={computedSectorStats}
+            uniqueSectors={uniqueSectors}
+            backtestData={backtestData}
+            portfolioPeriod={portfolioPeriod}
+            setPortfolioPeriod={setPortfolioPeriod}
+            returnType={returnType}
+            attributionResult={null}
+            attributionPeriod={attributionPeriod}
+            setAttributionPeriod={setAttributionPeriod}
+          />
+          <BvReturnsCurveChart
+            activeTab={activeTab}
+            lang={lang}
+            portfolioPeriod={portfolioPeriod}
+            periods={periods}
+            computedStats={computedStats}
+            computedSectorStats={computedSectorStats}
+            backtestData={backtestData}
+          />
+        </div>
+      )}
+
+      {/* 4b. Attribution Timeseries Chart (full-width, shown only in attribution tab) */}
+      {activeTab === 'attribution' && (
+        <BvAttributionTimeseries
+          attributionResult={attributionResult}
+          lang={lang}
+          t={t}
+          period={attributionPeriod}
+        />
+      )}
+
+      {/* 4c. Attribution Drilldown Table (shown only in attribution tab) */}
+      {activeTab === 'attribution' && (
         <BvStatsBreakdown
           activeTab={activeTab}
           lang={lang}
@@ -538,29 +641,25 @@ export default function BacktestView({
           portfolioPeriod={portfolioPeriod}
           setPortfolioPeriod={setPortfolioPeriod}
           returnType={returnType}
+          attributionResult={attributionResult}
+          attributionPeriod={attributionPeriod}
+          setAttributionPeriod={setAttributionPeriod}
         />
-        <BvReturnsCurveChart
-          activeTab={activeTab}
-          lang={lang}
-          portfolioPeriod={portfolioPeriod}
-          periods={periods}
-          computedStats={computedStats}
-          computedSectorStats={computedSectorStats}
-          backtestData={backtestData}
-        />
-      </div>
+      )}
 
       {/* 5. Historical Signal Log Table */}
-      <BvSignalHistoryTable
-        activeTab={activeTab}
-        lang={lang}
-        t={t}
-        filteredLogs={filteredLogs}
-        filteredSectorLogs={filteredSectorLogs}
-        backtestData={backtestData}
-        portfolioPeriod={portfolioPeriod}
-        returnType={returnType}
-      />
+      {activeTab !== 'attribution' && (
+        <BvSignalHistoryTable
+          activeTab={activeTab}
+          lang={lang}
+          t={t}
+          filteredLogs={filteredLogs}
+          filteredSectorLogs={filteredSectorLogs}
+          backtestData={backtestData}
+          portfolioPeriod={portfolioPeriod}
+          returnType={returnType}
+        />
+      )}
     </div>
   );
 }
