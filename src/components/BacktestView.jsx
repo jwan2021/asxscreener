@@ -59,6 +59,19 @@ export default function BacktestView({
   const [filterStartDate, setFilterStartDate] = useState(defaultStartDateStr);
   const [filterEndDate, setFilterEndDate] = useState(maxDateStr);
   const [onlyRadar, setOnlyRadar] = useState(false);
+  const [filterSector, setFilterSector] = useState('');
+
+  // Build { symbol -> sectorName } from mainData.sectors (data.json)
+  const sectorMap = useMemo(() => {
+    const map = {};
+    const sectors = (mainData && mainData.sectors) ? mainData.sectors : [];
+    sectors.forEach(sec => {
+      (sec.stocks || []).forEach(stk => {
+        if (stk.symbol) map[stk.symbol] = sec.name;
+      });
+    });
+    return map;
+  }, [mainData]);
 
   // Synchronize state when backtestData changes (e.g., toggling between Audit and Replay modes, or version changes)
   useEffect(() => {
@@ -90,9 +103,14 @@ export default function BacktestView({
         signalType === 'all'  ? true :
         signalType === 'bull' ? (log.zone === 'momentum' || log.zone === 'accumulation') :
         /* bear */              (bearZone === 'distribution' || bearZone === 'distribution_lite');
-      return tickerMatch && dateMatch && radarMatch && signalTypeMatch;
+
+      // Sector filter (maps symbol to sector)
+      const sectorName = sectorMap ? (sectorMap[log.symbol] || '') : '';
+      const sectorMatch = !filterSector || sectorName.toLowerCase().includes(filterSector.toLowerCase());
+
+      return tickerMatch && dateMatch && radarMatch && signalTypeMatch && sectorMatch;
     });
-  }, [logs, filterTicker, filterDate, filterStartDate, filterEndDate, onlyRadar, signalType]);
+  }, [logs, filterTicker, filterDate, filterStartDate, filterEndDate, onlyRadar, signalType, filterSector, sectorMap]);
 
   const periods = ['1d', '3d', '5d', '10d'];
 
@@ -151,17 +169,6 @@ export default function BacktestView({
   }, [filteredLogs, returnType, signalType]);
 
   // --- Attribution Analysis ---
-  // Build { symbol -> sectorName } from mainData.sectors (data.json)
-  const sectorMap = useMemo(() => {
-    const map = {};
-    const sectors = (mainData && mainData.sectors) ? mainData.sectors : [];
-    sectors.forEach(sec => {
-      (sec.stocks || []).forEach(stk => {
-        if (stk.symbol) map[stk.symbol] = sec.name;
-      });
-    });
-    return map;
-  }, [mainData]);
 
   // Compute BHB attribution result for the selected period
   const attributionResult = useMemo(() => {
@@ -182,7 +189,6 @@ export default function BacktestView({
   }, [filteredLogs, backtestData, sectorMap, attributionPeriod, returnType]);
 
   // --- 2. Sector Specific States & Logic ---
-  const [filterSector, setFilterSector] = useState('');
 
   const uniqueSectors = useMemo(() => {
     if (!sector_logs || sector_logs.length === 0) return [];

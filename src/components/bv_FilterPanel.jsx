@@ -70,18 +70,15 @@ export default function BvFilterPanel({
         </div>
       )}
 
-      {/* Sector Input (Only Sector Tab) */}
-      {activeTab === 'sector' && (
+      {/* Sector Selection (Sector and Attribution Tabs) */}
+      {(activeTab === 'sector' || activeTab === 'attribution') && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
           <label style={{ fontSize: '0.72rem', color: 'var(--text-2)', fontWeight: 600 }}>
-            {lang === 'zh' ? '输入/选择板块名称' : 'Sector Name'}
+            {lang === 'zh' ? '选择板块' : 'Select Sector'}
           </label>
-          <input 
-            type="text" 
-            placeholder="e.g. Mining" 
+          <select 
             value={filterSector} 
-            onChange={(e) => setFilterSector(e.target.value)} 
-            list="sector-filter-list"
+            onChange={(e) => setFilterSector(e.target.value)}
             style={{
               background: 'var(--bg-hover)',
               border: '1px solid var(--border)',
@@ -89,12 +86,17 @@ export default function BvFilterPanel({
               padding: '0.4rem 0.6rem',
               color: 'var(--text-1)',
               fontSize: '0.8rem',
-              width: '180px'
+              width: '180px',
+              cursor: 'pointer'
             }}
-          />
-          <datalist id="sector-filter-list">
-            {uniqueSectors.map(sec => <option key={sec} value={formatSectorName(sec, lang)} />)}
-          </datalist>
+          >
+            <option value="">{lang === 'zh' ? '全部板块' : 'All Sectors'}</option>
+            {uniqueSectors.map(sec => (
+              <option key={sec} value={sec}>
+                {formatSectorName(sec, lang)}
+              </option>
+            ))}
+          </select>
         </div>
       )}
 
