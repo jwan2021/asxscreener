@@ -273,7 +273,7 @@ def run_audit_backtest(algo_version=None):
 
         for p in ['1d', '3d', '5d', '10d']:
             df_sector_subset['alpha_' + p] = df_sector_subset['ret_' + p] - df_sector_subset['bench_ret_' + p]
-            df_sector_subset['alpha_' + p + '_executable'] = df_sector_subset['ret_' + p + '_executable'] - df_sector_subset['bench_ret_' + p]
+            df_sector_subset['alpha_' + p + '_executable'] = df_sector_subset['ret_' + p + '_executable'] - df_sector_subset['bench_ret_' + p + '_executable']
 
         # -------------------------------------------------------------
         # Sector Alpha Aggregation - Broad (All Component Stocks)
@@ -302,7 +302,7 @@ def run_audit_backtest(algo_version=None):
 
         for p in ['1d', '3d', '5d', '10d']:
             df_sector_broad['alpha_' + p] = df_sector_broad['ret_' + p] - df_sector_broad['bench_ret_' + p]
-            df_sector_broad['alpha_' + p + '_executable'] = df_sector_broad['ret_' + p + '_executable'] - df_sector_broad['bench_ret_' + p]
+            df_sector_broad['alpha_' + p + '_executable'] = df_sector_broad['ret_' + p + '_executable'] - df_sector_broad['bench_ret_' + p + '_executable']
 
         # Filter audit signals (apply standard is_trigger_signal check)
         def is_trigger_signal(sig):
@@ -512,24 +512,28 @@ def run_audit_backtest(algo_version=None):
                 "ret_1d": None if pd.isna(row['ret_1d']) else round(float(row['ret_1d']), 2),
                 "ret_1d_executable": None if pd.isna(row['ret_1d_executable']) else round(float(row['ret_1d_executable']), 2),
                 "bench_ret_1d": None if pd.isna(row['bench_ret_1d']) else round(float(row['bench_ret_1d']), 2),
+                "bench_ret_1d_executable": None if pd.isna(row.get('bench_ret_1d_executable')) else round(float(row['bench_ret_1d_executable']), 2),
                 "alpha_1d": None if pd.isna(row['alpha_1d']) else round(float(row['alpha_1d']), 2),
                 "alpha_1d_executable": None if pd.isna(row['alpha_1d_executable']) else round(float(row['alpha_1d_executable']), 2),
                 
                 "ret_3d": None if pd.isna(row['ret_3d']) else round(float(row['ret_3d']), 2),
                 "ret_3d_executable": None if pd.isna(row['ret_3d_executable']) else round(float(row['ret_3d_executable']), 2),
                 "bench_ret_3d": None if pd.isna(row['bench_ret_3d']) else round(float(row['bench_ret_3d']), 2),
+                "bench_ret_3d_executable": None if pd.isna(row.get('bench_ret_3d_executable')) else round(float(row['bench_ret_3d_executable']), 2),
                 "alpha_3d": None if pd.isna(row['alpha_3d']) else round(float(row['alpha_3d']), 2),
                 "alpha_3d_executable": None if pd.isna(row['alpha_3d_executable']) else round(float(row['alpha_3d_executable']), 2),
                 
                 "ret_5d": None if pd.isna(row['ret_5d']) else round(float(row['ret_5d']), 2),
                 "ret_5d_executable": None if pd.isna(row['ret_5d_executable']) else round(float(row['ret_5d_executable']), 2),
                 "bench_ret_5d": None if pd.isna(row['bench_ret_5d']) else round(float(row['bench_ret_5d']), 2),
+                "bench_ret_5d_executable": None if pd.isna(row.get('bench_ret_5d_executable')) else round(float(row['bench_ret_5d_executable']), 2),
                 "alpha_5d": None if pd.isna(row['alpha_5d']) else round(float(row['alpha_5d']), 2),
                 "alpha_5d_executable": None if pd.isna(row['alpha_5d_executable']) else round(float(row['alpha_5d_executable']), 2),
                 
                 "ret_10d": None if pd.isna(row['ret_10d']) else round(float(row['ret_10d']), 2),
                 "ret_10d_executable": None if pd.isna(row['ret_10d_executable']) else round(float(row['ret_10d_executable']), 2),
                 "bench_ret_10d": None if pd.isna(row['bench_ret_10d']) else round(float(row['bench_ret_10d']), 2),
+                "bench_ret_10d_executable": None if pd.isna(row.get('bench_ret_10d_executable')) else round(float(row['bench_ret_10d_executable']), 2),
                 "alpha_10d": None if pd.isna(row['alpha_10d']) else round(float(row['alpha_10d']), 2),
                 "alpha_10d_executable": None if pd.isna(row['alpha_10d_executable']) else round(float(row['alpha_10d_executable']), 2),
                 # 空头信号字段
@@ -654,24 +658,28 @@ def run_audit_backtest(algo_version=None):
                     "ret_1d": None if pd.isna(row['ret_1d']) else round(float(row['ret_1d']), 2),
                     "ret_1d_executable": None if pd.isna(row['ret_1d_executable']) else round(float(row['ret_1d_executable']), 2),
                     "bench_ret_1d": None if pd.isna(row['bench_ret_1d']) else round(float(row['bench_ret_1d']), 2),
+                    "bench_ret_1d_executable": None if pd.isna(row.get('bench_ret_1d_executable')) else round(float(row['bench_ret_1d_executable']), 2),
                     "alpha_1d": None if pd.isna(row['alpha_1d']) else round(float(row['alpha_1d']), 2),
                     "alpha_1d_executable": None if pd.isna(row['alpha_1d_executable']) else round(float(row['alpha_1d_executable']), 2),
                     
                     "ret_3d": None if pd.isna(row['ret_3d']) else round(float(row['ret_3d']), 2),
                     "ret_3d_executable": None if pd.isna(row['ret_3d_executable']) else round(float(row['ret_3d_executable']), 2),
                     "bench_ret_3d": None if pd.isna(row['bench_ret_3d']) else round(float(row['bench_ret_3d']), 2),
+                    "bench_ret_3d_executable": None if pd.isna(row.get('bench_ret_3d_executable')) else round(float(row['bench_ret_3d_executable']), 2),
                     "alpha_3d": None if pd.isna(row['alpha_3d']) else round(float(row['alpha_3d']), 2),
                     "alpha_3d_executable": None if pd.isna(row['alpha_3d_executable']) else round(float(row['alpha_3d_executable']), 2),
                     
                     "ret_5d": None if pd.isna(row['ret_5d']) else round(float(row['ret_5d']), 2),
                     "ret_5d_executable": None if pd.isna(row['ret_5d_executable']) else round(float(row['ret_5d_executable']), 2),
                     "bench_ret_5d": None if pd.isna(row['bench_ret_5d']) else round(float(row['bench_ret_5d']), 2),
+                    "bench_ret_5d_executable": None if pd.isna(row.get('bench_ret_5d_executable')) else round(float(row['bench_ret_5d_executable']), 2),
                     "alpha_5d": None if pd.isna(row['alpha_5d']) else round(float(row['alpha_5d']), 2),
                     "alpha_5d_executable": None if pd.isna(row['alpha_5d_executable']) else round(float(row['alpha_5d_executable']), 2),
                     
                     "ret_10d": None if pd.isna(row['ret_10d']) else round(float(row['ret_10d']), 2),
                     "ret_10d_executable": None if pd.isna(row['ret_10d_executable']) else round(float(row['ret_10d_executable']), 2),
                     "bench_ret_10d": None if pd.isna(row['bench_ret_10d']) else round(float(row['bench_ret_10d']), 2),
+                    "bench_ret_10d_executable": None if pd.isna(row.get('bench_ret_10d_executable')) else round(float(row['bench_ret_10d_executable']), 2),
                     "alpha_10d": None if pd.isna(row['alpha_10d']) else round(float(row['alpha_10d']), 2),
                     "alpha_10d_executable": None if pd.isna(row['alpha_10d_executable']) else round(float(row['alpha_10d_executable']), 2)
                 })

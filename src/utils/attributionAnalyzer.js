@@ -1,7 +1,7 @@
 /**
  * attributionAnalyzer.js
  * ─────────────────────────────────────────────────────────────────────────────
- * BHB (Brinson-Hood-Beebower) Inspired Return Attribution Engine
+ * Signal Return Decomposition Engine
  *
  * Decomposes each trade's return into:
  *   R_i = β_mkt + δ_sector + α_stock + residual
@@ -60,10 +60,16 @@ function round2(v) {
 export function computeAttribution({ logs, sectorLogs, sectorMap, period, returnType }) {
   const isExec = returnType === 'executable';
   const retField = isExec ? `ret_${period}_executable` : `ret_${period}`;
-  const benchField = `bench_ret_${period}`;
-  const alphaExecField = `alpha_${period}_executable`;
+  
+  const firstLog = logs && logs[0] ? logs[0] : {};
+  const hasExecBench = isExec && (`bench_ret_${period}_executable` in firstLog);
+  const benchField = hasExecBench ? `bench_ret_${period}_executable` : `bench_ret_${period}`;
+  const alphaField = isExec ? (`alpha_${period}_executable` in firstLog ? `alpha_${period}_executable` : `alpha_${period}`) : `alpha_${period}`;
+  
+  const firstSectorLog = sectorLogs && sectorLogs[0] ? sectorLogs[0] : {};
+  const hasExecSectorBench = isExec && (`bench_ret_${period}_executable` in firstSectorLog);
   const sectorRetField = isExec ? `ret_${period}_executable` : `ret_${period}`;
-  const sectorBenchField = `bench_ret_${period}`;
+  const sectorBenchField = hasExecSectorBench ? `bench_ret_${period}_executable` : `bench_ret_${period}`;
 
   // Filter valid logs where the chosen return field is populated
   const validLogs = (logs || []).filter(
@@ -88,10 +94,9 @@ export function computeAttribution({ logs, sectorLogs, sectorMap, period, return
   const perTrade = validLogs.map(log => {
     const ret       = log[retField];
     const benchRet  = log[benchField] ?? 0;
-    // alpha_executable field may not exist on all logs (fallback compute)
-    const alphaExec = (log[alphaExecField] !== undefined && log[alphaExecField] !== null)
-      ? log[alphaExecField]
-      : (log[`ret_${period}_executable`] ?? ret) - benchRet;
+    const alphaVal  = (log[alphaField] !== undefined && log[alphaField] !== null)
+      ? log[alphaField]
+      : ret - benchRet;
 
     const sectorName = sectorMap ? (sectorMap[log.symbol] || null) : null;
     const sectorKey  = sectorName ? `${log.date}|${sectorName}` : null;
@@ -116,7 +121,7 @@ export function computeAttribution({ logs, sectorLogs, sectorMap, period, return
       heatScore: log.heat_score,
       ret,
       benchRet,
-      alphaExec,
+      alphaVal,
       // Attribution components
       sectorName: sectorName || 'Unknown',
       hasSectorData,
@@ -136,10 +141,10 @@ export function computeAttribution({ logs, sectorLogs, sectorMap, period, return
   const avgResidual       = round4(mean(perTrade.map(t => t.residual)));
   const avgTotal          = round4(mean(perTrade.map(t => t.ret)));
 
-  const alphaValues = perTrade.map(t => t.alphaExec);
-  const avgAlphaExec = mean(alphaValues);
-  const stdAlphaExec = stdDev(alphaValues);
-  const ir     = stdAlphaExec > 0 ? round4(avgAlphaExec / stdAlphaExec) : 0;
+  const alphaValues = perTrade.map(t => t.alphaVal);
+  const avgAlpha = mean(alphaValues);
+  const stdAlpha = stdDev(alphaValues);
+  const ir     = stdAlpha > 0 ? round4(avgAlpha / stdAlpha) : 0;
   const tStat  = round4(ir * Math.sqrt(n));
 
   // Skill verdict
@@ -156,23 +161,25 @@ export function computeAttribution({ logs, sectorLogs, sectorMap, period, return
     skillVerdict = 'negative';      // 🔴 Negative alpha
   }
 
-  // Contribution % (relative to sum of absolute values, for display)
-  const absSum = Math.abs(avgMarketBeta) + Math.abs(avgSectorRotation) + Math.abs(avgStockAlpha);
-  const pctOf = (v) => absSum > 0 ? round2((v / absSum) * 100) : 0;
+  // Contribution % (relative to total net return)
+  const pctOf = (v) => {
+    if (Math.abs(avgTotal) < 0.001) return 0;
+    return round2((v / avgTotal) * 100);
+  };
 
   // ── Timing analysis (zone premium) ───────────────────────────────────────
-  const ZONES = ['momentum', 'accumulation', 'watch'];
-  const globalAvgAlphaExec = avgAlphaExec;
+  const ZONES = [...new Set(perTrade.map(t => t.zone).filter(Boolean))];
+  const globalAvgAlpha = avgAlpha;
   const zoneStats = {};
   ZONES.forEach(zone => {
     const zoneTrades = perTrade.filter(t => t.zone === zone);
     if (zoneTrades.length > 0) {
-      const zoneAvgAlpha = mean(zoneTrades.map(t => t.alphaExec));
+      const zoneAvgAlpha = mean(zoneTrades.map(t => t.alphaVal));
       zoneStats[zone] = {
         n: zoneTrades.length,
         avgReturn:      round4(mean(zoneTrades.map(t => t.ret))),
         avgAlpha:       round4(zoneAvgAlpha),
-        timingPremium:  round4(zoneAvgAlpha - globalAvgAlphaExec),
+        timingPremium:  round4(zoneAvgAlpha - globalAvgAlpha),
       };
     }
   });
@@ -266,8 +273,8 @@ export function computeAttribution({ logs, sectorLogs, sectorMap, period, return
       ir,
       tStat,
       skillVerdict,
-      avgAlphaExec:     round4(avgAlphaExec),
-      stdAlphaExec:     round4(stdAlphaExec),
+      avgAlphaExec:     round4(avgAlpha),
+      stdAlphaExec:     round4(stdAlpha),
     },
     zoneStats,
     timeseries,

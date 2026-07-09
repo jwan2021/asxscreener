@@ -135,13 +135,25 @@ export default function BvMetricCardGrid({
         key: 'residual',
         label: t('attrResidual'),
         icon: '⚖️',
-        color: s && Math.abs(s.residual) < 0.05 ? 'var(--green)' : 'var(--orange)',
-        value: s ? formatReturn(s.residual) : '-',
-        pct: s && Math.abs(s.residual) < 0.05 ? t('attrResidualOk') : t('attrResidualWarn'),
-        sub: lang === 'zh' ? '归因加总验证（应≈0）' : 'Decomposition check (≈ 0)',
+        color: (() => {
+          const hasSectorCount = attributionResult?.perTrade?.filter(t => t.hasSectorData).length ?? 0;
+          const coverageRate = attributionResult?.perTrade?.length > 0 ? (hasSectorCount / attributionResult.perTrade.length) * 100 : 0;
+          return coverageRate >= 95 ? 'var(--green)' : (coverageRate >= 80 ? 'var(--gold)' : 'var(--orange)');
+        })(),
+        value: (() => {
+          const hasSectorCount = attributionResult?.perTrade?.filter(t => t.hasSectorData).length ?? 0;
+          const coverageRate = attributionResult?.perTrade?.length > 0 ? (hasSectorCount / attributionResult.perTrade.length) * 100 : 0;
+          return `${coverageRate.toFixed(1)}%`;
+        })(),
+        pct: (() => {
+          const hasSectorCount = attributionResult?.perTrade?.filter(t => t.hasSectorData).length ?? 0;
+          const coverageRate = attributionResult?.perTrade?.length > 0 ? (hasSectorCount / attributionResult.perTrade.length) * 100 : 0;
+          return coverageRate >= 95 ? t('attrResidualOk') : t('attrResidualWarn');
+        })(),
+        sub: lang === 'zh' ? '板块基准映射率' : 'Sector benchmark mapping',
         tooltip: lang === 'zh' 
-          ? '【数学加总校对】用于验证归因模型精度的指标。总收益扣除大盘Beta、行业轮动和选股Alpha后的剩余值。理论上必须等于 0，证明计算无漏洞。' 
-          : '[Residual Check] Math validation. Subtracts Beta, Sector, and Alpha from total returns. Theoretically must be 0 to confirm complete decomposition.',
+          ? '【数据覆盖率】成功映射到对应行业指数（如金融/矿业指数）的信号比例。高覆盖率确保分解分析代表性强、数据无缺失。' 
+          : '[Data Coverage] % of signals successfully mapped to their sector benchmark index. High coverage ensures representative analysis.',
       },
       {
         key: 'ir',
@@ -151,28 +163,28 @@ export default function BvMetricCardGrid({
         value: s ? s.ir.toFixed(3) : '-',
         pct: skillVerdictLabel,
         tooltip: lang === 'zh' 
-          ? '【信息比率 IR】用于衡量超额收益的平稳度。值越高代表超额收益获取越稳定。当 n >= 30 且 IR >= 0.5 时，在统计学上大概率可以排除运气干扰，判定为实力驱动。' 
-          : '[Info Ratio IR] Measures excess return consistency. Higher value means more stable outperformance. IR >= 0.5 with n >= 30 rules out luck.',
+          ? '【信息比率 IR】用于衡量超额收益的平稳度。值越高代表超额收益获取越稳定。由于同日信号相关性及持仓周期的重叠效应，t值与置信度仅作指示性参考，不代表严格的独立同分布假设。' 
+          : '[Info Ratio IR] Measures excess return consistency. Due to cross-sectional correlations and holding overlaps, the t-statistic and verdict serve as indicative guidelines rather than strict IID tests.',
         sub: s ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', marginTop: '0.2rem' }}>
             <div style={{ color: 'var(--text-2)', lineHeight: 1.35 }}>
               {(() => {
                 if (s.skillVerdict === 'skill') {
                   return lang === 'zh'
-                    ? '🏆 确定性高：收益分布极均匀，表现为可复制的选股/行业轮动能力。'
-                    : '🏆 High certainty: Steady return distribution, showing reproducible investment skill.';
+                    ? '🏆 高平稳度：收益分布较均匀，表现为可复制的选股/配置超额能力。'
+                    : '🏆 High stability: Steady return distribution, showing reproducible selection/sector excess.';
                 } else if (s.skillVerdict === 'mixed') {
                   return lang === 'zh'
-                    ? '⚖️ 中等确定性：超额收益平稳度尚可，建议积累更多交易以确认实力。'
-                    : '⚖️ Medium certainty: Moderate return stability, requires more observations.';
+                    ? '⚖️ 中等平稳度：超额收益稳定性尚可，建议积累更多交易以作进一步评估。'
+                    : '⚖️ Medium stability: Moderate return consistency, requires more observations.';
                 } else if (s.skillVerdict === 'luck') {
                   return lang === 'zh'
-                    ? '🎰 确定性低：收益波动极大，超额利润主要靠少数几次运气大涨。'
-                    : '🎰 Low certainty: High return volatility, profits driven by short-term luck.';
+                    ? '🎰 波动较大：收益分布不均，超额利润可能由少数几次大涨驱动。'
+                    : '🎰 High volatility: Uneven return distribution, profits may be driven by specific events.';
                 } else if (s.skillVerdict === 'negative') {
                   return lang === 'zh'
-                    ? '📉 负超额：策略表现落后于对应板块平均水平。'
-                    : '📉 Underperforming: Failed to deliver positive active returns.';
+                    ? '📉 负超额：策略表现落后于对应板块基准。'
+                    : '📉 Underperforming: Failed to deliver positive active returns over benchmarks.';
                 } else {
                   return lang === 'zh'
                     ? '⚪ 子样本交易数少于 30 笔：由于应用了条件筛选，小样本量的统计确定性受限，分析结果仅供参考。'
@@ -181,7 +193,7 @@ export default function BvMetricCardGrid({
               })()}
             </div>
             <div style={{ fontSize: '0.58rem', color: skillColor, fontFamily: 'var(--mono)', marginTop: '0.1rem', opacity: 0.85 }}>
-              {lang === 'zh' ? `统计值: t值 ${s.tStat.toFixed(2)}, n=${s.n}` : `Stats: t-stat ${s.tStat.toFixed(2)}, n=${s.n}`}
+              {lang === 'zh' ? `指示性参考: t值 ${s.tStat.toFixed(2)}, n=${s.n}` : `Indicative Ref: t-stat ${s.tStat.toFixed(2)}, n=${s.n}`}
             </div>
           </div>
         ) : '-',
@@ -359,34 +371,34 @@ export default function BvMetricCardGrid({
                   )
                 },
                 residual: {
-                  title: lang === 'zh' ? '⚖️ 残差验证 (Residual Check) ── 归因加总精准度度量' : '⚖️ Residual Check ── Equation Consistency Validation',
+                  title: lang === 'zh' ? '⚖️ 数据质量 (Data Coverage) ── 板块基准映射验证' : '⚖️ Data Coverage ── Sector Benchmark Mapping',
                   body: lang === 'zh' ? (
                     <div>
-                      <p><strong>核心定义</strong>：用来检验数学归因精度的指标。实际交易总收益扣除大盘Beta、行业轮动和选股Alpha后的剩余差额。</p>
-                      <p><strong>如何看数</strong>：大字 <strong>{card.value}</strong> 为剩余残差均值；右侧为归因是否平衡的校对状态（均值在 0.05% 以内代表完全平衡）。</p>
-                      <p><strong>意义</strong>：代表模型的闭环严谨性。残差为 0 说明我们把每一分钱的盈亏都分析得清清楚楚，没有漏掉任何隐蔽收益。</p>
+                      <p><strong>核心定义</strong>：成功关联并映射到对应板块基准指数（如金融、矿业、医疗等行业指数）的个股信号所占比例。</p>
+                      <p><strong>如何看数</strong>：大字 <strong>{card.value}</strong> 为数据覆盖完整率。若达到 95% 以上，说明绝大部分信号均有行业基准作为对照，分解结果极具代表性。</p>
+                      <p><strong>意义</strong>：代表分析样本的完整度。如果有太多股票被归入 'Unknown' 板块（无对应基准），则个股 Alpha 易受干扰。极高的覆盖率是确保收益分解科学有效的前提。</p>
                     </div>
                   ) : (
                     <div>
-                      <p><strong>Core Definition</strong>: Mathematical consistency check. It is the remaining return after subtracting Beta, Sector Rotation, and Stock Alpha from total return.</p>
-                      <p><strong>Interpretation</strong>: {"Main number ("}<strong>{card.value}</strong>{") is average residual; small badge validates if decomposition is balanced (mean < 0.05% = Balanced)."}</p>
-                      <p><strong>Meaning</strong>: Proves complete attribution coverage. A zero residual confirms we decomposed every cent of return without leaving unexplained leaks.</p>
+                      <p><strong>Core Definition</strong>: Percentage of stock signals successfully mapped to a specific sector benchmark index.</p>
+                      <p><strong>Interpretation</strong>: Main number (<strong>{card.value}</strong>) shows the completeness of data. A rate &gt;= 95% represents high data integrity and reliability.</p>
+                      <p><strong>Meaning</strong>: Ensures representative decomposition. When signals fail to map to a sector index, they default to comparing against themselves, inflating Selection Alpha. High coverage ensures scientific validity.</p>
                     </div>
                   )
                 },
                 ir: {
-                  title: lang === 'zh' ? '📊 信息比率 IR (Information Ratio) ── 实力确定性评判' : '📊 Info Ratio IR ── Return Stability & Certainty Verdict',
+                  title: lang === 'zh' ? '📊 信息比率 IR (Information Ratio) ── 稳定性指示参考' : '📊 Info Ratio IR ── Return Stability & Consistency Metric',
                   body: lang === 'zh' ? (
                     <div>
-                      <p><strong>核心定义</strong>：超额收益的均值除以超额收益的日波动度（即风险调整后的平稳度）。</p>
-                      <p><strong>如何看数</strong>：大字 <strong>{card.value}</strong> 为信息比率数值；右侧为学术能力的评判标签。</p>
-                      <p><strong>实力 vs 运气判定终决</strong>：这是判定是实力还是运气的最终统计指引。IR 值越高，说明策略获取超额的波动性越小，表现越稳定。在学术界，当交易笔数 n &gt;= 30 且 IR &gt;= 0.5（对应 t值 &gt;= 2.0），在统计学上可以有 95% 的信心<strong>拒绝随机运气的假定，判定为真正可复制的实力创造</strong>。</p>
+                      <p><strong>核心定义</strong>：平均超额收益除以超额收益的日波动度（即风险调整后的平稳度）。</p>
+                      <p><strong>如何看数</strong>：大字 <strong>{card.value}</strong> 为信息比率数值；右侧为平稳度评估标签。</p>
+                      <p><strong>统计局限性提示</strong>：IR 值越高，说明策略获取超额收益的波动越小，表现越稳定。在学术上，当交易笔数 n &gt;= 30 且 IR &gt;= 0.5（对应 t值 &gt;= 2.0），表明超额收益具备平稳性。但请注意，由于同一天触发的信号之间存在相关性，且多日持有期存在重叠，标准 t 检验条件并不严格成立，该指标应作为**平稳度指示性参考**，而非绝对运气排除证明。</p>
                     </div>
                   ) : (
                     <div>
                       <p><strong>Core Definition</strong>: Active return divided by daily active volatility (measures return smoothness adjusted for tracking risk).</p>
-                      <p><strong>Interpretation</strong>: Main number (<strong>{card.value}</strong>) is the IR value; small badge is the statistical verdict.</p>
-                      <p><strong>Skill vs Luck Verdict</strong>: {"The final statistical judge. Higher IR means more stable active outperformance. Statistically, an IR >= 0.5 with n >= 30 (t-stat >= 2.0) rules out luck with 95% confidence, proving reproducible investment skill."}</p>
+                      <p><strong>Interpretation</strong>: Main number (<strong>{card.value}</strong>) is the IR value; small badge is the stability verdict.</p>
+                      <p><strong>Statistical Disclaimer</strong>: Higher IR means more stable active outperformance. Statistically, an IR &gt;= 0.5 with n &gt;= 30 (t-stat &gt;= 2.0) indicates strong return consistency. However, because same-day signals are correlated and multi-day holds overlap, standard IID assumptions are violated. Treat this as an **indicative stability metric** rather than a strict statistical proof.</p>
                     </div>
                   )
                 }

@@ -169,8 +169,8 @@ export default function BacktestView({
   }, [filteredLogs, returnType, signalType]);
 
   // --- Attribution Analysis ---
-
-  // Compute BHB attribution result for the selected period
+ 
+  // Compute signal return decomposition result for the selected period
   const attributionResult = useMemo(() => {
     if (!filteredLogs || filteredLogs.length === 0) return null;
     if (!backtestData || !backtestData.sector_logs) return null;
@@ -501,7 +501,7 @@ export default function BacktestView({
         </button>
         <button 
           onClick={() => setActiveTab('attribution')}
-          title={lang === 'zh' ? '将信号收益拆解为市场Beta、行业轮动、个股Alpha，量化运气与能力。' : 'Decompose signal returns into Market Beta, Sector Rotation, Stock Alpha to quantify skill vs. luck.'}
+          title={lang === 'zh' ? '将信号收益正交拆解为行业基准 Beta、配置超额、选股 Alpha，评估选股与时机实力。' : 'Decompose signal returns into Sector Beta, Allocation Excess, and Selection Alpha.'}
           style={{
             background: activeTab === 'attribution' ? 'rgba(139, 92, 246, 0.15)' : 'transparent',
             border: activeTab === 'attribution' ? '1px solid rgba(139, 92, 246, 0.6)' : '1px solid transparent',
@@ -550,8 +550,8 @@ export default function BacktestView({
         )}
         {activeTab === 'attribution' && (
           lang === 'zh' 
-            ? '🔬 收益归因分析（BHB 模型）：将每笔信号的收益正交拆解为「市场Beta + 行业轮动 + 个股Alpha」。残差≈0即归因平衡。信息比率 IR = avg(α)/std(α) 量化策略能力的稳定性。建议使用 Replay 模式（样本量更大）。'
-            : '🔬 Return Attribution (BHB Model): Orthogonally decomposes each signal return into Market Beta + Sector Rotation + Stock Alpha. Residual ≈ 0 confirms balanced decomposition. IR = avg(α)/std(α) measures skill consistency. Replay mode recommended for larger sample size.'
+            ? '🔬 信号收益分解：正交拆解单笔信号收益来源为「行业基准Beta + 配置超额 + 选股Alpha」。信息比率 IR = avg(α)/std(α) 评估超额稳定性。由于同日相关性和持仓重叠，IR与t值仅供指示性参考，建议使用 Replay 模式（样本量更大）。'
+            : '🔬 Signal Return Decomposition: Decomposes each signal return into Sector Beta + Allocation Excess + Selection Alpha. IR = avg(α)/std(α) measures risk-adjusted return stability. Due to cross-sectional correlation and overlaps, IR & t-statistic serve as indicative metrics, switch to Replay mode for larger sample size.'
         )}
       </div>
 
