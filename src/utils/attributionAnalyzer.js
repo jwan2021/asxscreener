@@ -57,7 +57,7 @@ function round2(v) {
  *
  * @returns {Object|null} AttributionResult or null if insufficient data
  */
-export function computeAttribution({ logs, sectorLogs, sectorMap, period, returnType }) {
+export function computeAttribution({ logs, sectorLogs, sectorMap, period, returnType, isBear }) {
   const isExec = returnType === 'executable';
   const retField = isExec ? `ret_${period}_executable` : `ret_${period}`;
   
@@ -82,9 +82,13 @@ export function computeAttribution({ logs, sectorLogs, sectorMap, period, return
   // Key: "YYYY-MM-DD|sector name" → sector return for that period
   const sectorRetMap = {};
   (sectorLogs || []).forEach(sl => {
-    const sRet = sl[sectorRetField];
-    const sBench = sl[sectorBenchField];
+    let sRet = sl[sectorRetField];
+    let sBench = sl[sectorBenchField];
     if (sl.sector && sl.date && sRet !== null && sRet !== undefined) {
+      if (isBear) {
+        sRet = -sRet;
+        sBench = sBench !== null && sBench !== undefined ? -sBench : -sRet;
+      }
       const key = `${sl.date}|${sl.sector}`;
       sectorRetMap[key] = { ret: sRet, bench: sBench ?? sRet };
     }
@@ -92,11 +96,17 @@ export function computeAttribution({ logs, sectorLogs, sectorMap, period, return
 
   // ── Per-trade attribution ─────────────────────────────────────────────────
   const perTrade = validLogs.map(log => {
-    const ret       = log[retField];
-    const benchRet  = log[benchField] ?? 0;
-    const alphaVal  = (log[alphaField] !== undefined && log[alphaField] !== null)
+    let ret       = log[retField];
+    let benchRet  = log[benchField] ?? 0;
+    let alphaVal  = (log[alphaField] !== undefined && log[alphaField] !== null)
       ? log[alphaField]
       : ret - benchRet;
+
+    if (isBear) {
+      ret = -ret;
+      benchRet = -benchRet;
+      alphaVal = -alphaVal;
+    }
 
     const sectorName = sectorMap ? (sectorMap[log.symbol] || null) : null;
     const sectorKey  = sectorName ? `${log.date}|${sectorName}` : null;

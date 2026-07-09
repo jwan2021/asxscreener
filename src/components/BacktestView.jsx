@@ -181,12 +181,13 @@ export default function BacktestView({
         sectorMap,
         period: attributionPeriod,
         returnType,
+        isBear: signalType === 'bear',
       });
     } catch (e) {
       console.warn('Attribution computation error:', e);
       return null;
     }
-  }, [filteredLogs, backtestData, sectorMap, attributionPeriod, returnType]);
+  }, [filteredLogs, backtestData, sectorMap, attributionPeriod, returnType, signalType]);
 
   // --- 2. Sector Specific States & Logic ---
 
