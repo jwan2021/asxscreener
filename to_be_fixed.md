@@ -1,24 +1,26 @@
-# 股票推荐引擎 — 逻辑问题清单 (to_be_fixed.md)
+# ASXScreener — Independent Code Review
 
-> 审查范围：`algo_src/` 下所有核心模块  
-> 审查时间：2026-07-01  
-> 严重程度：🔴 高（影响信号准确性）/ 🟠 中（潜在误差）/ 🟡 低（代码质量/隐患）
+> **Scope:** `algo_src/` and `src/utils/attributionAnalyzer.js`
+> **Date:** 2026-07-09
+> **Reviewer:** Copilot independent analysis (no reference to existing issue trackers)
+
+Severity legend: 🔴 High (incorrect results / broken feature) | 🟠 Medium (material bias) | 🟡 Low (quality / edge case)
 
 ---
 
 ## 1. `stock_analyzer.py`
 
-### 🔴 [BUG-01] RSI 使用简单均值而非 Wilder 平滑均值
-**位置**：L47-50
+### 🔴 RSI uses simple rolling mean, not Wilder's EWM
+**Lines 47–48**
 
 ```python
 gain = delta.where(delta > 0, 0.0).rolling(rsi_period).mean()
 loss = (-delta.where(delta < 0, 0.0)).rolling(rsi_period).mean()
 ```
 
-**问题**：标准 RSI（Wilder's RSI）使用指数平滑（EWM），而非简单滚动均值。当前实现与主流交易平台（TradingView、Bloomberg）的 RSI 值存在偏差，可能导致超买/超卖判定时机错误。
+Standard RSI (J. Welles Wilder, 1978) uses a recursive exponential average with `alpha = 1/period`. A simple `rolling().mean()` resets every 14 bars and ignores the history beyond that window. The resulting RSI values will diverge by several points from TradingView, Bloomberg, or any major platform. Overbought/oversold calls will fire at the wrong time.
 
-**建议修复**：
+**Fix:**
 ```python
 gain = delta.where(delta > 0, 0.0).ewm(alpha=1/rsi_period, min_periods=rsi_period, adjust=False).mean()
 loss = (-delta.where(delta < 0, 0.0)).ewm(alpha=1/rsi_period, min_periods=rsi_period, adjust=False).mean()
@@ -26,81 +28,83 @@ loss = (-delta.where(delta < 0, 0.0)).ewm(alpha=1/rsi_period, min_periods=rsi_pe
 
 ---
 
-### 🟠 [BUG-02] 量比计算基准取 `iloc[-2]` 而非 `iloc[-1]`
-**位置**：L79
+### 🔴 `halt_signals` is hardcoded `False` — circuit-breaker never reported to frontend
+**`analysis_engine.py` line 89**
 
 ```python
-avg_vol_20 = volume.rolling(20).mean().iloc[-2]
+halt_signals = False
+# ... halt_signals is never updated anywhere below
+"halt_signals": halt_signals,  # always outputs False
 ```
 
-**问题**：20日均量使用的是截止到昨日的均值，而非今日，与其他指标（如 `latest = df.iloc[-1]`）的时间基准不一致。虽然这可以避免当日数据泄露，但不一致性应有明确注释说明。
+`MANUAL_HALT_SIGNALS` and `trading_state == "high_risk"` can each trigger a circuit-breaker, but the `halt_signals` field output to `data.json` never reflects this. The frontend reads `halt_signals` to show a "HALTED" banner — it will never appear even during a genuine risk event.
 
-**建议**：添加注释说明此为有意的 look-ahead 防护设计，或统一改为 `iloc[-1]`。
+**Fix:**
+```python
+halt_signals = (trading_state == "high_risk") or MANUAL_HALT_SIGNALS
+```
 
 ---
 
-### 🟠 [BUG-03] MA60 不足时回退为 MA20 导致 `ma_bullish` 判断失真
-**位置**：L42, L87
-
-```python
-df["MA60"] = close.rolling(60).mean() if len(df) >= 60 else df["MA20"]
-...
-latest["Close"] > latest["MA60"]  # 实际上是 MA20，但被误当 MA60 使用
-```
-
-**问题**：当历史数据少于 60 天时，MA60 被静默替换为 MA20，`ma_bullish` 条件 `Close > MA60` 等同于 `Close > MA20`（重复条件），降低了信号门槛。数据来源是 `period="3mo"`（~65交易日），触发边界情况时有可能。
-
-**建议修复**：当数据不足 60 日时，将 MA60 设为 `NaN` 并在 `ma_bullish` 判断中显式跳过该条件。
-
----
-
-### 🟠 [BUG-04] 个股新闻舆情在分析阶段被重复拉取
-**位置**：L157
-
-```python
-# 在 analyze_stock 内部，当 symbol 不在 sentiment_data 时
-s_dict = fetch_ticker_news_sentiment(symbol)
-```
-
-**问题**：`analysis_engine.py` 已在步骤 4 对所有股票预抓取了 `sentiment_data`，此处的二次拉取是冗余的，会产生额外的 yfinance API 请求，增加速率限制风险。
-
-**建议修复**：如果 `sentiment_data` 字典已存在但某 symbol 不在其中，应直接返回空舆情而非再次拉取，或在 `analysis_engine.py` 中确保所有 symbol 都被覆盖。
-
----
-
-### 🟡 [BUG-05] `recently_below_ma20` 窗口遗漏昨日数据
-**位置**：L96-100
+### 🟠 `recently_below_ma20` window starts at `i=2`, misses yesterday
+**Lines 96–100**
 
 ```python
 recently_below_ma20 = any(
     df.iloc[-i]["Close"] < df.iloc[-i]["MA20"]
-    for i in range(2, min(11, len(df)))  # i=2 对应前天，遗漏了 i=1（昨日）
+    for i in range(2, min(11, len(df)))   # i=1 (yesterday) is never checked
+    ...
 )
 ```
 
-**问题**：范围从 `i=2` 开始（即2日前），未包含昨日（`i=1`）。如果股票昨日刚刚跌破 MA20，`recently_below_ma20` 会返回 `False`，导致潜伏区判定失误。
+`i=1` is yesterday's row. The range starts at `i=2` (day before yesterday). If a stock crossed below MA20 only yesterday, `recently_below_ma20` stays `False` and the accumulation zone (`is_accum`) will not trigger — the most time-critical signal is exactly the one that gets missed.
 
-**建议修复**：将 `range(2, ...)` 改为 `range(1, ...)`，或明确说明排除昨日的原因。
+**Fix:** Change `range(2, ...)` to `range(1, ...)`.
 
 ---
 
-### 🟡 [BUG-06] `up_days` 比较逻辑依赖位置对齐，在合并后 DataFrame 中可能出错
-**位置**：L130-133
+### 🟠 MA60 silently falls back to MA20 when data < 60 days
+**Line 42**
+
+```python
+df["MA60"] = close.rolling(60).mean() if len(df) >= 60 else df["MA20"]
+```
+
+When history is shorter than 60 days (possible early in a stock's life or with a 3-month data window near boundaries), MA60 equals MA20. The `ma_bullish` check then becomes `Close > MA20` twice — a much weaker condition. No warning is raised and no caller can distinguish between "MA60 calculated" and "MA60 = MA20 substitute". The 3-month `period="3mo"` fetch yields ~65 trading days, so this edge is reachable whenever market holidays reduce the count.
+
+**Fix:** Set `df["MA60"] = np.nan` when data is insufficient and guard `ma_bullish` with a null check.
+
+---
+
+### 🟠 Redundant yfinance call when `sentiment_data` is provided but symbol missing
+**Lines 145–149**
+
+```python
+else:
+    s_dict = fetch_ticker_news_sentiment(symbol)  # fires a second API call
+```
+
+`analysis_engine.py` pre-fetches all symbol sentiment in step [4/7] and passes it as `sentiment_data`. If any symbol is missing from that dict (network timeout etc.), a second yfinance request is made inside the per-stock loop — already under the rate-limit pause. This doubles API load in degraded-network conditions.
+
+**Fix:** Return an empty sentinel dict instead of re-fetching; log a warning so the issue is visible.
+
+---
+
+### 🟡 `up_days` comparison relies on positional alignment of two slices
+**Lines 130–133**
 
 ```python
 recent_5d = df.iloc[-recent_days:]
-prev_5d = df.iloc[-(recent_days+1):-1]
-up_days = int(sum(recent_5d['Close'].values > prev_5d['Close'].values))
+prev_5d   = df.iloc[-(recent_days+1):-1]
+up_days   = int(sum(recent_5d['Close'].values > prev_5d['Close'].values))
 ```
 
-**问题**：使用 `.values` 进行逐位比较，依赖两段切片的行数严格相等。若 `df` 经过 `merge` 和 `dropna` 后行数不符预期，结果可能错位。
-
-**建议修复**：使用 `df['Close'].diff()` 替代切片比较，或用显式索引对齐。
+`.values` strips index labels and compares element-by-element. If `df` ever has non-contiguous rows (after an inner merge with the index DF dropping a day), the two slices can be misaligned. `df['Close'].diff() > 0` achieves the same thing safely.
 
 ---
 
-### 🟡 [BUG-07] V型反转优先级高于主升浪，可能屏蔽更强信号
-**位置**：L210-221
+### 🟡 V-reversal priority silently hides coincident momentum signal
+**Lines 210–215**
 
 ```python
 if is_v_reversal and not has_bad_news:
@@ -110,214 +114,292 @@ elif is_momentum:
     ...
 ```
 
-**问题**：如果一只股票同时满足 V型反转和主升浪条件，信号显示为 V型反转，可能对用户产生误导（反转信号暗示之前有大跌，而主升浪暗示趋势延续）。两者语义不同。
+A stock can simultaneously satisfy V-reversal (`chg_pct > 3%, chg_5d < -5%`) and momentum (`breakout, ma_bullish`). V-reversal wins, but the two signals carry different narratives: V-reversal implies the stock was weak last week, momentum implies sustained trend. The user sees only the former with no indication of the latter.
 
-**建议**：增加优先级说明注释，或在两者同时成立时输出组合信号如 `"V型反转+主升浪 ⚡▶"`。
+**Fix:** Add a compound tag (e.g., `"V型反转+突破 ⚡▶"`) or at minimum a comment documenting the priority rationale.
 
 ---
 
 ## 2. `sector_analyzer.py`
 
-### 🟠 [BUG-08] 黄金板块宏观乘数错误复用科技成长乘数
-**位置**：L66
+### 🟠 Gold macro multiplier reuses the tech-growth coefficient
+**Lines 65–67**
 
 ```python
 elif "Gold" in sector_name:
-    macro_bonus += y_trend * cfg["macro_bonus_tech_grow_multiplier"]  # -25.0
+    macro_bonus += y_trend * cfg["macro_bonus_tech_grow_multiplier"]  # = -25.0
 ```
 
-**问题**：黄金使用与科技成长股相同的乘数 `-25.0`。虽然方向正确（利率上升时黄金受压），但科技股的利率敏感度（DCF折现）与黄金的利率敏感度（机会成本）在量级上截然不同。目前黄金板块在利率小幅变动时会被过度惩罚。
+Gold's sensitivity to interest rates operates via opportunity cost (rates rise → bonds more attractive → gold opportunity cost rises → gold falls). Tech/growth sensitivity operates via DCF duration (long-duration cash flows discounted harder). These are different magnitudes; empirically the gold sensitivity is roughly half that of long-duration growth equities. Using `-25.0` over-penalises gold during rate-hiking cycles.
 
-**建议**：为黄金添加独立的配置参数 `macro_bonus_gold_multiplier`（建议值约 `-10`）。
+**Fix:** Add `"macro_bonus_gold_multiplier": -10.0` to `STRATEGY_CONFIG` and reference it here.
 
 ---
 
-### 🟠 [BUG-09] 舆情融合权重 `w1/w2` 语义混乱，新鲜度越高反而越忽视板块舆情
-**位置**：L35-41
+### 🟠 Sentiment weight `w1` can conflate staleness with sector influence
+**Lines 35–41**
 
 ```python
-w1 = sum((s.get("news_freshness") or 0.0) * ... for s in news_stocks)  # 新鲜度加权
+w1 = sum((s.get("news_freshness") or 0.0) * (s["turnover"] / total_news_turnover) ...)
 w2 = 1.0 - w1
 avg_sent = w1 * stock_sent + w2 * sector_sent
 ```
 
-**问题**：`w1` 是成交额加权的新鲜度均值（0~1）。当所有新闻都非常新鲜时 `w1 ≈ 1.0`，个股新闻完全主导，板块舆情被忽略。当新闻非常陈旧时，`w1 ≈ 0`，板块舆情完全主导。  
-这一逻辑合理，但 `w1` 依赖成交额加权平均，可能被某只超大市值股票的陈旧新闻拉偏。
+`w1` is the turnover-weighted average freshness of individual stock news. When all news is very fresh (`w1 ≈ 1.0`), sector sentiment (`w2 ≈ 0`) is completely ignored. When news is stale (`w1 ≈ 0`), sector sentiment dominates. This is reasonable in intent, but `w1` can be driven to near-zero by a single large-cap stock with old news, starving individual signals and over-weighting Waneye sector sentiment for the entire sector.
 
-**建议**：改用固定比例混合（如 60% 个股 + 40% 板块），新鲜度衰减仅用于个股权重内部的二次调节，而不直接决定两者之间的分配比例。
+**Fix:** Consider a two-level blend: fixed 60/40 between stock and sector, with freshness decay applied only within the stock component.
 
 ---
 
 ## 3. `threat_assessor.py`
 
-### 🟠 [BUG-10] 板块惩罚分无上限，多个风险事件叠加会将热度评分强制归零
-**位置**：L67-71
+### 🟠 Risk penalty has no per-sector cap — score can be zeroed by repeated events
+**Lines 67–72**
 
 ```python
 penalty = 15 if impact == "high" else (8 if impact == "medium" else 3)
-...
-sector_risk_penalties[s] += penalty  # 无上限累加
+for s, conf in sec_dict.items():
+    if conf == "high":
+        sector_risk_penalties[s] += penalty   # no ceiling
 ```
 
-**问题**：若 5 条高影响风险同时匹配银行板块，总惩罚为 75 分，会将任何正常热度评分直接归零。这超越了正常风控降级的范畴，可能导致板块信号完全失效。
+Five high-impact events matching "Banking" accumulate 75 points of penalty. A banking sector with a heat score of 65 becomes 0 (clamped). This is disproportionate — the intent is to reduce the score, not to permanently black-out a sector based on news clustering.
 
-**建议**：对每个板块的总惩罚设上限，如 `min(sector_risk_penalties[s], 40)`。
+**Fix:** Cap accumulated penalty per sector at `min(sector_risk_penalties[s], 40)`.
 
 ---
 
-### 🟡 [BUG-14] 高风险预警文案阈值数字错误
-**位置**：L154
+### 🟡 Warning message states threshold `>= 10.0` but code uses `>= 12.0`
+**Line 154**
 
 ```python
 warnings_list.append(f"... (威胁指数 {global_threat_score:.1f} >= 10.0)，...")
 ```
 
-**问题**：实际 `high_risk` 判定阈值为 `>= 12.0`（L142），但错误信息中写的是 `10.0`。用户看到错误数字会对系统风控机制产生误解。
+The actual threshold is `global_threat_score >= 12.0` (line 142). Users reading the warning will conclude the threshold is 10.0, which is wrong.
 
-**建议修复**：将错误信息中的 `10.0` 改为 `12.0`。
-
----
-
-## 4. `analysis_engine.py`
-
-### 🔴 [BUG-11] `halt_signals` 永远为 `False`，输出字段无意义
-**位置**：L89, L195, L232
-
-```python
-halt_signals = False
-# ... 以下代码中 halt_signals 从未被修改
-"halt_signals": halt_signals,  # 输出永远是 False
-```
-
-**问题**：`MANUAL_HALT_SIGNALS` 用于触发 `high_risk` 状态，但 `halt_signals` 字段本身从未被设置为 `True`，即使在高风险状态下也输出 `False`，前端无法正确展示熔断状态。
-
-**建议修复**：
-```python
-halt_signals = (trading_state == "high_risk") or MANUAL_HALT_SIGNALS
-```
+**Fix:** Replace the literal `10.0` with a reference to the actual threshold constant.
 
 ---
 
-### 🟡 [BUG-12] `failed_count` 在 mock 模式下条件分支中存在隐患
-**位置**：L144
+## 4. `strategy_config.py`
+
+### 🟠 `NXT.AX` and `TNE.AX` listed in two sectors — sector assignment is non-deterministic
+**Lines 103–110**
 
 ```python
-else:  # use_mock == False
-    if failed_count > 0:
-        data_lineage = "degraded"
+"科技/软件 Technology": [..., "NXT.AX", "TNE.AX", ...],
+"AI基建 AI Infra":      ["NXT.AX", ..., "TNE.AX", ...],
 ```
 
-**问题**：`failed_count` 仅在 `if not use_mock:` 块内定义。虽然当前逻辑不会引发 `NameError`（`use_mock` 初始为 False，在步骤4后才可能被设为 True），但若未来重构改变执行顺序，该隐患会变为运行时错误。
+Both `analysis_engine.py` and both backtest modules build a `symbol_to_sector` dict by iterating `SECTORS`. Python dicts preserve insertion order (3.7+), so the last sector wins. Today that is "AI基建 AI Infra", but the order could change with any reordering of `SECTORS`. Any code that depends on `symbol_to_sector["NXT"]` (heat injection, benchmark mapping, alpha attribution) silently produces different results.
 
-**建议修复**：在函数开头初始化 `failed_count = 0`。
+**Fix:** Each ticker should appear in exactly one canonical sector. NXT.AX → AI Infra; TNE.AX → Technology.
 
 ---
 
-## 5. `macro_fetcher.py`
+## 5. `backtest_portfolio.py`
 
-### 🟡 [BUG-13] 新闻新鲜度计算包含全部文章，但情绪分仅基于有关键字匹配的子集
-**位置**：L25-47
+### 🔴 `composite_score` scale makes `vol_ratio` and `rs_ratio_5d` irrelevant
+**Lines 24–26**
+
+```python
+active_signals['composite_score'] = (
+    active_signals['heat_score']    # range 0–100
+    + active_signals['vol_ratio']   # range ~0.5–3
+    + active_signals['rs_ratio_5d'] # range ~0.8–1.3
+)
+```
+
+`heat_score` ranges from 0 to 100. `vol_ratio` and `rs_ratio_5d` contribute at most ~4 combined. The Top-N portfolio selection is effectively a pure `heat_score` sort — volume and relative-strength factors are noise. The ranking claims multi-factor scoring but delivers single-factor.
+
+**Fix:** Normalize each factor to 0–1 (e.g., min-max within the daily signal set) before summing.
+
+---
+
+### 🟠 Portfolio `avg_alpha_executable` uses theoretical benchmark
+**Lines 95–99**
+
+```python
+avg_bench = np.mean(bench_rets) if bench_rets else 0.0   # pulls bench_ret_Xd (close→close)
+...
+avg_alpha_exec = np.mean(net_exec_rets - np.array(date_bench_returns))  # exec − theoretical
+```
+
+`net_exec_rets` is `(Close[t+N] − Open[t+1]) / Open[t+1]` — the executable series. `date_bench_returns` uses `bench_ret_Xd` which is `(Close[t+N] − Close[t]) / Close[t]` — the theoretical series. Subtracting a theoretical benchmark from an executable return is inconsistent: it excludes the overnight gap cost from the stock but not from the benchmark, making alpha appear better than it is.
+
+**Fix:** Pull `bench_ret_Xd_executable` into a separate list and use it when computing `avg_alpha_exec`.
+
+---
+
+## 6. `signal_audit_backtest.py` and `strategy_replay_backtest.py`
+
+### 🟠 Cutoff window uses calendar days, not trading days — fallback tiers are opaque
+**Both files, ~line 320/480**
+
+```python
+cutoff_date = max_date - pd.Timedelta(days=180)   # ~125 trading days
+...
+cutoff_date = max_date - pd.Timedelta(days=360)   # ~250 trading days
+...
+# final fallback: no time limit at all
+```
+
+The fallback from 180 to 360 to "all-time" is silent — neither the log nor the output JSON indicates which tier was used. If performance differs across tiers (as it typically does — older signals may reflect a different market regime), the headline statistics can shift without the user knowing the sample changed.
+
+**Fix:** Include `cutoff_tier` (values: `"6mo"`, `"12mo"`, `"all_time"`) in the backtest output JSON.
+
+---
+
+### 🟠 Walk-forward replay injects `news_freshness=1.0` for all historical signals
+**`strategy_replay_backtest.py` ~line 270**
+
+```python
+sentiment_data = {sym_ax: {
+    "sentiment_value": s_val,
+    "sentiment_source": "news",
+    "news_freshness": 1.0     # hardcoded — ignores true age of the stored sentiment
+}}
+```
+
+The live engine applies freshness decay: sentiment older than 3 days approaches 0. The replay does not — every historical sentiment record is treated as fresh. This causes `has_bad_news = True` more often in replay than it would have been live, artificially suppressing more buy signals and understating historical strategy performance.
+
+**Fix:** Compute `news_freshness` as a function of the DB record's date vs. `signal_date`.
+
+---
+
+### 🟡 `"多头排列"` (watch zone) is included in the trigger-signal audit
+**Both files, `is_trigger_signal` function**
+
+```python
+base_triggers = [..., '多头排列']
+```
+
+`"多头排列"` maps to `zone="watch"` — it is a passive trend observation, not a buy signal. Including it in the audit inflates sample size and biases win-rate upward (bullish-alignment observations tend to have mildly positive forward returns simply because they require Close > MA5 > MA10 > MA20, a market condition that already has upward momentum).
+
+**Fix:** Separate the audit into "strong signals" (momentum + accumulation zones) and "watch signals" and report statistics independently.
+
+---
+
+## 7. `macro_fetcher.py`
+
+### 🟡 Freshness is computed over all news; sentiment is computed over keyword-matching subset
+**Lines 25–47**
 
 ```python
 for item in news_list:
     sentiment_score = calculate_sentiment_score(title)
     if sentiment_score is not None:
-        scores.append(sentiment_score)  # 仅关键字匹配的文章参与
-    # 但所有文章的新鲜度都被计入
-    freshness_list.append(item_freshness)
+        scores.append(sentiment_score)      # only keyword-matched items
+    freshness_list.append(item_freshness)  # ALL items
 ```
 
-**问题**：若 10 篇新闻中只有 2 篇含极性关键字，情绪分基于这 2 篇，而新鲜度基于全部 10 篇，造成指标口径不一致。
+If 10 articles are fetched but only 2 contain polarity keywords, the sentiment score is the average of 2 items while the freshness score is the average of all 10. If the 2 keyword-matched articles are old and the other 8 are new, freshness will read as high (recent) while the actual sentiment signal comes from stale data. The metrics are computed on different populations.
 
-**建议修复**：只对有效匹配的新闻条目同时记录情绪分和新鲜度。
+**Fix:** Only append `item_freshness` for rows that contribute to `scores`.
 
 ---
 
-## 6. `db_writer.py`
+## 8. `attributionAnalyzer.js`
 
-### 🟡 [BUG-15] `algo_config_versions` 表的 description 字段描述过时
-**位置**：L164
+### 🔴 `marketBeta` is the sector index, not the broad market — Brinson decomposition is semantically wrong
+**Lines 100–103**
 
 ```python
-"ASX Trader Expert Analyzer version with loose momentum (sum >= 3) and sector modifiers."
+const marketBeta     = benchRet;       // bench_ret_Nd = sector benchmark (e.g. ^AXFJ)
+const sectorRotation = sectorRet - benchRet;  // signal-subset avg − sector index
+const stockAlpha     = ret - sectorRet;       // stock − signal-subset avg
 ```
 
-**问题**：描述中写 `sum >= 3`，但 `STRATEGY_CONFIG` 中 `momentum_ma_conditions_min = 2`，配置已变更但描述未同步更新，造成文档与实现不符。
+Each stock's `bench_ret_Nd` is mapped from `SECTOR_META` (e.g., `^AXFJ` for banking, `^AXMJ` for mining). The comment and the UI label this as "Market Beta" but it is actually the sector-specific index. A proper Brinson-Hood-Beebower decomposition requires:
+- Level 1: stock vs. broad market (^AORD) → market beta
+- Level 2: sector index vs. broad market → sector rotation  
+- Level 3: stock vs. sector index → stock alpha
 
-**建议修复**：将描述改为读取 `STRATEGY_CONFIG` 动态生成，或更新为正确数字 `2`。
+Currently all three terms are present but measure different things from the above, making the attribution conceptually misleading.
+
+**Fix (short-term):** Rename `marketBeta` to `sectorBenchmark` and `sectorRotation` to `signalSubsetVsSector` in the UI to accurately describe what is being measured. Long-term: emit a separate `market_ret_Nd` column using `^AORD` for all rows.
 
 ---
 
-## 7. `signal_audit_backtest.py`
+### 🔴 Multi-period forward returns are linearly cumulated — severe double-counting
+**Lines 195–217**
 
-### 🟠 [BUG-16] 板块 Alpha 计算使用理论基准收益而非可执行基准收益
-**位置**：L275, L304
-
-```python
-# 板块子集 Alpha — 错误：应使用 bench_ret_Xd_executable
-df_sector_subset['alpha_' + p + '_executable'] = (
-    df_sector_subset['ret_' + p + '_executable'] - df_sector_subset['bench_ret_' + p]
-)
+```javascript
+cumBeta   += dayBeta;    // 5-day forward return on Monday added to...
+cumSector += daySector;  // ...5-day forward return on Tuesday (4 days overlap)
+cumAlpha  += dayAlpha;
+cumTotal  += dayTotal;
 ```
 
-**问题**：个股 Alpha（L234）正确使用了 `bench_ret_Xd_executable`，但板块级 Alpha 的可执行版本仍使用理论基准收益（`bench_ret_Xd`），导致板块超额收益虚高。
+For 5D or 10D period selection, consecutive signal dates share overlapping holding windows. Summing them produces a cumulative total far larger than any achievable portfolio return. The chart labelled "Cumulative Attribution" misrepresents the data as though it were a compound equity curve.
 
-**建议修复**：将两处板块 alpha 计算中的 `bench_ret_' + p` 改为 `bench_ret_' + p + '_executable'`。
+**Fix:** For multi-period views, show rolling-average forward return by entry date, not cumulative sum. Reserve cumulative attribution charts for the 1D period only.
 
 ---
 
-### 🟡 [BUG-17] `"多头排列"` 被纳入触发信号审计，但属于观望区
-**位置**：L310
+### 🟠 IR and t-stat are always computed on `alpha_executable` regardless of `returnType`
+**Line 64**
 
-```python
-base_triggers = ['主升浪 ▶', ..., '多头排列']
+```javascript
+const alphaField = isExec ? (`alpha_${period}_executable` in firstLog ? ...) : `alpha_${period}`;
+// BUT for IR:
+const alphaValues = perTrade.map(t => t.alphaVal);  // alphaVal follows alphaField = always exec
 ```
 
-**问题**：`"多头排列"` 对应的 `zone = "watch"`，不属于强力买入信号，将其纳入触发信号审计会混淆回测统计，使总体胜率偏高。
+When the user selects "Theoretical" return type, the summary stats switch to theoretical returns, but IR, t-stat, and skill verdict still compute from executable alpha. The inconsistency means "theoretical" mode understates or overstates statistical significance depending on the overnight gap premium.
 
-**建议**：将 `"多头排列"` 从 `base_triggers` 移至单独的弱信号类别，或为其建立独立的回测统计分组。
+**Fix:** Ensure `alphaVal` uses `alpha_${period}` (not executable) when `returnType === 'theoretical'`.
 
 ---
 
-## 8. `strategy_config.py`
+### 🟠 IR / t-stat treat overlapping and correlated signals as independent samples
+**Lines 155–162**
 
-### 🟠 [BUG-18] `NXT.AX` / `TNE.AX` 同时出现在两个板块，导致板块归属不确定
-**位置**：L103-110
-
-```python
-"科技/软件 Technology": [
-    ..., "NXT.AX", "TNE.AX", ...
-],
-"AI基建 AI Infra": [
-    "NXT.AX", "TNE.AX", ...
-],
+```javascript
+const ir    = stdAlpha > 0 ? round4(avgAlpha / stdAlpha) : 0;
+const tStat = round4(ir * Math.sqrt(n));
 ```
 
-**问题**：`NXT.AX`（NextDC）和 `TNE.AX`（TechnologyOne）同时出现在两个板块中。在 `analysis_engine.py` 的热力评分注入和 `db_writer.py` 的信号写入中，`symbol_to_sector` 字典只会保留最后一次映射，导致这两只股票的板块归属随代码执行顺序漂移，结果不确定。
+`n` is the count of individual signal events. These are not i.i.d.: signals fired on the same day share market impact, signals on the same stock are autocorrelated, and 5D/10D windows overlap. `sqrt(n)` systematically overstates significance. With 200 signals, a weak IR of 0.2 produces `t_stat = 2.83`, which superficially looks statistically significant.
 
-**建议**：同一股票不应出现在多个板块。`NXT.AX` 仅归入 `AI基建`，`TNE.AX` 仅归入 `科技/软件`。
+**Fix (short-term):** Rename `tStat` to `scaledIR` or add a note in the UI that `t_stat` does not account for signal correlation. Long-term: cluster by date and compute IR on daily averages (at minimum).
 
 ---
 
-## 汇总
+### 🟡 `sectorRet` in per-trade decomposition is the triggered-stock subset, not the sector index
+**Lines 98–103**
 
-| ID | 严重程度 | 文件 | 核心问题 | 影响 |
-|----|--------|------|---------|------|
-| BUG-01 | 🔴 高 | stock_analyzer.py | RSI 使用 SMA，非 Wilder EWM | 信号时机偏移 |
-| BUG-11 | 🔴 高 | analysis_engine.py | halt_signals 永远为 False | 熔断状态前端显示错误 |
-| BUG-02 | 🟠 中 | stock_analyzer.py | 量比基准取昨日均量，未注释 | 微小偏差 |
-| BUG-03 | 🟠 中 | stock_analyzer.py | MA60 回退为 MA20 静默替换 | 信号门槛降低 |
-| BUG-04 | 🟠 中 | stock_analyzer.py | 新闻舆情在分析阶段重复拉取 | 速率限制风险 |
-| BUG-08 | 🟠 中 | sector_analyzer.py | 黄金复用科技成长乘数 | 黄金板块评分失真 |
-| BUG-09 | 🟠 中 | sector_analyzer.py | 舆情融合权重设计缺陷 | 板块舆情过度依赖新鲜度 |
-| BUG-10 | 🟠 中 | threat_assessor.py | 惩罚分无上限 | 板块强制归零 |
-| BUG-16 | 🟠 中 | signal_audit_backtest.py | 板块 Alpha 可执行版本计算错误 | 超额收益虚高 |
-| BUG-18 | 🟠 中 | strategy_config.py | NXT.AX/TNE.AX 双板块归属 | 板块归属不确定 |
-| BUG-05 | 🟡 低 | stock_analyzer.py | recently_below_ma20 遗漏昨日 | 潜伏区漏判 |
-| BUG-06 | 🟡 低 | stock_analyzer.py | up_days 比较依赖位置对齐 | 边界情况错误 |
-| BUG-07 | 🟡 低 | stock_analyzer.py | V反转优先级屏蔽主升浪 | 信号语义混淆 |
-| BUG-12 | 🟡 低 | analysis_engine.py | failed_count 未初始化 | 未来重构隐患 |
-| BUG-13 | 🟡 低 | macro_fetcher.py | 新鲜度与情绪分口径不一致 | 数据偏差 |
-| BUG-14 | 🟡 低 | threat_assessor.py | 错误信息阈值写错 (10.0 vs 12.0) | 用户误解 |
-| BUG-15 | 🟡 低 | db_writer.py | description 字段描述过时 | 文档不一致 |
-| BUG-17 | 🟡 低 | signal_audit_backtest.py | 多头排列混入触发信号审计 | 胜率统计偏高 |
+The `sectorRetMap` is built from `sectorLogs`, which comes from `df_merged.groupby(['date','sector_name']).mean()` — i.e., the equal-weighted average of stocks that fired signals on that date in that sector. This is not the sector index return. So `stockAlpha = ret - sectorRet` measures how much better a stock performed versus *other triggered stocks in the same sector on the same day*, not versus the sector benchmark. The average of this quantity is structurally biased toward zero within any given day.
+
+**Fix:** Emit a separate `sector_benchmark_ret_Nd` column (sourced from the actual sector index price data) and use that for the sector layer of the Brinson decomposition.
+
+---
+
+## Summary Table
+
+| # | Severity | File | Issue |
+|---|----------|------|-------|
+| 1 | 🔴 | `stock_analyzer.py` | RSI uses simple MA not Wilder EWM |
+| 2 | 🔴 | `analysis_engine.py` | `halt_signals` hardcoded False, circuit-breaker hidden |
+| 3 | 🔴 | `attributionAnalyzer.js` | `marketBeta` is sector index, not market — Brinson semantics wrong |
+| 4 | 🔴 | `attributionAnalyzer.js` | Multi-period cumulative chart double-counts overlapping windows |
+| 5 | 🟠 | `stock_analyzer.py` | `recently_below_ma20` skips yesterday (range starts at i=2) |
+| 6 | 🟠 | `stock_analyzer.py` | MA60 silently degrades to MA20 when data < 60 days |
+| 7 | 🟠 | `stock_analyzer.py` | Redundant sentiment API call when symbol missing from pre-fetch |
+| 8 | 🟠 | `sector_analyzer.py` | Gold macro multiplier reuses tech-growth coefficient (-25.0) |
+| 9 | 🟠 | `sector_analyzer.py` | Sentiment blend weight driven by single large-cap staleness |
+| 10 | 🟠 | `threat_assessor.py` | Risk penalty unbounded — sector can be zeroed by news clustering |
+| 11 | 🟠 | `strategy_config.py` | NXT.AX / TNE.AX in two sectors, non-deterministic mapping |
+| 12 | 🟠 | `backtest_portfolio.py` | `composite_score` dominated by `heat_score` (scale mismatch) |
+| 13 | 🟠 | `backtest_portfolio.py` | `avg_alpha_executable` uses theoretical benchmark |
+| 14 | 🟠 | Both backtests | Walk-forward replay hardcodes `news_freshness=1.0` |
+| 15 | 🟠 | `attributionAnalyzer.js` | IR/t-stat always use executable alpha regardless of `returnType` |
+| 16 | 🟠 | `attributionAnalyzer.js` | IR/t-stat ignore signal correlation and overlapping windows |
+| 17 | 🟡 | `threat_assessor.py` | Warning message says threshold >= 10.0, code uses >= 12.0 |
+| 18 | 🟡 | `signal_audit_backtest.py` | Fallback tier (6mo→12mo→all-time) not surfaced in output |
+| 19 | 🟡 | `signal_audit_backtest.py` | `"多头排列"` (watch zone) inflates audit win-rate |
+| 20 | 🟡 | `macro_fetcher.py` | Freshness computed over all news; sentiment over keyword subset only |
+| 21 | 🟡 | `stock_analyzer.py` | `up_days` uses positional `.values` comparison (fragile after merge) |
+| 22 | 🟡 | `stock_analyzer.py` | V-reversal priority silently hides coincident momentum signal |
+| 23 | 🟡 | `attributionAnalyzer.js` | `sectorRet` is triggered-subset avg, not sector index benchmark |

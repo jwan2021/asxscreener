@@ -213,7 +213,26 @@ def run_replay_backtest(algo_version=None):
                 sym_ax = f"{sym}.AX"
                 # Fetch pre-loaded sentiment using sym
                 s_val = historical_sentiment.get((signal_date_norm, sym), 0.0)
-                sentiment_data = {sym_ax: {"sentiment_value": s_val, "sentiment_source": "news", "news_freshness": 1.0}}
+                
+                # Reconstruct news_freshness decay by looking back to find when this sentiment value first started
+                news_freshness = 1.0
+                if s_val != 0.0:
+                    age_days = 0
+                    check_date = signal_date_norm - pd.Timedelta(days=1)
+                    while age_days < 5:
+                        prev_val = historical_sentiment.get((check_date, sym))
+                        if prev_val is not None and abs(prev_val - s_val) < 0.01:
+                            age_days += 1
+                            check_date -= pd.Timedelta(days=1)
+                        else:
+                            break
+                    news_freshness = max(0.0, 1.0 - age_days / 3.0)
+                
+                sentiment_data = {sym_ax: {
+                    "sentiment_value": s_val, 
+                    "sentiment_source": "news", 
+                    "news_freshness": news_freshness
+                }}
                 
                 # Fetch sector sentiment
                 waneye_sector_sent = {}
@@ -380,6 +399,14 @@ def run_replay_backtest(algo_version=None):
         df_merged['sector_name'] = df_merged['symbol'].map(symbol_to_sector)
         df_merged = pd.merge(df_merged, bench_combined, on=['date', 'benchmark_symbol'], how='left')
         
+        # Join broad market index benchmark returns (^AORD)
+        market_df = bench_cols.get('^AORD')
+        if market_df is not None:
+            market_df = market_df.reset_index().rename(columns={'index': 'date'})
+            market_df['date'] = pd.to_datetime(market_df['date']).dt.tz_localize(None).dt.normalize()
+            market_df = market_df.rename(columns={c: c.replace('bench_ret_', 'market_ret_') for c in market_df.columns if c != 'date'})
+            df_merged = pd.merge(df_merged, market_df, on='date', how='left')
+        
         # Map heat_score from sector to stock (strategy replay needs this for portfolio composite ranking)
         if 'heat_score' in df_sector.columns:
             heat_scores = df_sector[['date', 'sector_name', 'heat_score']].rename(columns={'heat_score': 'sector_heat_score'})
@@ -453,7 +480,7 @@ def run_replay_backtest(algo_version=None):
         def is_trigger_signal(sig):
             if not sig:
                 return False
-            base_triggers = ['主升浪 ▶', '主升浪(超买) ▶', 'V型反转 ⚡', '潜伏区 ◉', '消息共振 ◉', '主升浪 (轻仓)', '潜伏区 (轻仓)', '形态突破(利空降级)', '底部放量(利空降级)', '多头排列']
+            base_triggers = ['主升浪 ▶', '主升浪(超买) ▶', 'V型反转 ⚡', '潜伏区 ◉', '消息共振 ◉', '主升浪 (轻仓)', '潜伏区 (轻仓)', '形态突破(利空降级)', '底部放量(利空降级)']
             return any(base in sig for base in base_triggers)
 
         MIN_SAMPLE_SIZE = cfg["min_sample_size"]
@@ -464,19 +491,23 @@ def run_replay_backtest(algo_version=None):
         else:
             max_replay_signal_date = pd.to_datetime(trading_days[-1]).tz_localize(None).normalize()
 
+        cutoff_tier = "6mo"
         cutoff_date = max_date - pd.Timedelta(days=180)
         signals_df = df_merged[df_merged['signal'].apply(is_trigger_signal) & (df_merged['date'] >= cutoff_date)].copy()
         matured_signals_df = signals_df[signals_df['date'] <= max_replay_signal_date].copy()
         
         if len(matured_signals_df) < MIN_SAMPLE_SIZE:
+            cutoff_tier = "12mo"
             cutoff_date = max_date - pd.Timedelta(days=360)
             signals_df = df_merged[df_merged['signal'].apply(is_trigger_signal) & (df_merged['date'] >= cutoff_date)].copy()
             matured_signals_df = signals_df[signals_df['date'] <= max_replay_signal_date].copy()
             
         if len(matured_signals_df) < MIN_SAMPLE_SIZE:
+            cutoff_tier = "all"
             signals_df = df_merged[df_merged['signal'].apply(is_trigger_signal)].copy()
             matured_signals_df = signals_df[signals_df['date'] <= max_replay_signal_date].copy()
 
+        print(f"[REPLAY BACKTEST] Selected data cutoff tier: {cutoff_tier} (Cutoff date: {cutoff_date if cutoff_tier != 'all' else 'None'}, Sample size: {len(matured_signals_df)})")
         pending_signals_df = signals_df[signals_df['date'] > max_replay_signal_date].copy()
             
         double_cost = cfg["transaction_cost_pct"] * 2
@@ -657,6 +688,8 @@ def run_replay_backtest(algo_version=None):
                 "bench_ret_1d_executable": None if pd.isna(row.get('bench_ret_1d_executable')) else round(float(row['bench_ret_1d_executable']), 2),
                 "alpha_1d": None if pd.isna(row['alpha_1d']) else round(float(row['alpha_1d']), 2),
                 "alpha_1d_executable": None if pd.isna(row['alpha_1d_executable']) else round(float(row['alpha_1d_executable']), 2),
+                "market_ret_1d": None if pd.isna(row.get('market_ret_1d')) else round(float(row['market_ret_1d']), 2),
+                "market_ret_1d_executable": None if pd.isna(row.get('market_ret_1d_executable')) else round(float(row['market_ret_1d_executable']), 2),
                 
                 "ret_3d": None if pd.isna(row['ret_3d']) else round(float(row['ret_3d']), 2),
                 "ret_3d_executable": None if pd.isna(row['ret_3d_executable']) else round(float(row['ret_3d_executable']), 2),
@@ -664,6 +697,8 @@ def run_replay_backtest(algo_version=None):
                 "bench_ret_3d_executable": None if pd.isna(row.get('bench_ret_3d_executable')) else round(float(row['bench_ret_3d_executable']), 2),
                 "alpha_3d": None if pd.isna(row['alpha_3d']) else round(float(row['alpha_3d']), 2),
                 "alpha_3d_executable": None if pd.isna(row['alpha_3d_executable']) else round(float(row['alpha_3d_executable']), 2),
+                "market_ret_3d": None if pd.isna(row.get('market_ret_3d')) else round(float(row['market_ret_3d']), 2),
+                "market_ret_3d_executable": None if pd.isna(row.get('market_ret_3d_executable')) else round(float(row['market_ret_3d_executable']), 2),
                 
                 "ret_5d": None if pd.isna(row['ret_5d']) else round(float(row['ret_5d']), 2),
                 "ret_5d_executable": None if pd.isna(row['ret_5d_executable']) else round(float(row['ret_5d_executable']), 2),
@@ -671,13 +706,17 @@ def run_replay_backtest(algo_version=None):
                 "bench_ret_5d_executable": None if pd.isna(row.get('bench_ret_5d_executable')) else round(float(row['bench_ret_5d_executable']), 2),
                 "alpha_5d": None if pd.isna(row['alpha_5d']) else round(float(row['alpha_5d']), 2),
                 "alpha_5d_executable": None if pd.isna(row['alpha_5d_executable']) else round(float(row['alpha_5d_executable']), 2),
+                "market_ret_5d": None if pd.isna(row.get('market_ret_5d')) else round(float(row['market_ret_5d']), 2),
+                "market_ret_5d_executable": None if pd.isna(row.get('market_ret_5d_executable')) else round(float(row['market_ret_5d_executable']), 2),
                 
                 "ret_10d": None if pd.isna(row['ret_10d']) else round(float(row['ret_10d']), 2),
                 "ret_10d_executable": None if pd.isna(row['ret_10d_executable']) else round(float(row['ret_10d_executable']), 2),
                 "bench_ret_10d": None if pd.isna(row['bench_ret_10d']) else round(float(row['bench_ret_10d']), 2),
                 "bench_ret_10d_executable": None if pd.isna(row.get('bench_ret_10d_executable')) else round(float(row['bench_ret_10d_executable']), 2),
                 "alpha_10d": None if pd.isna(row['alpha_10d']) else round(float(row['alpha_10d']), 2),
-                "alpha_10d_executable": None if pd.isna(row['alpha_10d_executable']) else round(float(row['alpha_10d_executable']), 2)
+                "alpha_10d_executable": None if pd.isna(row['alpha_10d_executable']) else round(float(row['alpha_10d_executable']), 2),
+                "market_ret_10d": None if pd.isna(row.get('market_ret_10d')) else round(float(row['market_ret_10d']), 2),
+                "market_ret_10d_executable": None if pd.isna(row.get('market_ret_10d_executable')) else round(float(row['market_ret_10d_executable']), 2)
             })
 
         # Run Portfolio Simulator using matured signals
@@ -829,6 +868,7 @@ def run_replay_backtest(algo_version=None):
             "total_signals": len(signals_df),
             "matured_signals": len(matured_signals_df),
             "pending_signals": len(pending_signals_df),
+            "cutoff_tier": cutoff_tier,
             "last_updated": pd.Timestamp.now().isoformat(),
             "overall": overall_stats,
             "by_zone": zone_stats,
@@ -908,16 +948,41 @@ def run_all_replay_backtests():
         except Exception as e:
             print(f"[REPLAY BACKTEST] Failed to fetch database versions: {e}")
             
+    # Scan public/ directory for other generated versions
+    import glob
+    for fpath in glob.glob("public/backtest_replay_*.json"):
+        vname = os.path.basename(fpath).replace("backtest_replay_", "").replace(".json", "")
+        if vname and vname != "versions" and vname not in versions:
+            versions.append(vname)
+            
     print(f"[REPLAY BACKTEST] Found {len(versions)} versions to replay: {versions}")
     
     for v in versions:
         print(f"\n--- Running replay backtest for version: {v} ---")
         run_replay_backtest(algo_version=v)
         
+    # Compile details based on production deployment commit dates
+    import datetime
+    VERSION_DEPLOYMENT_DATES = {
+        "v1.2.0-19aa7e71": {"start_date": "2026-06-19", "end_date": "2026-07-01"},
+        "v1.2.0-4fea7cba": {"start_date": "2026-07-01", "end_date": "2026-07-10"},
+    }
+    
+    details = {}
+    current_date_str = datetime.date.today().strftime("%Y-%m-%d")
+    for v in versions:
+        if v in VERSION_DEPLOYMENT_DATES:
+            details[v] = VERSION_DEPLOYMENT_DATES[v]
+        elif v == ALGO_VERSION:
+            details[v] = {"start_date": "2026-07-10", "end_date": current_date_str}
+        else:
+            details[v] = {"start_date": "2026-07-10", "end_date": current_date_str}
+                
     # Write the registry file
     registry = {
         "latest": ALGO_VERSION,
-        "versions": sorted(versions, reverse=True)
+        "versions": sorted(versions, reverse=True),
+        "details": details
     }
     os.makedirs("public", exist_ok=True)
     with open("public/backtest_replay_versions.json", "w", encoding="utf-8") as f:

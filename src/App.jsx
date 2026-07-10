@@ -23,7 +23,7 @@ export default function App() {
   const [replayVersions, setReplayVersions] = useState({ latest: '', versions: [] });
   const [selectedAuditVersion, setSelectedAuditVersion] = useState('');
   const [selectedReplayVersion, setSelectedReplayVersion] = useState('');
-  const [selectedStrategyVersion, setSelectedStrategyVersion] = useState('v1.2.0-4fea7cba');
+  const [selectedStrategyVersion, setSelectedStrategyVersion] = useState('');
   const [loading, setLoading]       = useState(true);
   const [error, setError]           = useState(null);
   const [lang, setLang]             = useState('en');
@@ -50,6 +50,9 @@ export default function App() {
       })
       .then(json => { 
         setData(json); 
+        if (json.algo_version) {
+          setSelectedStrategyVersion(json.algo_version);
+        }
         setLoading(false); 
       })
       .catch(err => { 
@@ -70,6 +73,7 @@ export default function App() {
         if (json) {
           setAuditVersions(json);
           setSelectedAuditVersion(json.latest);
+          setSelectedStrategyVersion(json.latest);
           
           const defaultFile = json.latest ? `/backtest_audit_${json.latest}.json` : '/backtest_audit.json';
           fetch(defaultFile)
@@ -190,7 +194,7 @@ export default function App() {
           setTheme={setTheme}
           selectedVersion={selectedStrategyVersion}
           onVersionChange={handleStrategyVersionChange}
-          versionsList={auditVersions.versions}
+          versionsData={auditVersions}
         />
         <div className="loading-screen">
           <div className="spinner" />
@@ -213,7 +217,7 @@ export default function App() {
           setTheme={setTheme}
           selectedVersion={selectedStrategyVersion}
           onVersionChange={handleStrategyVersionChange}
-          versionsList={auditVersions.versions}
+          versionsData={auditVersions}
         />
         <div className="loading-screen">
           <div style={{ fontSize: '2rem' }}>⚠️</div>
@@ -241,7 +245,7 @@ export default function App() {
         setTheme={setTheme}
         selectedVersion={selectedStrategyVersion}
         onVersionChange={handleStrategyVersionChange}
-        versionsList={auditVersions.versions}
+        versionsData={auditVersions}
       />
       
       {activeTab === 'terminal' && (

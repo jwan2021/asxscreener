@@ -1,7 +1,7 @@
 import React from 'react';
 import { getT } from '../utils/translations';
 
-export default function Header({ updatedAt, lang, setLang, activeTab, setActiveTab, hasBacktestData, theme, setTheme, selectedVersion, onVersionChange, versionsList }) {
+export default function Header({ updatedAt, lang, setLang, activeTab, setActiveTab, hasBacktestData, theme, setTheme, selectedVersion, onVersionChange, versionsData = { latest: '', versions: [], details: {} } }) {
   const t = getT(lang);
 
   const handleSaveHtml = () => {
@@ -167,7 +167,7 @@ export default function Header({ updatedAt, lang, setLang, activeTab, setActiveT
         >
           {theme === 'dark' ? t('themeLight') : t('themeDark')}
         </button>
-        {versionsList && versionsList.length > 0 && (
+        {versionsData && versionsData.versions && versionsData.versions.length > 0 && (
           <div className="version-selector-container" style={{ display: 'inline-flex', alignItems: 'center', marginRight: '0.5rem' }}>
             <span style={{ fontSize: '0.72rem', color: 'var(--text-3)', marginRight: '0.4rem', fontWeight: 600 }}>
               {lang === 'zh' ? '策略版本:' : 'Strategy:'}
@@ -187,11 +187,17 @@ export default function Header({ updatedAt, lang, setLang, activeTab, setActiveT
                 fontFamily: 'var(--mono, monospace)'
               }}
             >
-              {versionsList.map(v => (
-                <option key={v} value={v}>
-                  {v === 'v1.2.0-4fea7cba' ? `${v} (Latest)` : v}
-                </option>
-              ))}
+              {versionsData.versions.map(v => {
+                const details = versionsData.details && versionsData.details[v];
+                const dateRange = details ? ` [${details.start_date} ~ ${details.end_date}]` : '';
+                const isLatest = v === versionsData.latest;
+                const label = `${v}${isLatest ? ` (${lang === 'zh' ? '当前最新' : 'Latest'})` : ''}${dateRange}`;
+                return (
+                  <option key={v} value={v}>
+                    {label}
+                  </option>
+                );
+              })}
             </select>
           </div>
         )}

@@ -23,7 +23,11 @@ def run_portfolio_backtest(signals_df, close_pivot, open_pivot, periods, double_
     if 'rs_ratio_5d' not in active_signals.columns:
         active_signals['rs_ratio_5d'] = 1.0
 
-    active_signals['composite_score'] = active_signals['heat_score'] + active_signals['vol_ratio'] + active_signals['rs_ratio_5d']
+    active_signals['composite_score'] = (
+        (active_signals['heat_score'] / 100.0)
+        + (active_signals['vol_ratio'] / 3.0)
+        + (active_signals['rs_ratio_5d'] / 1.5)
+    )
 
     portfolio_selections = {}
     portfolio_selections_df = {}
@@ -45,6 +49,7 @@ def run_portfolio_backtest(signals_df, close_pivot, open_pivot, periods, double_
         date_returns_theoretical = []
         date_returns_executable = []
         date_bench_returns = []
+        date_bench_returns_exec = []
         valid_dates = []
 
         for d in signal_dates:
@@ -73,17 +78,25 @@ def run_portfolio_backtest(signals_df, close_pivot, open_pivot, periods, double_
                 avg_exec = np.mean(rets_exec)
                 
                 bench_rets = []
+                bench_rets_exec = []
                 for sym in symbols:
                     match = active_signals[(active_signals['date'] == d) & (active_signals['symbol'] == sym)]
-                    if not match.empty and 'bench_ret_' + period_str in match.columns:
-                        bench_val = match['bench_ret_' + period_str].values[0]
-                        if pd.notna(bench_val):
-                            bench_rets.append(bench_val)
+                    if not match.empty:
+                        if 'bench_ret_' + period_str in match.columns:
+                            bench_val = match['bench_ret_' + period_str].values[0]
+                            if pd.notna(bench_val):
+                                bench_rets.append(bench_val)
+                        if 'bench_ret_' + period_str + '_executable' in match.columns:
+                            bench_val_exec = match['bench_ret_' + period_str + '_executable'].values[0]
+                            if pd.notna(bench_val_exec):
+                                bench_rets_exec.append(bench_val_exec)
                             
                 avg_bench = np.mean(bench_rets) if bench_rets else 0.0
+                avg_bench_exec = np.mean(bench_rets_exec) if bench_rets_exec else 0.0
                 date_returns_theoretical.append(avg_theo)
                 date_returns_executable.append(avg_exec)
                 date_bench_returns.append(avg_bench)
+                date_bench_returns_exec.append(avg_bench_exec)
                 valid_dates.append(d)
 
         sample_size = len(valid_dates)
@@ -96,7 +109,7 @@ def run_portfolio_backtest(signals_df, close_pivot, open_pivot, periods, double_
             net_exec_rets = np.array(date_returns_executable) - double_cost
             win_rate_exec = (sum(net_exec_rets > 0) / sample_size) * 100
             avg_ret_exec = np.mean(net_exec_rets)
-            avg_alpha_exec = np.mean(net_exec_rets - np.array(date_bench_returns))
+            avg_alpha_exec = np.mean(net_exec_rets - np.array(date_bench_returns_exec))
 
             eq_theo = 100.0
             eq_exec = 100.0

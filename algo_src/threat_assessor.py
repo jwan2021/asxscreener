@@ -67,7 +67,7 @@ def assess_threats(waneye_data, manual_halt=False):
             penalty = 15 if impact == "high" else (8 if impact == "medium" else 3)
             for s, conf in sec_dict.items():
                 if conf == "high":
-                    sector_risk_penalties[s] += penalty
+                    sector_risk_penalties[s] = min(40, sector_risk_penalties[s] + penalty)
                 
                 r_with_conf = r.copy()
                 r_with_conf["match_confidence"] = conf
@@ -151,7 +151,7 @@ def assess_threats(waneye_data, manual_halt=False):
     elif waneye_score < 30:
         warnings_list.append(f"全局市场极度恐慌 (Waneye 得分 {waneye_score} < 30)，触发系统高风险避险机制")
     elif trading_state == "high_risk":
-        warnings_list.append(f"全球宏观/地缘政治威胁极高 (威胁指数 {global_threat_score:.1f} >= 10.0)，系统已进入高风险防御状态")
+        warnings_list.append(f"全球宏观/地缘政治威胁极高 (威胁指数 {global_threat_score:.1f} >= 12.0)，系统已进入高风险防御状态")
     elif trading_state == "medium_risk":
         warnings_list.append(f"检测到中度市场风险 (Waneye 得分 {waneye_score}, 威胁指数 {global_threat_score:.1f})，系统冻结新增仓，并下发减仓避险提示")
     elif trading_state == "low_risk":

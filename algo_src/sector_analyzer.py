@@ -37,8 +37,9 @@ def calc_sector_stats(sector_name, symbols, all_results, macro_data=None, waneye
             stock_sent = sum(s["sentiment_value"] for s in news_stocks) / len(news_stocks)
             w1 = sum(s.get("news_freshness") or 0.0 for s in news_stocks) / len(news_stocks)
             
-        w2 = 1.0 - w1
-        avg_sent = w1 * stock_sent + w2 * sector_sent
+        w_stock = 0.6 * w1
+        w_sector = 0.4 + 0.6 * (1.0 - w1)
+        avg_sent = w_stock * stock_sent + w_sector * sector_sent
     else:
         avg_sent = sector_sent
 
@@ -63,7 +64,7 @@ def calc_sector_stats(sector_name, symbols, all_results, macro_data=None, waneye
         elif "Mining" in sector_name or "Lithium" in sector_name or "Energy" in sector_name or "Uranium" in sector_name:
             macro_bonus += aud_trend * cfg["macro_bonus_resource_multiplier"]
         elif "Gold" in sector_name:
-            macro_bonus += y_trend * cfg["macro_bonus_tech_grow_multiplier"]  # 黄金是避险资产，利率上升利空
+            macro_bonus += y_trend * cfg.get("macro_bonus_gold_multiplier", -10.0)  # 黄金是避险资产，利率上升利空
         elif "Travel" in sector_name:
             macro_bonus += aud_trend * cfg["macro_bonus_travel_multiplier"]  # 旅游受澳元走强轻微利好
         elif "Healthcare" in sector_name:

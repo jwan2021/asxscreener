@@ -66,6 +66,11 @@ export function computeAttribution({ logs, sectorLogs, sectorMap, period, return
   const benchField = hasExecBench ? `bench_ret_${period}_executable` : `bench_ret_${period}`;
   const alphaField = isExec ? (`alpha_${period}_executable` in firstLog ? `alpha_${period}_executable` : `alpha_${period}`) : `alpha_${period}`;
   
+  const hasMarketField = (`market_ret_${period}` in firstLog) || (`market_ret_${period}_executable` in firstLog);
+  const marketField = hasMarketField 
+    ? (isExec && (`market_ret_${period}_executable` in firstLog) ? `market_ret_${period}_executable` : `market_ret_${period}`)
+    : benchField;
+  
   const firstSectorLog = sectorLogs && sectorLogs[0] ? sectorLogs[0] : {};
   const hasExecSectorBench = isExec && (`bench_ret_${period}_executable` in firstSectorLog);
   const sectorRetField = isExec ? `ret_${period}_executable` : `ret_${period}`;
@@ -98,6 +103,7 @@ export function computeAttribution({ logs, sectorLogs, sectorMap, period, return
   const perTrade = validLogs.map(log => {
     let ret       = log[retField];
     let benchRet  = log[benchField] ?? 0;
+    let marketRet = log[marketField] ?? 0;
     let alphaVal  = (log[alphaField] !== undefined && log[alphaField] !== null)
       ? log[alphaField]
       : ret - benchRet;
@@ -105,6 +111,7 @@ export function computeAttribution({ logs, sectorLogs, sectorMap, period, return
     if (isBear) {
       ret = -ret;
       benchRet = -benchRet;
+      marketRet = -marketRet;
       alphaVal = -alphaVal;
     }
 
@@ -116,11 +123,12 @@ export function computeAttribution({ logs, sectorLogs, sectorMap, period, return
     const sectorRet = sectorEntry ? sectorEntry.ret : benchRet;
     const hasSectorData = !!sectorEntry;
 
-    const marketBeta     = benchRet;
-    const sectorRotation = sectorRet - benchRet;
-    const stockAlpha     = ret - sectorRet;
+    // true Brinson attribution
+    const marketBeta = marketRet;
+    const sectorRotation = benchRet - marketRet;
+    const stockAlpha = ret - benchRet;
     // Residual should be ~0; exposed for debugging
-    const residual       = ret - (marketBeta + sectorRotation + stockAlpha);
+    const residual          = ret - (marketBeta + sectorRotation + stockAlpha);
 
     return {
       // Original log fields
@@ -208,17 +216,45 @@ export function computeAttribution({ logs, sectorLogs, sectorMap, period, return
   });
 
   const sortedDates = Object.keys(dateGroups).sort();
+  const is1D = period === '1d';
   let cumBeta = 0, cumSector = 0, cumAlpha = 0, cumTotal = 0;
+  
+  // Windows for rolling average on multi-period curves
+  const windowBeta = [];
+  const windowSector = [];
+  const windowAlpha = [];
+  const windowTotal = [];
+  const windowSize = 10;
+
   const timeseries = sortedDates.map(date => {
     const g = dateGroups[date];
     const dayBeta   = mean(g.marketBeta);
     const daySector = mean(g.sectorRotation);
     const dayAlpha  = mean(g.stockAlpha);
     const dayTotal  = mean(g.total);
-    cumBeta   += dayBeta;
-    cumSector += daySector;
-    cumAlpha  += dayAlpha;
-    cumTotal  += dayTotal;
+    
+    if (is1D) {
+      cumBeta   += dayBeta;
+      cumSector += daySector;
+      cumAlpha  += dayAlpha;
+      cumTotal  += dayTotal;
+    } else {
+      windowBeta.push(dayBeta);
+      windowSector.push(daySector);
+      windowAlpha.push(dayAlpha);
+      windowTotal.push(dayTotal);
+      if (windowBeta.length > windowSize) {
+        windowBeta.shift();
+        windowSector.shift();
+        windowAlpha.shift();
+        windowTotal.shift();
+      }
+      cumBeta = mean(windowBeta);
+      cumSector = mean(windowSector);
+      cumAlpha = mean(windowAlpha);
+      cumTotal = mean(windowTotal);
+    }
+
     return {
       date,
       n:                  g.total.length,

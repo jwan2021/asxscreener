@@ -39,13 +39,13 @@ def analyze_stock(symbol, df, index_df=None, sentiment_data=None, waneye_sector_
         df["MA5"]  = close.rolling(5).mean()
         df["MA10"] = close.rolling(10).mean()
         df["MA20"] = close.rolling(20).mean()
-        df["MA60"] = close.rolling(60).mean() if len(df) >= 60 else df["MA20"]
+        df["MA60"] = close.rolling(60).mean() if len(df) >= 60 else np.nan
 
         # ---- RSI ----
         delta = close.diff()
         rsi_period = cfg["rsi_period"]
-        gain = delta.where(delta > 0, 0.0).rolling(rsi_period).mean()
-        loss = (-delta.where(delta < 0, 0.0)).rolling(rsi_period).mean()
+        gain = delta.where(delta > 0, 0.0).ewm(alpha=1/rsi_period, min_periods=rsi_period, adjust=False).mean()
+        loss = (-delta.where(delta < 0, 0.0)).ewm(alpha=1/rsi_period, min_periods=rsi_period, adjust=False).mean()
         rs = gain / loss.replace(0, np.nan)
         df["RSI"] = 100 - (100 / (1 + rs))
         rsi_val = float(df["RSI"].iloc[-1]) if not pd.isna(df["RSI"].iloc[-1]) else cfg["rsi_fallback_value"]
@@ -127,9 +127,7 @@ def analyze_stock(symbol, df, index_df=None, sentiment_data=None, waneye_sector_
         # 检查近 5 日是否有至少 2 天上涨且低点抬高
         recent_days = cfg["recent_days_count"]
         if len(df) >= (recent_days + 1):
-            recent_5d = df.iloc[-recent_days:]
-            prev_5d = df.iloc[-(recent_days+1):-1]
-            up_days = int(sum(recent_5d['Close'].values > prev_5d['Close'].values))
+            up_days = int((df['Close'].diff().iloc[-recent_days:] > 0).sum())
             lows_rising = bool(df['Low'].iloc[-1] > df['Low'].iloc[-recent_days])
         else:
             up_days = cfg["up_days_min"]
@@ -141,19 +139,20 @@ def analyze_stock(symbol, df, index_df=None, sentiment_data=None, waneye_sector_
         news_freshness = None
         latest_headline = ""
 
-        if sentiment_data and symbol in sentiment_data:
-            s_dict = sentiment_data[symbol]
+        if sentiment_data is not None:
+            # We are in pre-fetch mode. If symbol is missing, use default fallback sentinel
+            s_dict = sentiment_data.get(symbol, {})
             if isinstance(s_dict, dict):
                 sentiment_val = s_dict.get("sentiment_value")
                 sentiment_source = s_dict.get("sentiment_source")
                 news_freshness = s_dict.get("news_freshness")
                 latest_headline = s_dict.get("latest_headline", "")
             else:
-                # 兼容旧格式
                 sentiment_val = s_dict
                 sentiment_source = "news" if s_dict != 0.0 else None
                 news_freshness = 1.0 if s_dict != 0.0 else None
         else:
+            # Not in pre-fetch mode: fetch on demand
             s_dict = fetch_ticker_news_sentiment(symbol)
             sentiment_val = s_dict.get("sentiment_value")
             sentiment_source = s_dict.get("sentiment_source")
@@ -249,7 +248,10 @@ def analyze_stock(symbol, df, index_df=None, sentiment_data=None, waneye_sector_
         rsi_overbought = rsi_val > cfg["rsi_overbought_threshold"]
 
         if is_v_reversal and not has_bad_news:
-            signal = "V型反转 ⚡"
+            if is_momentum:
+                signal = "V型反转+突破 ⚡▶"
+            else:
+                signal = "V型反转 ⚡"
             zone = "momentum"
         elif is_momentum:
             if not has_bad_news:

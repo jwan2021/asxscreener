@@ -273,11 +273,17 @@ export default function BvFilterPanel({
               cursor: 'pointer'
             }}
           >
-            {versionsData.versions.map(v => (
-              <option key={v} value={v} style={{ background: 'var(--bg-card)', color: 'var(--text-1)' }}>
-                {v === versionsData.latest ? `${v} (${lang === 'zh' ? '当前最新' : 'Latest'})` : v}
-              </option>
-            ))}
+            {versionsData.versions.map(v => {
+              const details = versionsData.details && versionsData.details[v];
+              const dateRange = details ? ` [${details.start_date} ~ ${details.end_date}]` : '';
+              const isLatest = v === versionsData.latest;
+              const label = `${v}${isLatest ? ` (${lang === 'zh' ? '当前最新' : 'Latest'})` : ''}${dateRange}`;
+              return (
+                <option key={v} value={v} style={{ background: 'var(--bg-card)', color: 'var(--text-1)' }}>
+                  {label}
+                </option>
+              );
+            })}
           </select>
         </div>
       )}

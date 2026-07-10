@@ -55,6 +55,7 @@ STRATEGY_CONFIG = {
         "macro_bonus_healthcare_multiplier": -20.0,
         "macro_bonus_consumer_multiplier": -15.0,
         "macro_bonus_travel_multiplier": 5.0,
+        "macro_bonus_gold_multiplier": -10.0,
         
         # Turnover/Liquidity filter limits
         "turnover_tier2_limit": 2000000.0,  # AUD 2M
@@ -102,11 +103,11 @@ SECTORS = {
     ],
     "科技/软件 Technology": [
         "XRO.AX", "WTC.AX", "TLX.AX", "AD8.AX", "APX.AX",
-        "TNE.AX", "NXT.AX", "DDR.AX"
+        "TNE.AX", "DDR.AX"
     ],
     "AI基建 AI Infra": [
         "NXT.AX", "MP1.AX", "ALC.AX",
-        "TNE.AX", "BRN.AX"
+        "BRN.AX"
     ],
     "医疗健康 Healthcare": [
         "CSL.AX", "RMD.AX", "COH.AX", "SHL.AX",
