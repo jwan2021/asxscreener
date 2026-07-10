@@ -29,9 +29,10 @@ export default function LiveAnalyzer({ globalData, lang, theme }) {
   // Popular tickers for quick-click
   const quickTickers = [
     { code: 'BHP.AX', name: 'BHP Group' },
-    { code: 'CBA.AX', name: 'Commonwealth Bank' },
     { code: 'TLS.AX', name: 'Telstra' },
-    { code: 'PLS.AX', name: 'Pilbara Minerals' },
+    { code: '600519.SS', name: '贵州茅台' },
+    { code: '002594.SZ', name: '比亚迪' },
+    { code: '0700.HK', name: '腾讯控股' },
     { code: 'AAPL', name: 'Apple Inc.' },
     { code: 'TSLA', name: 'Tesla Inc.' }
   ];
@@ -114,9 +115,26 @@ export default function LiveAnalyzer({ globalData, lang, theme }) {
     let cleanSymbol = targetSymbol.trim().toUpperCase();
     if (!cleanSymbol) return;
 
-    // Auto-append .AX if it is a 3-letter word and doesn't contain a dot
-    if (cleanSymbol.length === 3 && !cleanSymbol.includes('.')) {
+    // Auto-formatting helpers (A-shares, Hong Kong, and ASX)
+    // 1. ASX Auto-append .AX if it is a 3-letter word and doesn't contain a dot
+    if (cleanSymbol.length === 3 && /^[A-Z]{3}$/.test(cleanSymbol)) {
       cleanSymbol = cleanSymbol + '.AX';
+      setSymbol(cleanSymbol);
+    }
+    // 2. A-shares & Hong Kong Smart Auto-complete (if typing pure numbers)
+    else if (/^\d+$/.test(cleanSymbol)) {
+      if (cleanSymbol.length === 6) {
+        if (cleanSymbol.startsWith('6')) {
+          cleanSymbol = cleanSymbol + '.SS'; // Shanghai A-share
+        } else if (cleanSymbol.startsWith('0') || cleanSymbol.startsWith('3')) {
+          cleanSymbol = cleanSymbol + '.SZ'; // Shenzhen A-share
+        }
+      } else if (cleanSymbol.length <= 5) {
+        // Hong Kong Stock: Yahoo Finance strictly uses a 4-digit code (e.g. 0700.HK, 0005.HK)
+        // We trim/pad to exactly 4 digits
+        const numPart = parseInt(cleanSymbol, 10).toString().padStart(4, '0');
+        cleanSymbol = numPart + '.HK';
+      }
       setSymbol(cleanSymbol);
     }
 
@@ -637,6 +655,17 @@ export default function LiveAnalyzer({ globalData, lang, theme }) {
                   textTransform: 'uppercase'
                 }}
               />
+              <span style={{ fontSize: '0.68rem', color: 'var(--text-3)', marginTop: '0.2rem', lineHeight: '1.3' }}>
+                {lang === 'zh' ? (
+                  <>
+                    💡 支持智能补全：输入纯数字可自动识别（60xxxx 补 <strong>.SS</strong>，00xxxx/30xxxx 补 <strong>.SZ</strong>，港股补 <strong>.HK</strong>）
+                  </>
+                ) : (
+                  <>
+                    💡 Smart Suffix: Pure numbers auto-complete (e.g. 60xxxx to <strong>.SS</strong>, 00xxxx to <strong>.SZ</strong>, HK stocks to <strong>.HK</strong>)
+                  </>
+                )}
+              </span>
             </div>
 
             {/* Sector Choice */}
