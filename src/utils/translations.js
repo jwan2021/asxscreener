@@ -96,6 +96,26 @@ export const TRANSLATIONS = {
     saveHtmlTooltip: "将当前页面另存为静态 HTML 文件，便于离线查看或分享",
     footerMainSite: "访问我们的主网站：",
 
+    // Wyckoff Translations
+    wyckoffMethod: "Wyckoff 量价分析",
+    classicMethod: "经典量化扫描",
+    analysisMethodLabel: "量化分析方法论",
+    wyckoffPhase: "Wyckoff 阶段判定",
+    wyckoffEvents: "检测到的 Wyckoff 事件",
+    effortVsResult: "量价关系分析",
+    wyckoffAccum: "吸筹阶段 (Accumulation)",
+    wyckoffMarkup: "上涨阶段 (Markup)",
+    wyckoffDist: "派发阶段 (Distribution)",
+    wyckoffMarkdown: "下跌阶段 (Markdown)",
+    wyckoffSensitivity: "量价背离灵敏度",
+    wyckoffSensitivityDesc: "调高灵敏度会放宽成交量与振幅阈值，更容易触发事件，但也可能增加噪音。",
+    wyckoffConfidence: "置信度",
+    wyckoffSupport: "关键支撑位",
+    wyckoffResistance: "关键阻力位",
+    wyckoffClimaxTitle: "高潮与反弹测试",
+    wyckoffExplanation: "Wyckoff 方法论与评分逻辑说明",
+
+
     // Bear Radar 空头预警系统
     bearRadarTitle: "空头预警雷达 (Bear Radar)",
     bearRadarDesc: "实时检测潜在下跌风险个股。可与起飞雷达信号进行交叉検验，尉得小心冲突信号。",
@@ -240,6 +260,26 @@ export const TRANSLATIONS = {
     saveHtml: "Save as HTML",
     saveHtmlTooltip: "Save the current page as a static HTML file for offline viewing or sharing",
     footerMainSite: "Visit our main site: ",
+
+    // Wyckoff Translations
+    wyckoffMethod: "Wyckoff Price-Volume",
+    classicMethod: "Classic Quant Scan",
+    analysisMethodLabel: "Analysis Methodology",
+    wyckoffPhase: "Wyckoff Phase",
+    wyckoffEvents: "Detected Wyckoff Events",
+    effortVsResult: "Effort vs Result",
+    wyckoffAccum: "Accumulation",
+    wyckoffMarkup: "Markup",
+    wyckoffDist: "Distribution",
+    wyckoffMarkdown: "Markdown",
+    wyckoffSensitivity: "Divergence Sensitivity",
+    wyckoffSensitivityDesc: "Increasing sensitivity lowers the volume and spread thresholds, making it easier to trigger events but potentially introducing noise.",
+    wyckoffConfidence: "Confidence",
+    wyckoffSupport: "Support Level",
+    wyckoffResistance: "Resistance Level",
+    wyckoffClimaxTitle: "Climax & Test Analysis",
+    wyckoffExplanation: "Wyckoff Methodology & Logic Explanation",
+
 
     // Bear Radar
     bearRadarTitle: "Bear Radar",
