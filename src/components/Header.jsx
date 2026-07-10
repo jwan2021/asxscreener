@@ -77,11 +77,11 @@ export default function Header({ updatedAt, lang, setLang, activeTab, setActiveT
 
   return (
     <header className="header">
-      <div className="logo">
+      <div className="logo" style={{ flexShrink: 0 }}>
         <div className="logo-icon">⚡</div>
-        <div>
-          <h1 className="logo-text" id="header-logo-title">{t('title')}</h1>
-          <div className="logo-sub">{t('sub')}</div>
+        <div style={{ whiteSpace: 'nowrap' }}>
+          <h1 className="logo-text" id="header-logo-title" style={{ fontSize: lang === 'zh' ? '1.2rem' : '1.05rem' }}>{t('title')}</h1>
+          <div className="logo-sub" style={{ fontSize: lang === 'zh' ? '0.7rem' : '0.65rem' }}>{t('sub')}</div>
         </div>
       </div>
 
@@ -148,12 +148,12 @@ export default function Header({ updatedAt, lang, setLang, activeTab, setActiveT
         </button>
       </div>
 
-      <div className="header-meta">
+      <div className="header-meta" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
         <button 
           id="save-html-btn"
           className="lang-toggle-btn"
           onClick={handleSaveHtml}
-          style={{ marginRight: '0.25rem' }}
+          style={{ marginRight: '0.1rem' }}
           title={t('saveHtmlTooltip')}
         >
           <span>💾</span> {t('saveHtml')}
@@ -162,14 +162,14 @@ export default function Header({ updatedAt, lang, setLang, activeTab, setActiveT
           id="theme-toggle-btn"
           className="lang-toggle-btn" 
           onClick={() => setTheme(th => th === 'dark' ? 'light' : 'dark')}
-          style={{ marginRight: '0.25rem' }}
+          style={{ marginRight: '0.1rem' }}
           title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
         >
           {theme === 'dark' ? t('themeLight') : t('themeDark')}
         </button>
         {versionsData && versionsData.versions && versionsData.versions.length > 0 && (
-          <div className="version-selector-container" style={{ display: 'inline-flex', alignItems: 'center', marginRight: '0.5rem' }}>
-            <span style={{ fontSize: '0.72rem', color: 'var(--text-3)', marginRight: '0.4rem', fontWeight: 600 }}>
+          <div className="version-selector-container" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', marginRight: '0.1rem' }}>
+            <span style={{ fontSize: '0.72rem', color: 'var(--text-3)', fontWeight: 600 }}>
               {lang === 'zh' ? '策略版本:' : 'Strategy:'}
             </span>
             <select
@@ -184,7 +184,8 @@ export default function Header({ updatedAt, lang, setLang, activeTab, setActiveT
                 borderRadius: '4px',
                 outline: 'none',
                 cursor: 'pointer',
-                fontFamily: 'var(--mono, monospace)'
+                fontFamily: 'var(--mono, monospace)',
+                maxWidth: '140px'
               }}
             >
               {versionsData.versions.map(v => {

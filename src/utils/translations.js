@@ -166,7 +166,7 @@ export const TRANSLATIONS = {
   },
   en: {
     title: "ASX Trader Expert Terminal",
-    sub: "Sector Heat · Breakout Radar · AI Insights",
+    sub: "Sector Heat · Radar · AI Insights",
     loading: "Loading market analysis data...",
     errorTitle: "No data found. Please run Python analysis engine first:",
     macroTitle: "GLOBAL MACRO",
