@@ -542,9 +542,30 @@ export function analyzeWyckoff(symbol, stockChart, indexChart = null, sensitivit
     // Fix #9: Normalize MA120 slope as percentage change, guard against NaN/null
     const ma120Ref = N >= 160 ? ma120[N - 40] : (N >= 130 ? ma120[N - 10] : null);
     let ma120Slope = 0;
-    if (currentMA120 !== null && ma120Ref !== null && ma120Ref > 0) {
+        if (currentMA120 !== null && ma120Ref !== null && ma120Ref > 0) {
       ma120Slope = (currentMA120 - ma120Ref) / ma120Ref; // normalized percentage
     }
+
+    const currentPricePosition = (currentPrice - yearLow) / yearRange;
+    // Check for SOW failure to recover (Fix SOW lag/breakout confirmation)
+    // If a SOW occurred in the last 5 days, and price failed to reclaim 50% of that SOW drop day's high-low range,
+    // it signals a true breakdown rather than a temporary shakeout.
+    let hasFailedSOWRecovery = false;
+    let sowFailPrice = 0;
+    const recentSowEvent = events.slice().reverse().find(e => e.event === 'SOW' && e.index >= N - 5);
+    if (recentSowEvent) {
+      const sowIdx = recentSowEvent.index;
+      const sowHigh = dfHighs[sowIdx];
+      const sowLow = dfLows[sowIdx];
+      const reclaimThreshold = sowLow + (sowHigh - sowLow) * 0.5; // 50% reclaim
+      if (currentPrice < reclaimThreshold) {
+        hasFailedSOWRecovery = true;
+        sowFailPrice = reclaimThreshold;
+      }
+    }
+
+    const isDepressedRange = currentPricePosition < 0.40;
+    const isElevatedRange = currentPricePosition > 0.60;
 
     // A broader check for markup (uptrend) and markdown (downtrend)
     const isUptrend = currentMA60 !== null && currentMA120 !== null && 
@@ -552,14 +573,14 @@ export function analyzeWyckoff(symbol, stockChart, indexChart = null, sensitivit
     const isDowntrend = currentMA60 !== null && currentMA120 !== null &&
       currentMA60 < currentMA120 && currentPrice < currentMA60 && ma120Slope < 0.002;
 
-    if (isUptrend) {
+    if (isUptrend && !hasFailedSOWRecovery) {
       phase = 'markup';
       confidence = 0.7;
       if (hasRecentSOS) confidence += 0.15;
       if (evrStatus === 'bullish_consolidation_no_supply') confidence += 0.15;
-    } else if (isDowntrend) {
+    } else if (isDowntrend || hasFailedSOWRecovery) {
       phase = 'markdown';
-      confidence = 0.7;
+      confidence = 0.75;
       if (hasRecentSOW) confidence += 0.15;
       if (evrStatus === 'bearish_divergence_no_demand') confidence += 0.15;
     } else {
@@ -572,18 +593,25 @@ export function analyzeWyckoff(symbol, stockChart, indexChart = null, sensitivit
         if (hasRecentSpring) confidence += 0.15;
         if (evrStatus === 'bullish_divergence') confidence += 0.1;
       } else if (hasRecentUTAD || hasRecentBC || distFromResistance < 0.08) {
-        // Cross-validate: distribution requires price to be in the UPPER portion of its range.
-        // Use absolute price position (immune to MA convergence at bottom).
-        const pricePos = (currentPrice - yearLow) / yearRange;
-        if (pricePos > 0.30 && ma120Slope < 0.002) {
+        // Cross-validate: distribution requires elevated price position plus bearish evidence.
+        // Local resistance can sit near the bottom after a selloff, so proximity to resistance
+        // alone should not create a Distribution warning.
+        const hasDistributionEvidence = hasRecentUTAD || hasRecentBC || evrStatus === 'bearish_divergence';
+        const hasBearishContext = ma120Slope < 0.002 || hasRecentSOW || evrStatus === 'bearish_divergence';
+        if (isElevatedRange && hasDistributionEvidence && hasBearishContext) {
           phase = 'distribution';
           confidence = 0.65;
           if (hasRecentUTAD) confidence += 0.15;
           if (evrStatus === 'bearish_divergence') confidence += 0.1;
-        } else {
-          // UTAD/BC fired but price is at the bottom of its range — override to accumulation
+        } else if (isDepressedRange || distFromSupport < distFromResistance) {
+          // Bottom or lower-half range: treat as accumulation/base-building, even if price
+          // is pressing into a nearby local resistance.
           phase = 'accumulation';
-          confidence = 0.55;
+          confidence = 0.58;
+          if (evrStatus === 'bullish_divergence') confidence += 0.1;
+        } else {
+          phase = 'neutral';
+          confidence = 0.5;
         }
       } else {
         // If the long-term trend (MA120) is clearly rising, it is Re-accumulation
@@ -593,8 +621,7 @@ export function analyzeWyckoff(symbol, stockChart, indexChart = null, sensitivit
         // Re-distribution: falling MA120 + price in upper range = redistribution
         // But if price is at the bottom, falling MA120 means markdown/accumulation, NOT redistribution
         } else if (ma120Slope <= -0.003) {
-          const fallbackPricePos = (currentPrice - yearLow) / yearRange;
-          if (fallbackPricePos > 0.35) {
+          if (isElevatedRange) {
             phase = 'distribution';
             confidence = 0.6;
           } else {
@@ -603,8 +630,16 @@ export function analyzeWyckoff(symbol, stockChart, indexChart = null, sensitivit
             confidence = 0.5;
           }
         } else {
-          phase = currentPrice < currentMA60 ? 'accumulation' : 'distribution';
-          confidence = 0.5;
+          if (isDepressedRange || currentPrice < currentMA60) {
+            phase = 'accumulation';
+            confidence = 0.52;
+          } else if (isElevatedRange && (hasRecentBC || hasRecentUTAD || evrStatus === 'bearish_divergence')) {
+            phase = 'distribution';
+            confidence = 0.52;
+          } else {
+            phase = 'neutral';
+            confidence = 0.5;
+          }
         }
       }
     }
@@ -640,6 +675,9 @@ export function analyzeWyckoff(symbol, stockChart, indexChart = null, sensitivit
       } else if (evrStatus === 'bullish_divergence') {
         insightZh += ` 盘口显示明显的量价背离（有量无跌），表明买盘在当前位置支撑力度极强，突破在即。`;
         insightEn += ` Volume-price divergence shows heavy institutional buying absorbing all available sell orders near the support.`;
+      } else if (hasFailedSOWRecovery) {
+        insightZh += ` 近期弱势信号(SOW)确认失败，表明当前处于底部夯实期，筹码交换充分。`;
+        insightEn += ` A recent Sign of Weakness (SOW) failed to sustain momentum, confirming deep bottom consolidation and supply exhaustion.`;
       } else {
         insightZh += ` 二次测试(ST)期间成交量萎缩，说明抛压逐渐枯竭，建议关注后期放量冲出区间的机会。`;
         insightEn += ` Shrinking volume during tests confirms that selling pressure is drying up. Watch for a breakout on expanding volume.`;
@@ -673,13 +711,19 @@ export function analyzeWyckoff(symbol, stockChart, indexChart = null, sensitivit
       insightZh = `🔴 ${cleanSym} 处于 Wyckoff 下跌阶段。趋势空头排列，价格不断创出新低，反弹均伴随量能萎缩（无需求上涨）。`;
       insightEn = `🔴 ${cleanSym} is in the Wyckoff Markdown phase. Price is in a structural downtrend, breaking below key supports with shallow, low-volume rallies.`;
 
-      if (evrStatus === 'bearish_divergence_no_demand') {
+      if (hasFailedSOWRecovery) {
+        insightZh += ` ⚠️ 警告：近期检测到放量破位 (SOW)，且随后数个交易日内价格均无力收复该大阴线波幅的一半 (阻力位约 $${sowFailPrice.toFixed(2)})。这确认了破位洗盘转为了【真实的趋势破位/主跌启动】，风险极高！`;
+        insightEn += ` ⚠️ WARNING: A recent Sign of Weakness (SOW) breakdown occurred, and price failed to reclaim even 50% of the breakdown bar range (resistance at $${sowFailPrice.toFixed(2)}). This confirms a true structural breakdown rather than a shakeout.`;
+      } else if (evrStatus === 'bearish_divergence_no_demand') {
         insightZh += ` 虽有弱势反弹，但成交量极度低迷，属于买盘力量缺失的“无需求上涨”，后市继续看跌，切勿抄底。`;
         insightEn += ` Recent minor rebounds lack buying enthusiasm (no demand). Expect further declines; do not catch falling knives.`;
       } else {
         insightZh += ` 均线压力沉重，建议空仓避险，直到形成明显的底部吸筹区间。`;
         insightEn += ` Heavy resistance from moving averages suggests staying out until a new accumulation base is built.`;
       }
+    } else {
+      insightZh = `⚖️ ${cleanSym} 当前 Wyckoff 阶段信号混合。价格尚未形成明确的吸筹突破、派发确认或趋势延续结构，建议等待放量突破阻力或跌破支撑后再确认方向。`;
+      insightEn = `⚖️ ${cleanSym} has mixed Wyckoff evidence. Price has not confirmed accumulation breakout, distribution, or a sustained trend yet. Wait for a volume-backed break above resistance or below support.`;
     }
 
     const chartAnnotations = events.map(e => ({

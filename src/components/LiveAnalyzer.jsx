@@ -1086,9 +1086,17 @@ export default function LiveAnalyzer({ globalData, lang, theme }) {
                   borderRadius: '8px',
                   padding: '1rem'
                 }}>
-                  <h4 style={{ margin: '0 0 0.8rem 0', fontSize: '0.85rem', color: 'var(--text-2)', borderBottom: '1px solid var(--border)', paddingBottom: '0.4rem' }}>
-                    📋 {t('wyckoffEvents')}
+                  <h4 style={{ margin: '0 0 0.2rem 0', fontSize: '0.85rem', color: 'var(--text-2)', borderBottom: '1px solid var(--border)', paddingBottom: '0.4rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span>📋 {t('wyckoffEvents')}</span>
+                    <span style={{ fontSize: '0.7rem', color: 'var(--text-3)', fontWeight: 'normal' }}>
+                      {lang === 'zh' ? '百分比表示事件置信度' : 'Percentage shows Event Confidence'}
+                    </span>
                   </h4>
+                  <div style={{ fontSize: '0.72rem', color: 'var(--text-3)', fontStyle: 'italic', marginBottom: '0.8rem', lineHeight: '1.4' }}>
+                    {lang === 'zh' 
+                      ? '💡 置信度根据事件当天的成交量放大倍数 (Volume Ratio) 与影线回缩比例 (Tail Ratio) 综合计算得出，数值越高代表形态越典型。'
+                      : '💡 Confidence score is calculated dynamically based on the day\'s Volume Ratio and price Tail Ratio. Higher values indicate more standard setups.'}
+                  </div>
                   
                   {result.detected_events && result.detected_events.length > 0 ? (
                     <div style={{
@@ -1136,6 +1144,18 @@ export default function LiveAnalyzer({ globalData, lang, theme }) {
                               </span>
                               <span style={{ fontSize: '0.7rem', color: 'var(--text-3)' }}>
                                 {lang === 'zh' ? '价格:' : 'Price:'} ${e.price}
+                                <span style={{ marginLeft: '8px', color: 'var(--orange)', fontSize: '0.68rem', opacity: 0.9 }}>
+                                  {e.event === 'SC' && (lang === 'zh' ? '（卖出高潮：恐慌盘砸盘，探底标志）' : ' (Panic selling climax, potential bottom)')}
+                                  {e.event === 'BC' && (lang === 'zh' ? '（买入高潮：追高狂热，见顶标志）' : ' (Buying climax, potential top)')}
+                                  {e.event === 'AR' && (lang === 'zh' ? '（自动反弹：空头回补与自然反弹）' : ' (Automatic rally, short-covering bounce)')}
+                                  {e.event === 'AR_Reaction' && (lang === 'zh' ? '（自动回落：自然回调整固）' : ' (Automatic reaction, consolidation)')}
+                                  {e.event === 'ST' && (lang === 'zh' ? '（二次测试：测试底部支撑坚固度）' : ' (Secondary test of bottom support)')}
+                                  {e.event === 'ST_Dist' && (lang === 'zh' ? '（二次测试：测试高位派发意愿）' : ' (Secondary test of top supply)')}
+                                  {e.event === 'Spring' && (lang === 'zh' ? '（弹簧洗盘：假摔扫损吸筹，买入信号）' : ' (Shakeout/Spring below support, buy signal)')}
+                                  {e.event === 'UTAD' && (lang === 'zh' ? '（上轨假突破：诱多砸回，出货信号）' : ' (Upthrust after distribution, sell signal)')}
+                                  {e.event === 'SOS' && (lang === 'zh' ? '（强势信号：放量冲破阻力位）' : ' (Sign of strength, high-volume breakout)')}
+                                  {e.event === 'SOW' && (lang === 'zh' ? '（弱势信号：放量砸破支撑位）' : ' (Sign of weakness, high-volume breakdown)')}
+                                </span>
                               </span>
                             </div>
                             
