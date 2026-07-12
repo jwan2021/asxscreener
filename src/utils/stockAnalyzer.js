@@ -161,28 +161,46 @@ function getRollingMean(arr, period) {
 }
 
 /**
- * Calculates simple rolling RSI(14)
+ * Calculates RSI using Wilder's Exponential Smoothing (matches TradingView / Bloomberg)
+ * First window uses SMA to seed, then applies exponential smoothing:
+ *   avgGain[i] = (avgGain[i-1] * (period-1) + currentGain) / period
  */
 function getRSI(prices, period = 14) {
   const rsi = new Array(prices.length).fill(null);
+  if (prices.length < period + 1) return rsi;
+
   const deltas = [];
   for (let i = 1; i < prices.length; i++) {
     deltas.push(prices[i] - prices[i - 1]);
   }
 
-  for (let i = period; i < prices.length; i++) {
-    let gainSum = 0;
-    let lossSum = 0;
-    for (let j = 0; j < period; j++) {
-      const d = deltas[i - 1 - j];
-      if (d > 0) {
-        gainSum += d;
-      } else {
-        lossSum -= d;
-      }
-    }
-    const avgGain = gainSum / period;
-    const avgLoss = lossSum / period;
+  // Seed: SMA of first `period` deltas
+  let avgGain = 0;
+  let avgLoss = 0;
+  for (let j = 0; j < period; j++) {
+    const d = deltas[j];
+    if (d > 0) avgGain += d;
+    else avgLoss -= d;
+  }
+  avgGain /= period;
+  avgLoss /= period;
+
+  if (avgLoss === 0) {
+    rsi[period] = 100;
+  } else {
+    const rs = avgGain / avgLoss;
+    rsi[period] = 100 - (100 / (1 + rs));
+  }
+
+  // Wilder's exponential smoothing for subsequent bars
+  for (let i = period + 1; i < prices.length; i++) {
+    const d = deltas[i - 1];
+    const currentGain = d > 0 ? d : 0;
+    const currentLoss = d < 0 ? -d : 0;
+
+    avgGain = (avgGain * (period - 1) + currentGain) / period;
+    avgLoss = (avgLoss * (period - 1) + currentLoss) / period;
+
     if (avgLoss === 0) {
       rsi[i] = 100;
     } else {
@@ -414,6 +432,7 @@ export function analyzeStockJS(symbol, stockChart, indexChart = null, trading_st
       latest.Close > latestMA60;
 
     // Breakout Neckline (20-day high before today)
+    // Requires close to exceed the prior high by at least 0.5% to filter noise
     const lookback = Math.min(cfg.breakout_lookback_days, N - 1);
     let high_20 = latest.High;
     if (lookback >= 5) {
@@ -423,12 +442,13 @@ export function analyzeStockJS(symbol, stockChart, indexChart = null, trading_st
       }
       high_20 = maxH;
     }
-    const breakout = latest.Close > high_20;
+    const breakoutMargin = 0.005; // 0.5% minimum penetration above resistance
+    const breakout = latest.Close > high_20 * (1 + breakoutMargin) && vol_ratio > 1.0;
 
-    // Recently below MA20 (10-day window excluding today)
+    // Recently below MA20 (10-day window including yesterday)
     let recently_below_ma20 = false;
     const checkDays = Math.min(10, N - 1);
-    for (let i = 2; i <= checkDays; i++) {
+    for (let i = 1; i <= checkDays; i++) {
       const idx = N - i;
       if (ma20[idx] !== null && dfCloses[idx] < ma20[idx]) {
         recently_below_ma20 = true;

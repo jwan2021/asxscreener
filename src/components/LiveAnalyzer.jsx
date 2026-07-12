@@ -632,7 +632,7 @@ export default function LiveAnalyzer({ globalData, lang, theme }) {
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
             gap: '1rem',
-            alignItems: 'end'
+            alignItems: 'start'
           }}>
             {/* Symbol Input */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
@@ -652,7 +652,9 @@ export default function LiveAnalyzer({ globalData, lang, theme }) {
                   color: 'var(--text-1)',
                   fontSize: '0.9rem',
                   outline: 'none',
-                  textTransform: 'uppercase'
+                  textTransform: 'uppercase',
+                  height: '38px',
+                  boxSizing: 'border-box'
                 }}
               />
               <span style={{ fontSize: '0.68rem', color: 'var(--text-3)', marginTop: '0.2rem', lineHeight: '1.3' }}>
@@ -683,7 +685,9 @@ export default function LiveAnalyzer({ globalData, lang, theme }) {
                   padding: '0.55rem 0.8rem',
                   color: 'var(--text-1)',
                   fontSize: '0.9rem',
-                  outline: 'none'
+                  outline: 'none',
+                  height: '38px',
+                  boxSizing: 'border-box'
                 }}
               >
                 <option value="Auto">{lang === 'zh' ? '自动匹配 / 通用' : 'Auto Detect / Generic'}</option>
@@ -695,7 +699,7 @@ export default function LiveAnalyzer({ globalData, lang, theme }) {
 
             {/* Sentiment Override Slider */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', height: '17px', alignItems: 'center' }}>
                 <span style={{ color: 'var(--text-2)' }}>{lang === 'zh' ? '模拟舆情得分' : 'Simulated Sentiment'}</span>
                 <span style={{
                   color: manualSentiment > 0.15 ? 'var(--green)' : manualSentiment < -0.15 ? 'var(--red)' : 'var(--text-3)',
@@ -704,19 +708,21 @@ export default function LiveAnalyzer({ globalData, lang, theme }) {
                   {manualSentiment > 0 ? '+' : ''}{manualSentiment}
                 </span>
               </div>
-              <input
-                type="range"
-                min="-1"
-                max="1"
-                step="0.05"
-                value={manualSentiment}
-                onChange={(e) => setManualSentiment(parseFloat(e.target.value))}
-                style={{
-                  width: '100%',
-                  accentColor: 'var(--cyan)',
-                  cursor: 'pointer'
-                }}
-              />
+              <div style={{ height: '38px', display: 'flex', alignItems: 'center' }}>
+                <input
+                  type="range"
+                  min="-1"
+                  max="1"
+                  step="0.05"
+                  value={manualSentiment}
+                  onChange={(e) => setManualSentiment(parseFloat(e.target.value))}
+                  style={{
+                    width: '100%',
+                    accentColor: 'var(--cyan)',
+                    cursor: 'pointer'
+                  }}
+                />
+              </div>
             </div>
           </div>
 

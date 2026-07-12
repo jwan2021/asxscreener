@@ -159,15 +159,19 @@ export function analyzeWyckoff(symbol, stockChart, indexChart = null, sensitivit
       const lowerTailRatio = dailySpread > 0 ? (close - low) / dailySpread : 0;
       const upperTailRatio = dailySpread > 0 ? (high - close) / dailySpread : 0;
 
+      // Price position in yearly range for structural validation
+      const climaxPricePos = (close - yearLow) / yearRange;
+
       // Event A: Selling Climax (SC)
-      // Fix #1: Tightened tail threshold from 0.25 to 0.4 — SC requires price to recover
-      // at least 40% of the day's range from the low (strong buyer absorption)
+      // SC must occur in the lower half of the yearly range (pricePos < 0.50)
+      // A "selling climax" at the top of a range is nonsensical per Wyckoff theory
       if (
         isDownDay &&
         volRatio > climaxVolThresh &&
         dailySpread > 1.5 * sensFactor * curAtr &&
         lowerTailRatio > 0.4 && // close must recover at least 40% off the low
-        close < ma20[i]
+        close < ma20[i] &&
+        climaxPricePos < 0.50   // must be in the lower half of the range
       ) {
         events.push({
           index: i,
@@ -184,14 +188,15 @@ export function analyzeWyckoff(symbol, stockChart, indexChart = null, sensitivit
       }
 
       // Event B: Buying Climax (BC)
-      // Fix #2: Tightened tail threshold from 0.25 to 0.4 — BC requires price to be
-      // rejected at least 40% from the high (strong selling pressure at top)
+      // BC must occur in the upper half of the yearly range (pricePos > 0.50)
+      // A "buying climax" at the bottom of a range is nonsensical per Wyckoff theory
       else if (
         isUpDay &&
         volRatio > climaxVolThresh &&
         dailySpread > 1.5 * sensFactor * curAtr &&
         upperTailRatio > 0.4 && // close must be rejected at least 40% from the high
-        close > ma20[i]
+        close > ma20[i] &&
+        climaxPricePos > 0.50   // must be in the upper half of the range
       ) {
         events.push({
           index: i,
@@ -210,56 +215,62 @@ export function analyzeWyckoff(symbol, stockChart, indexChart = null, sensitivit
       // Event C: Automatic Rally (AR) / Automatic Reaction (AR)
       // Fix #6: Use retrospective confirmation — mark AR at the end of the window
       // by looking back to find the peak/trough, instead of trying to mark on the fly
-      if (lastSC && i === lastSC.index + 8) {
-        // At 8 bars after SC, look back to find the highest point in that window
-        const windowHighs = dfHighs.slice(lastSC.index + 1, lastSC.index + 9);
-        const arHigh = Math.max(...windowHighs);
-        const arHighLocalIdx = windowHighs.indexOf(arHigh);
-        const arIdx = lastSC.index + 1 + arHighLocalIdx;
-        const arDateStr = new Date(df[arIdx].timestamp * 1000).toISOString().split('T')[0];
-        
-        const existingAR = events.find(e => e.event === 'AR' && e.index > lastSC.index);
-        if (!existingAR && arHigh > lastSC.price) {
-          events.push({
-            index: arIdx,
-            event: 'AR',
-            label_zh: '自动反弹 (AR)',
-            label_en: 'Automatic Rally (AR)',
-            date: arDateStr,
-            price: arHigh,
-            confidence: 0.75
-          });
-          resistanceLevels.push({ price: arHigh, strength: 2, index: arIdx });
-          // AR high establishes/refines TR top for accumulation
-          if (!trResistance || arHigh > trResistance) {
-            trResistance = arHigh;
+      // Fix: Use range check instead of exact i===index+8 so AR is detected
+      // even when SC/BC occurs near the data end (last 8 bars)
+      if (lastSC && !events.find(e => e.event === 'AR' && e.index > lastSC.index)) {
+        const arWindowEnd = Math.min(lastSC.index + 8, N - 1);
+        const minBarsNeeded = 3; // need at least 3 bars after SC to identify AR
+        if (i === arWindowEnd && arWindowEnd >= lastSC.index + minBarsNeeded) {
+          const windowHighs = dfHighs.slice(lastSC.index + 1, arWindowEnd + 1);
+          const arHigh = Math.max(...windowHighs);
+          const arHighLocalIdx = windowHighs.indexOf(arHigh);
+          const arIdx = lastSC.index + 1 + arHighLocalIdx;
+          const arDateStr = new Date(df[arIdx].timestamp * 1000).toISOString().split('T')[0];
+          
+          if (arHigh > lastSC.price) {
+            events.push({
+              index: arIdx,
+              event: 'AR',
+              label_zh: '自动反弹 (AR)',
+              label_en: 'Automatic Rally (AR)',
+              date: arDateStr,
+              price: arHigh,
+              confidence: 0.75
+            });
+            resistanceLevels.push({ price: arHigh, strength: 2, index: arIdx });
+            // AR high establishes/refines TR top for accumulation
+            if (!trResistance || arHigh > trResistance) {
+              trResistance = arHigh;
+            }
           }
         }
       }
       
-      if (lastBC && i === lastBC.index + 8) {
-        // At 8 bars after BC, look back to find the lowest point in that window
-        const windowLows = dfLows.slice(lastBC.index + 1, lastBC.index + 9);
-        const arLow = Math.min(...windowLows);
-        const arLowLocalIdx = windowLows.indexOf(arLow);
-        const arIdx = lastBC.index + 1 + arLowLocalIdx;
-        const arDateStr = new Date(df[arIdx].timestamp * 1000).toISOString().split('T')[0];
-        
-        const existingAR = events.find(e => e.event === 'AR_Reaction' && e.index > lastBC.index);
-        if (!existingAR && arLow < lastBC.price) {
-          events.push({
-            index: arIdx,
-            event: 'AR_Reaction',
-            label_zh: '自动回落 (AR)',
-            label_en: 'Automatic Reaction (AR)',
-            date: arDateStr,
-            price: arLow,
-            confidence: 0.75
-          });
-          supportLevels.push({ price: arLow, strength: 2, index: arIdx });
-          // AR low establishes/refines TR bottom for distribution
-          if (!trSupport || arLow < trSupport) {
-            trSupport = arLow;
+      if (lastBC && !events.find(e => e.event === 'AR_Reaction' && e.index > lastBC.index)) {
+        const arWindowEnd = Math.min(lastBC.index + 8, N - 1);
+        const minBarsNeeded = 3;
+        if (i === arWindowEnd && arWindowEnd >= lastBC.index + minBarsNeeded) {
+          const windowLows = dfLows.slice(lastBC.index + 1, arWindowEnd + 1);
+          const arLow = Math.min(...windowLows);
+          const arLowLocalIdx = windowLows.indexOf(arLow);
+          const arIdx = lastBC.index + 1 + arLowLocalIdx;
+          const arDateStr = new Date(df[arIdx].timestamp * 1000).toISOString().split('T')[0];
+          
+          if (arLow < lastBC.price) {
+            events.push({
+              index: arIdx,
+              event: 'AR_Reaction',
+              label_zh: '自动回落 (AR)',
+              label_en: 'Automatic Reaction (AR)',
+              date: arDateStr,
+              price: arLow,
+              confidence: 0.75
+            });
+            supportLevels.push({ price: arLow, strength: 2, index: arIdx });
+            // AR low establishes/refines TR bottom for distribution
+            if (!trSupport || arLow < trSupport) {
+              trSupport = arLow;
+            }
           }
         }
       }
@@ -313,11 +324,12 @@ export function analyzeWyckoff(symbol, stockChart, indexChart = null, sensitivit
       // STRUCTURAL CHECK: Spring is an accumulation event — price must be in a DEPRESSED range.
       // Use absolute price position in full data range (immune to MA convergence).
       // A stock in the top 65% of its range should not generate Springs.
-      if (i > 30) {
+      // Fix: Spring requires prior SC or established TR support (trSupport !== null)
+      // to ensure we are in an accumulation context, not a random dip.
+      if (i > 30 && trSupport !== null) {
         const pricePos = (close - yearLow) / yearRange;
         if (pricePos < 0.65) {
-          // Prefer TR support established by SC/ST events; fall back to rolling min only if no TR
-          const activeSupport = trSupport !== null ? trSupport : Math.min(...dfLows.slice(i - 30, i));
+          const activeSupport = trSupport;
           
           // Spring: price briefly breaks below TR support but closes back above it
           const brokeSupport = low < activeSupport;
