@@ -99,6 +99,7 @@ export const TRANSLATIONS = {
     // Wyckoff Translations
     wyckoffMethod: "Wyckoff 量价分析",
     classicMethod: "经典量化扫描",
+    wyckoffMacdMethod: "Wyckoff + MACD 复合策略",
     analysisMethodLabel: "量化分析方法论",
     wyckoffPhase: "Wyckoff 阶段判定",
     wyckoffEvents: "检测到的 Wyckoff 事件",
@@ -264,6 +265,7 @@ export const TRANSLATIONS = {
     // Wyckoff Translations
     wyckoffMethod: "Wyckoff Price-Volume",
     classicMethod: "Classic Quant Scan",
+    wyckoffMacdMethod: "Wyckoff + MACD Strategy",
     analysisMethodLabel: "Analysis Methodology",
     wyckoffPhase: "Wyckoff Phase",
     wyckoffEvents: "Detected Wyckoff Events",

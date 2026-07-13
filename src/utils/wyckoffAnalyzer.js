@@ -847,3 +847,303 @@ export function analyzeWyckoff(symbol, stockChart, indexChart = null, sensitivit
     return { error: `Wyckoff analysis failed: ${err.message}` };
   }
 }
+
+// EMA Helper for MACD calculation
+function getEMA(arr, period) {
+  const ema = new Array(arr.length).fill(null);
+  if (arr.length < period) return ema;
+
+  let sum = 0;
+  for (let i = 0; i < period; i++) {
+    sum += arr[i];
+  }
+  let prevEma = sum / period;
+  ema[period - 1] = prevEma;
+
+  const k = 2 / (period + 1);
+  for (let i = period; i < arr.length; i++) {
+    const curEma = arr[i] * k + prevEma * (1 - k);
+    ema[i] = curEma;
+    prevEma = curEma;
+  }
+  return ema;
+}
+
+// MACD Helper: Computes MACD line, Signal line, and Histogram
+function getMACD(closes, fastPeriod = 12, slowPeriod = 26, signalPeriod = 9) {
+  const fastEma = getEMA(closes, fastPeriod);
+  const slowEma = getEMA(closes, slowPeriod);
+
+  const macdLine = new Array(closes.length).fill(null);
+  for (let i = 0; i < closes.length; i++) {
+    if (fastEma[i] !== null && slowEma[i] !== null) {
+      macdLine[i] = fastEma[i] - slowEma[i];
+    }
+  }
+
+  const firstValidIndex = macdLine.findIndex(x => x !== null);
+  const signalLine = new Array(closes.length).fill(null);
+  const hist = new Array(closes.length).fill(null);
+
+  if (firstValidIndex !== -1) {
+    const validMacd = macdLine.slice(firstValidIndex);
+    const validSignal = getEMA(validMacd, signalPeriod);
+
+    for (let i = 0; i < validSignal.length; i++) {
+      const targetIdx = firstValidIndex + i;
+      signalLine[targetIdx] = validSignal[i];
+      if (macdLine[targetIdx] !== null && signalLine[targetIdx] !== null) {
+        hist[targetIdx] = macdLine[targetIdx] - signalLine[targetIdx];
+      }
+    }
+  }
+
+  return { macdLine, signalLine, hist };
+}
+
+// Helper to detect MACD vs Price divergences over the last 40 days
+function detectMACDDivergences(closes, macdLine) {
+  const N = closes.length;
+  let bullishDivergence = false;
+  let bearishDivergence = false;
+
+  const isLocalMin = (i) => closes[i] < closes[i - 1] && closes[i] < closes[i + 1];
+  const isLocalMax = (i) => closes[i] > closes[i - 1] && closes[i] > closes[i + 1];
+
+  const localMins = [];
+  const localMaxs = [];
+
+  const startIdx = Math.max(1, N - 40);
+  const endIdx = N - 2;
+
+  for (let i = startIdx; i <= endIdx; i++) {
+    if (isLocalMin(i) && macdLine[i] !== null && macdLine[i] !== undefined) {
+      localMins.push({ index: i, price: closes[i], macd: macdLine[i] });
+    }
+    if (isLocalMax(i) && macdLine[i] !== null && macdLine[i] !== undefined) {
+      localMaxs.push({ index: i, price: closes[i], macd: macdLine[i] });
+    }
+  }
+
+  // Check bullish divergence (lower price low, higher MACD low)
+  if (localMins.length >= 2) {
+    const m1 = localMins[localMins.length - 2];
+    const m2 = localMins[localMins.length - 1];
+    if (m2.price < m1.price && m2.macd > m1.macd && (m2.index - m1.index) >= 4) {
+      bullishDivergence = true;
+    }
+  }
+
+  // Check bearish divergence (higher price high, lower MACD high)
+  if (localMaxs.length >= 2) {
+    const h1 = localMaxs[localMaxs.length - 2];
+    const h2 = localMaxs[localMaxs.length - 1];
+    if (h2.price > h1.price && h2.macd < h1.macd && (h2.index - h1.index) >= 4) {
+      bearishDivergence = true;
+    }
+  }
+
+  return { bullishDivergence, bearishDivergence };
+}
+
+/**
+ * Wyckoff + MACD Combined Strategy Analyzer
+ */
+export function analyzeWyckoffMacd(symbol, stockChart, indexChart = null, sensitivity = 0.3) {
+  try {
+    const result = analyzeWyckoff(symbol, stockChart, indexChart, sensitivity);
+    if (result.error) return result;
+
+    const N = result.chart_history.length;
+    if (N < 26) {
+      return { ...result, error: "Insufficient data points for MACD (Need at least 26 days)" };
+    }
+
+    const closes = result.chart_history.map(x => x.close);
+    const { macdLine, signalLine, hist } = getMACD(closes);
+    const { bullishDivergence, bearishDivergence } = detectMACDDivergences(closes, macdLine);
+
+    // Crossovers in the last 5 days
+    let recentBullishCross = false;
+    let recentBearishCross = false;
+    let recentZeroCrossUp = false;
+    let recentZeroCrossDown = false;
+
+    const checkLen = Math.min(5, N - 1);
+    for (let i = N - checkLen; i < N; i++) {
+      if (macdLine[i] !== null && signalLine[i] !== null && macdLine[i - 1] !== null && signalLine[i - 1] !== null) {
+        if (macdLine[i] > signalLine[i] && macdLine[i - 1] <= signalLine[i - 1]) {
+          recentBullishCross = true;
+        }
+        if (macdLine[i] < signalLine[i] && macdLine[i - 1] >= signalLine[i - 1]) {
+          recentBearishCross = true;
+        }
+      }
+      if (macdLine[i] !== null && macdLine[i - 1] !== null) {
+        if (macdLine[i] > 0 && macdLine[i - 1] <= 0) {
+          recentZeroCrossUp = true;
+        }
+        if (macdLine[i] < 0 && macdLine[i - 1] >= 0) {
+          recentZeroCrossDown = true;
+        }
+      }
+    }
+
+    const latestMacd = macdLine[N - 1];
+    const latestSignal = signalLine[N - 1];
+    const latestHist = hist[N - 1];
+
+    let phase = result.phase;
+    let confidence = result.phase_confidence;
+    let macdInsightZh = "";
+    let macdInsightEn = "";
+
+    const latestVolRatio = result.vol_ratio;
+    const isHighVolume = latestVolRatio > 1.3;
+    const isBullishMacd = latestMacd > latestSignal;
+
+    if (phase === 'accumulation') {
+      if (isBullishMacd || bullishDivergence) {
+        confidence += 0.15;
+        const volTextZh = isHighVolume ? "放量" : "温和";
+        const volTextEn = isHighVolume ? "high-volume" : "moderate-volume";
+        const typeTextZh = recentBullishCross ? `形成${volTextZh}金叉` : "处于金叉多头维持状态";
+        const typeTextEn = recentBullishCross ? `formed a ${volTextEn} golden cross` : "remains in a sustained bullish golden cross state";
+
+        // Fix: When both divergence AND golden cross coexist, mention both signals
+        if (bullishDivergence && isBullishMacd) {
+          macdInsightZh = `\n\n📊 【MACD 辅助确认】：双重底部信号共振！检测到 MACD 底背离 + ${typeTextZh}。在 Wyckoff 吸筹/筑底期，两者同时出现意味着卖压彻底衰竭、买盘力量强势介入，是极高置信度的底部确认，突破概率显著提升。`;
+          macdInsightEn = `\n\n📊 [MACD Confirmation]: DUAL bullish signal resonance! A MACD bullish divergence AND ${typeTextEn} were detected simultaneously. In the Wyckoff Accumulation phase, this combination strongly confirms selling exhaustion and buyer control, significantly increasing breakout probability.`;
+        } else if (bullishDivergence) {
+          macdInsightZh = `\n\n📊 【MACD 辅助确认】：检测到 MACD 底背离（价格创新低但MACD未创新低）。在 Wyckoff 吸筹/筑底期，底背离显示卖压衰竭且多头动能正在积蓄，与底部支撑形成共振，增大筑底成功概率。`;
+          macdInsightEn = `\n\n📊 [MACD Confirmation]: A MACD bullish divergence was detected (price made lower low but MACD did not). In the Wyckoff Accumulation phase, this signals seller exhaustion and building buyer momentum, resonating with the support base.`;
+        } else {
+          macdInsightZh = `\n\n📊 【MACD 辅助确认】：检测到 MACD ${typeTextZh}。在 Wyckoff 吸筹/筑底期，MACD 金叉显示卖压衰竭且短期买盘力量占优，这与底部支撑形成多头共振，增大了筑底成功及向上突破的概率。`;
+          macdInsightEn = `\n\n📊 [MACD Confirmation]: MACD ${typeTextEn}. In the Wyckoff Accumulation phase, this signals exhaustion of selling pressure and emerging buyers, providing bullish resonance with the support floor and increasing the breakout probability.`;
+        }
+      } else {
+        confidence -= 0.08;
+        const aboveZero = latestMacd > 0;
+        macdInsightZh = `\n\n📊 【MACD 辅助确认】：MACD 双线目前处于死叉状态（DIF < DEA），运行于零轴${aboveZero ? '上方（多头区域，但动能减弱）' : '下方（空头区域）'}，表明短期空头动能仍占主导，筑底区间仍需震荡整理，耐心等待金叉信号。`;
+        macdInsightEn = `\n\n📊 [MACD Confirmation]: MACD lines are currently in a bearish dead-cross (DIF < DEA), trading ${aboveZero ? 'above the zero line but losing bullish momentum' : 'below the zero line in bearish territory'}, indicating short-term downward momentum still dominates. The accumulation range requires further consolidation.`;
+      }
+    } else if (phase === 'markup') {
+      if (recentBearishCross || !isBullishMacd) {
+        confidence -= 0.12;
+        macdInsightZh = `\n\n📊 【MACD 辅助确认】：警告：MACD 刚刚或已处于死叉空头状态（DIF < DEA）。虽然处于上涨拉升主升浪中，但死叉状态警示短期面临获利盘回吐或上升斜率放缓，建议防范震荡回调，关注支撑位支撑力度。`;
+        macdInsightEn = `\n\n📊 [MACD Confirmation]: WARNING: MACD has recently crossed or is currently in a bearish dead-cross state (DIF < DEA). Although the stock remains in a structural markup trend, the dead-cross alerts to short-term profit-taking or consolidation. Manage risk and watch key support levels.`;
+      } else if (isBullishMacd && latestMacd > 0) {
+        confidence += 0.10;
+        macdInsightZh = `\n\n📊 【MACD 辅助确认】：MACD 运行于零轴上方且维持金叉多头排列（DIF > DEA），直观确认了拉升趋势（主升浪）中的强劲上涨动能，趋势延续性良好。`;
+        macdInsightEn = `\n\n📊 [MACD Confirmation]: MACD remains above the zero axis with a sustained bullish golden cross (DIF > DEA), confirming robust upward momentum in the Markup phase and supporting trend continuation.`;
+      } else if (isBullishMacd && latestMacd <= 0) {
+        // Fix: golden cross but still below zero — early stage of markup recovery from oversold
+        confidence += 0.05;
+        macdInsightZh = `\n\n📊 【MACD 辅助确认】：MACD 刚形成金叉（DIF > DEA），但 DIF 仍运行于零轴下方，说明主升浪处于从超跌区域复苏的早期阶段，多头力量正在积聚但尚未完全占主导，等待 DIF 站上零轴后确认趋势延续。`;
+        macdInsightEn = `\n\n📊 [MACD Confirmation]: MACD has formed a golden cross (DIF > DEA), but DIF remains below the zero line, indicating an early-stage recovery from oversold levels. Bullish momentum is building but not yet dominant. Wait for DIF to cross above zero to confirm the markup continuation.`;
+      } else {
+        // isBullishMacd=false, but no recentBearishCross either — momentum flat
+        macdInsightZh = `\n\n📊 【MACD 辅助确认】：MACD 动能表现持平，红绿柱处于收缩状态，多空双方在当前位置力量较为均衡，关注成交量是否重新放大配合拉升。`;
+        macdInsightEn = `\n\n📊 [MACD Confirmation]: MACD momentum is flat with contracting histogram bars, reflecting a temporary balance of power within the markup trend. Watch for volume expansion to trigger the next leg.`;
+      }
+    } else if (phase === 'distribution') {
+      // Fix: Separate bearishDivergence from dead-cross to avoid text mismatch when golden cross + divergence coexist
+      if (bearishDivergence && !isBullishMacd) {
+        // Strongest bearish signal: both dead-cross AND top divergence
+        confidence += 0.18;
+        macdInsightZh = `\n\n📊 【MACD 辅助确认】：双重顶部信号共振！检测到 MACD 顶背离 + 死叉空头状态。在 Wyckoff 高位派发区，两者同时出现强烈印证了买方力量彻底衰竭、主力出货意志坚定，下行风险极高。`;
+        macdInsightEn = `\n\n📊 [MACD Confirmation]: DUAL bearish signal resonance! A MACD bearish divergence AND dead-cross state were detected simultaneously. In the Wyckoff Distribution phase, this strongly confirms buying exhaustion and aggressive institutional supply dumping. Downside risk is extreme.`;
+      } else if (bearishDivergence) {
+        // Bearish divergence exists but MACD still in golden cross — early distribution warning
+        confidence += 0.10;
+        macdInsightZh = `\n\n📊 【MACD 辅助确认】：检测到 MACD 顶背离（价格创新高但MACD未创新高），这是高位多头衰竭的早期警告。尽管 MACD 仍维持金叉，顶背离暗示上涨动能已在衰减，宜谨慎对待高位追涨，逐步锁定利润。`;
+        macdInsightEn = `\n\n📊 [MACD Confirmation]: A MACD bearish divergence was detected (price made higher high but MACD did not), an early warning of buying exhaustion at highs. Although MACD remains in a golden cross, the divergence signals weakening upward momentum. Reduce exposure gradually.`;
+      } else if (!isBullishMacd) {
+        // Pure dead-cross without divergence
+        confidence += 0.12;
+        macdInsightZh = `\n\n📊 【MACD 辅助确认】：MACD 处于死叉空头状态（DIF < DEA）。在 Wyckoff 高位派发区，死叉印证了买方力量的极度匮乏与多头衰竭，主力出货迹象十分明确，强烈建议防范下行风险。`;
+        macdInsightEn = `\n\n📊 [MACD Confirmation]: MACD is in a bearish dead-cross state (DIF < DEA). In the Wyckoff Distribution phase, this confirms buying exhaustion and institutional supply dumping. Downside risk is extremely high; capital preservation is strongly advised.`;
+      } else {
+        // Golden cross, no divergence — mildest distribution warning
+        confidence -= 0.05;
+        macdInsightZh = `\n\n📊 【MACD 辅助确认】：MACD 双线虽维持金叉多头状态，但高位筹码松动且红柱呈收缩趋势，表明上攻动能正在衰减，宜分批减仓，切勿盲目追高。`;
+        macdInsightEn = `\n\n📊 [MACD Confirmation]: Although MACD lines remain in a golden cross, contracting bullish histogram bars at high levels indicate weakening upward momentum. Reduce exposure on strength and do not chase.`;
+      }
+    } else if (phase === 'markdown') {
+      if (bullishDivergence) {
+        confidence -= 0.10;
+        macdInsightZh = `\n\n📊 【MACD 辅助确认】：警示：价格仍在破位下行，但 MACD 已出现底背离（超跌）。说明空头抛压在边际递减，可密切关注后续是否出现放量卖出高潮(SC)或二次测试(ST)以确认筑底。`;
+        macdInsightEn = `\n\n📊 [MACD Confirmation]: NOTE: Price is still sliding, but a MACD bullish divergence has formed at oversold levels. This suggests selling pressure is diminishing at the margin.`;
+      } else if (isBullishMacd) {
+        confidence -= 0.03; // Slightly reduce downward confidence due to temporary bounce
+        macdInsightZh = `\n\n📊 【MACD 辅助确认】：MACD 在零轴下方超跌区域形成金叉（DIF > DEA），表明价格在连续下跌后短期有反弹修正的诉求。但由于大趋势处于 Wyckoff 破位下行主干，此金叉大概率仅为技术性反弹，谨慎追高。`;
+        macdInsightEn = `\n\n📊 [MACD Confirmation]: MACD formed a golden cross (DIF > DEA) in oversold territory below the zero line, reflecting a short-term need for a technical rebound. However, since the primary trend is a structural markdown, exercise caution as this is likely temporary.`;
+      } else {
+        confidence += 0.10;
+        macdInsightZh = `\n\n📊 【MACD 辅助确认】：MACD 运行于零轴下方极弱空头区间（DIF < DEA），且处于空头死叉发散状态，主跌浪空头动能仍在充分释放，无任何企稳迹象，切勿盲目抄底。`;
+        macdInsightEn = `\n\n📊 [MACD Confirmation]: MACD is trading deeply below the zero line in a bearish dead-cross state (DIF < DEA) with expanding bearish alignment. Downward momentum is in full force; do not attempt to catch falling knives.`;
+      }
+    } else {
+      if (isBullishMacd) {
+        if (recentBullishCross) {
+          macdInsightZh = `\n\n📊 【MACD 辅助确认】：MACD 刚刚在低位形成金叉，多头动能有所抬头，有助于价格向上突破震荡区间上轨。`;
+          macdInsightEn = `\n\n📊 [MACD Confirmation]: MACD has just formed a low-level golden cross, indicating rising bullish momentum which may assist in a breakout above the consolidation range resistance.`;
+        } else {
+          macdInsightZh = `\n\n📊 【MACD 辅助确认】：MACD 处于金叉多头维持状态（DIF > DEA），表明区间内的短期反弹动能较强，关注是否能带量挑战区间上轨。`;
+          macdInsightEn = `\n\n📊 [MACD Confirmation]: MACD remains in a bullish golden cross state (DIF > DEA), showing strong short-term upward momentum within the range. Watch for a test of the range resistance.`;
+        }
+      } else {
+        if (recentBearishCross) {
+          macdInsightZh = `\n\n📊 【MACD 辅助确认】：MACD 刚刚在高位形成死叉，短期动能转空，警惕震荡区间下轨支撑受测试。`;
+          macdInsightEn = `\n\n📊 [MACD Confirmation]: MACD has just formed an upper-level dead-cross. Short-term momentum is shifting to the downside; watch for a retest of the range support.`;
+        } else {
+          const macdDiff = Math.abs(latestMacd - latestSignal);
+          const maxMacdVal = Math.max(...macdLine.filter(x => x !== null).map(Math.abs)) || 1;
+          const isPassivated = (macdDiff / maxMacdVal) < 0.03;
+
+          if (isPassivated) {
+            macdInsightZh = `\n\n📊 【MACD 辅助确认】：MACD 双线粘合，指标处于钝化状态，说明市场正在进行无趋势的蓄势整理，静待方向突破。`;
+            macdInsightEn = `\n\n📊 [MACD Confirmation]: MACD lines are flat and entangled, reflecting pure range-bound consolidation. Wait for a decisive price breakout to establish direction.`;
+          } else {
+            macdInsightZh = `\n\n📊 【MACD 辅助确认】：MACD 处于死叉空头维持状态（DIF < DEA），短期整理动能偏弱，震荡筑底中需防范价格向区间下轨回落。`;
+            macdInsightEn = `\n\n📊 [MACD Confirmation]: MACD remains in a bearish dead-cross state (DIF < DEA), reflecting weak short-term momentum. Price may drift toward the lower boundary of the range.`;
+          }
+        }
+      }
+    }
+
+    confidence = parseFloat(Math.min(0.98, Math.max(0.3, confidence)).toFixed(2));
+
+    const chartHistoryWithMacd = result.chart_history.map((day, idx) => ({
+      ...day,
+      macd: macdLine[idx] !== null ? parseFloat(macdLine[idx].toFixed(4)) : null,
+      signal: signalLine[idx] !== null ? parseFloat(signalLine[idx].toFixed(4)) : null,
+      hist: hist[idx] !== null ? parseFloat(hist[idx].toFixed(4)) : null
+    }));
+
+    return {
+      ...result,
+      phase_confidence: confidence,
+      wyckoff_insight_zh: result.wyckoff_insight_zh + macdInsightZh,
+      wyckoff_insight_en: result.wyckoff_insight_en + macdInsightEn,
+      chart_history: chartHistoryWithMacd,
+      macd: {
+        latest_macd: latestMacd !== null ? parseFloat(latestMacd.toFixed(4)) : null,
+        latest_signal: latestSignal !== null ? parseFloat(latestSignal.toFixed(4)) : null,
+        latest_hist: latestHist !== null ? parseFloat(latestHist.toFixed(4)) : null,
+        bullish_divergence: bullishDivergence,
+        bearish_divergence: bearishDivergence,
+        recent_bullish_cross: recentBullishCross,
+        recent_bearish_cross: recentBearishCross,
+        recent_zero_cross_up: recentZeroCrossUp,
+        recent_zero_cross_down: recentZeroCrossDown
+      }
+    };
+  } catch (err) {
+    console.error('Wyckoff MACD Analysis Error:', err);
+    return { error: `Wyckoff MACD analysis failed: ${err.message}` };
+  }
+}
+
+
+

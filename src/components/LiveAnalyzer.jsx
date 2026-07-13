@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { getT, translateInsight } from '../utils/translations';
 import { analyzeStockJS, calculateSentimentScore } from '../utils/stockAnalyzer';
-import { analyzeWyckoff } from '../utils/wyckoffAnalyzer';
+import { analyzeWyckoff, analyzeWyckoffMacd } from '../utils/wyckoffAnalyzer';
 
 export default function LiveAnalyzer({ globalData, lang, theme }) {
   const t = getT(lang);
@@ -54,6 +54,13 @@ export default function LiveAnalyzer({ globalData, lang, theme }) {
       let analysis;
       if (analysisMethod === 'wyckoff') {
         analysis = analyzeWyckoff(
+          currentCleanSymbol,
+          cachedStockChart,
+          cachedIndexChart,
+          sensitivity
+        );
+      } else if (analysisMethod === 'wyckoff_macd') {
+        analysis = analyzeWyckoffMacd(
           currentCleanSymbol,
           cachedStockChart,
           cachedIndexChart,
@@ -235,14 +242,9 @@ export default function LiveAnalyzer({ globalData, lang, theme }) {
       chartData = chartData.slice(-180);
     }
     
-    const closes = chartData.map(d => d.close);
-    const pricesToBound = [...closes];
-    if (resultData.support_level !== null && resultData.support_level !== undefined) {
-      pricesToBound.push(resultData.support_level);
-    }
-    if (resultData.resistance_level !== null && resultData.resistance_level !== undefined) {
-      pricesToBound.push(resultData.resistance_level);
-    }
+    const highs = chartData.map(d => d.high);
+    const lows = chartData.map(d => d.low);
+    const pricesToBound = [...highs, ...lows];
 
     const zoomCount = chartZoomRange === '30d' ? 30 : chartZoomRange === '90d' ? 90 : chartZoomRange === '180d' ? 180 : resultData.chart_history.length;
     const startIndex = Math.max(0, resultData.chart_history.length - zoomCount);
@@ -259,17 +261,20 @@ export default function LiveAnalyzer({ globalData, lang, theme }) {
     const maxPrice = Math.max(...pricesToBound) * 1.03;
     const priceDiff = maxPrice - minPrice || 1;
 
+    const showMacd = analysisMethod === 'wyckoff_macd';
     const width = 600;
-    const height = 200;
+    const height = showMacd ? 290 : 200;
     const paddingLeft = 35;
     const paddingRight = 10;
     const paddingTop = 25; // leave room for labels
     const paddingBottom = 20;
 
+    const priceChartHeight = showMacd ? 180 : 200;
+
     const getX = (index) => paddingLeft + (index / (chartData.length - 1)) * (width - paddingLeft - paddingRight);
     const getY = (price) => {
       if (price === null || price === undefined) return null;
-      return paddingTop + ((maxPrice - price) / priceDiff) * (height - paddingTop - paddingBottom);
+      return paddingTop + ((maxPrice - price) / priceDiff) * (priceChartHeight - paddingTop - paddingBottom);
     };
 
     const buildPath = (key) => {
@@ -293,6 +298,9 @@ export default function LiveAnalyzer({ globalData, lang, theme }) {
     // Support / Resistance Y-coordinates
     const supportY = getY(resultData.support_level);
     const resistanceY = getY(resultData.resistance_level);
+
+    const isSupportVisible = supportY !== null && supportY >= paddingTop && supportY <= (priceChartHeight - paddingBottom);
+    const isResistanceVisible = resistanceY !== null && resistanceY >= paddingTop && resistanceY <= (priceChartHeight - paddingBottom);
 
     return (
       <div style={{ position: 'relative' }}>
@@ -326,7 +334,7 @@ export default function LiveAnalyzer({ globalData, lang, theme }) {
           })}
 
           {/* Support and Resistance Horizontal lines */}
-          {supportY !== null && (
+          {isSupportVisible && (
             <line
               x1={paddingLeft}
               y1={supportY}
@@ -338,7 +346,7 @@ export default function LiveAnalyzer({ globalData, lang, theme }) {
               title="Support Line"
             />
           )}
-          {resistanceY !== null && (
+          {isResistanceVisible && (
             <line
               x1={paddingLeft}
               y1={resistanceY}
@@ -352,21 +360,91 @@ export default function LiveAnalyzer({ globalData, lang, theme }) {
           )}
 
           {/* Support / Resistance Labels */}
-          {supportY !== null && (
+          {isSupportVisible && (
             <text x={width - paddingRight - 5} y={supportY - 4} textAnchor="end" fill="var(--green, #2ecc71)" fontSize="7" fontWeight="bold">
               Sup: ${resultData.support_level}
             </text>
           )}
-          {resistanceY !== null && (
+          {isResistanceVisible && (
             <text x={width - paddingRight - 5} y={resistanceY + 10} textAnchor="end" fill="var(--red, #e74c3c)" fontSize="7" fontWeight="bold">
               Res: ${resultData.resistance_level}
             </text>
           )}
 
-          {/* Chart paths */}
-          {ma60Path && <path d={ma60Path} fill="none" stroke="#9b59b6" strokeWidth="1" strokeDasharray="2,2" />}
-          {ma20Path && <path d={ma20Path} fill="none" stroke="#e74c3c" strokeWidth="1" />}
-          {closePath && <path d={closePath} fill="none" stroke="var(--text-1, #fff)" strokeWidth="1.8" />}
+          {/* Volume Overlay (drawn in background) */}
+          {(() => {
+            const maxVol = Math.max(...chartData.map(d => d.volume)) || 1;
+            const maxVolHeight = 25; // max volume height 25px
+            const volScale = maxVolHeight / maxVol;
+            const barWidth = Math.max(1, (width - paddingLeft - paddingRight) / chartData.length - 1.5);
+            
+            return chartData.map((d, i) => {
+              const x = getX(i);
+              const barHeight = d.volume * volScale;
+              const yPos = priceChartHeight - paddingBottom - barHeight;
+              const isBull = d.close >= d.open;
+              const volColor = isBull ? 'rgba(46, 204, 113, 0.12)' : 'rgba(231, 76, 60, 0.12)';
+              
+              return (
+                <rect
+                  key={`vol-overlay-rect-${i}`}
+                  x={x - barWidth / 2}
+                  y={yPos}
+                  width={barWidth}
+                  height={barHeight}
+                  fill={volColor}
+                  pointerEvents="none"
+                />
+              );
+            });
+          })()}
+
+          {/* Candlesticks (K-Line) */}
+          {(() => {
+            const candleWidth = Math.max(1.8, (width - paddingLeft - paddingRight) / chartData.length - 2);
+            
+            return chartData.map((d, i) => {
+              const x = getX(i);
+              const yOpen = getY(d.open);
+              const yClose = getY(d.close);
+              const yHigh = getY(d.high);
+              const yLow = getY(d.low);
+              
+              const isBull = d.close >= d.open;
+              const color = isBull ? 'var(--green, #2ecc71)' : 'var(--red, #e74c3c)';
+              const topBody = Math.min(yOpen, yClose);
+              const botBody = Math.max(yOpen, yClose);
+              const bodyHeight = Math.max(1, botBody - topBody);
+              
+              return (
+                <g key={`candle-g-${i}`}>
+                  {/* Shadow Line (Wicks) */}
+                  <line
+                    x1={x}
+                    y1={yHigh}
+                    x2={x}
+                    y2={yLow}
+                    stroke={color}
+                    strokeWidth="1.2"
+                  />
+                  {/* Candle Body */}
+                  <rect
+                    x={x - candleWidth / 2}
+                    y={topBody}
+                    width={candleWidth}
+                    height={bodyHeight}
+                    fill={color}
+                    stroke={color}
+                    strokeWidth="0.5"
+                  />
+                </g>
+              );
+            });
+          })()}
+
+          {/* Moving Averages overlaid on top of candlesticks */}
+          {ma60Path && <path d={ma60Path} fill="none" stroke="#9b59b6" strokeWidth="1.2" strokeDasharray="2,2" />}
+          {ma20Path && <path d={ma20Path} fill="none" stroke="#e74c3c" strokeWidth="1.2" />}
 
           {/* Event Annotations on Chart */}
           {chartData.map((d, i) => {
@@ -480,6 +558,121 @@ export default function LiveAnalyzer({ globalData, lang, theme }) {
               />
             );
           })}
+
+          {/* MACD Subplot */}
+          {showMacd && (() => {
+            const macdVals = chartData.map(d => d.macd).filter(v => v !== null && v !== undefined);
+            const signalVals = chartData.map(d => d.signal).filter(v => v !== null && v !== undefined);
+            const histVals = chartData.map(d => d.hist).filter(v => v !== null && v !== undefined);
+            
+            const allMacdVals = [...macdVals, ...signalVals, ...histVals];
+            const maxMacdAbs = allMacdVals.length > 0 ? Math.max(...allMacdVals.map(Math.abs)) : 1;
+            
+            // MACD area: Y from 210 to 270, center zero line is Y = 240
+            const macdCenterY = 240;
+            const macdMaxHeight = 25; // max amplitude of 25px
+            const macdScale = macdMaxHeight / (maxMacdAbs || 1);
+
+            // Path generator for MACD Line / Signal Line
+            const buildSubPath = (key) => {
+              let dStr = '';
+              let first = true;
+              for (let i = 0; i < chartData.length; i++) {
+                const val = chartData[i][key];
+                if (val !== null && val !== undefined) {
+                  const xVal = getX(i);
+                  const yVal = macdCenterY - val * macdScale;
+                  dStr += `${first ? 'M' : 'L'} ${xVal} ${yVal} `;
+                  first = false;
+                }
+              }
+              return dStr;
+            };
+
+            const macdPath = buildSubPath('macd');
+            const signalPath = buildSubPath('signal');
+            const barWidth = Math.max(1.2, (width - paddingLeft - paddingRight) / chartData.length - 1.5);
+
+            return (
+              <g>
+                {/* Y Axis line / divider */}
+                <line
+                  x1={paddingLeft}
+                  y1={195}
+                  x2={width - paddingRight}
+                  y2={195}
+                  stroke="var(--chart-grid)"
+                  strokeWidth="0.8"
+                />
+
+                {/* Sub-chart Title */}
+                <text x={paddingLeft} y={206} fill="var(--text-2)" fontSize="7" fontWeight="bold">
+                  MACD (12, 26, 9)
+                </text>
+
+                {/* Zero Center Line */}
+                <line
+                  x1={paddingLeft}
+                  y1={macdCenterY}
+                  x2={width - paddingRight}
+                  y2={macdCenterY}
+                  stroke="var(--chart-grid)"
+                  strokeDasharray="2,2"
+                  strokeWidth="0.6"
+                />
+
+                {/* Histogram Bars */}
+                {chartData.map((d, i) => {
+                  if (d.hist === null || d.hist === undefined) return null;
+                  const x = getX(i);
+                  const yVal = macdCenterY - d.hist * macdScale;
+                  const isBullHist = d.hist >= 0;
+                  
+                  return (
+                    <rect
+                      key={`macd-hist-rect-${i}`}
+                      x={x - barWidth / 2}
+                      y={isBullHist ? yVal : macdCenterY}
+                      width={barWidth}
+                      height={Math.max(0.5, Math.abs(d.hist * macdScale))}
+                      fill={isBullHist ? 'rgba(46, 204, 113, 0.7)' : 'rgba(231, 76, 60, 0.7)'}
+                    />
+                  );
+                })}
+
+                {/* MACD Line */}
+                {macdPath && (
+                  <path
+                    d={macdPath}
+                    fill="none"
+                    stroke="var(--cyan, #63b3ed)"
+                    strokeWidth="1.2"
+                  />
+                )}
+
+                {/* Signal Line */}
+                {signalPath && (
+                  <path
+                    d={signalPath}
+                    fill="none"
+                    stroke="var(--orange, #ff9f43)"
+                    strokeWidth="1.2"
+                  />
+                )}
+
+                {/* Label values at max and min and zero */}
+                <text x={paddingLeft - 5} y={macdCenterY + 3} textAnchor="end" fill="var(--text-3)" fontSize="6">
+                  0.00
+                </text>
+                <text x={paddingLeft - 5} y={macdCenterY - macdMaxHeight + 3} textAnchor="end" fill="var(--text-3)" fontSize="6">
+                  +{maxMacdAbs.toFixed(2)}
+                </text>
+                <text x={paddingLeft - 5} y={macdCenterY + macdMaxHeight + 3} textAnchor="end" fill="var(--text-3)" fontSize="6">
+                  -{maxMacdAbs.toFixed(2)}
+                </text>
+              </g>
+            );
+          })()}
         </svg>
 
         {/* Tooltip Overlay */}
@@ -573,12 +766,32 @@ export default function LiveAnalyzer({ globalData, lang, theme }) {
             <span style={{ display: 'inline-block', width: '8px', height: '1px', borderTop: '1px dashed var(--red, #e74c3c)' }} />
             {lang === 'zh' ? '阻力位' : 'Resistance'}
           </span>
+          {showMacd && (
+            <>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '3px', color: 'var(--cyan, #63b3ed)' }}>
+                <span style={{ display: 'inline-block', width: '8px', height: '2px', backgroundColor: 'var(--cyan, #63b3ed)' }} />
+                MACD
+              </span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '3px', color: 'var(--orange, #ff9f43)' }}>
+                <span style={{ display: 'inline-block', width: '8px', height: '2px', backgroundColor: 'var(--orange, #ff9f43)' }} />
+                Signal
+              </span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '3px', color: 'var(--green, #2ecc71)' }}>
+                <span style={{ display: 'inline-block', width: '8px', height: '4px', backgroundColor: 'rgba(46, 204, 113, 0.7)' }} />
+                {lang === 'zh' ? '能量柱(多头)' : 'Hist (Bull)'}
+              </span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '3px', color: 'var(--red, #e74c3c)' }}>
+                <span style={{ display: 'inline-block', width: '8px', height: '4px', backgroundColor: 'rgba(231, 76, 60, 0.7)' }} />
+                {lang === 'zh' ? '能量柱(空头)' : 'Hist (Bear)'}
+              </span>
+            </>
+          )}
         </div>
       </div>
     );
   };
 
-  const isWyckoffReady = analysisMethod === 'wyckoff' && result && result.phase !== undefined;
+  const isWyckoffReady = (analysisMethod === 'wyckoff' || analysisMethod === 'wyckoff_macd') && result && result.phase !== undefined;
   const isClassicReady = analysisMethod === 'classic' && result && result.phase === undefined;
 
   return (
@@ -789,10 +1002,26 @@ export default function LiveAnalyzer({ globalData, lang, theme }) {
                 >
                   {t('wyckoffMethod')}
                 </button>
+                <button
+                  onClick={() => setAnalysisMethod('wyckoff_macd')}
+                  style={{
+                    background: analysisMethod === 'wyckoff_macd' ? 'var(--cyan)' : 'transparent',
+                    color: analysisMethod === 'wyckoff_macd' ? '#fff' : 'var(--text-2)',
+                    border: 'none',
+                    borderRadius: '6px',
+                    padding: '0.45rem 1rem',
+                    fontSize: '0.85rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    transition: 'all 0.2s'
+                  }}
+                >
+                  {t('wyckoffMacdMethod')}
+                </button>
               </div>
             </div>
 
-            {analysisMethod === 'wyckoff' ? (
+            {(analysisMethod === 'wyckoff' || analysisMethod === 'wyckoff_macd') ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem' }}>
                   <span style={{ color: 'var(--text-2)' }}>
