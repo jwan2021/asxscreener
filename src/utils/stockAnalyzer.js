@@ -599,6 +599,9 @@ export function analyzeStockJS(symbol, stockChart, indexChart = null, trading_st
       zone = "neutral";
     }
 
+    const was_technically_bullish = is_momentum || is_accum || is_v_reversal;
+    const has_technical_weakness = chg_pct < 0 || chg_5d < 0 || latest.Close < latestMA20;
+
     // Bear signal allocation
     let bear_signal = null;
     let bear_zone = "neutral";
@@ -612,7 +615,7 @@ export function analyzeStockJS(symbol, stockChart, indexChart = null, trading_st
     } else if (breakdown_below_support) {
       bear_signal = "死亡交叉 ✗";
       bear_zone = "distribution_lite";
-    } else if (has_bad_news && (zone === "watch" || zone === "neutral")) {
+    } else if (has_bad_news && has_technical_weakness && !was_technically_bullish && (zone === "watch" || zone === "neutral")) {
       bear_signal = "利空共振 ↓";
       bear_zone = "distribution_lite";
     }
@@ -715,6 +718,11 @@ export function analyzeStockJS(symbol, stockChart, indexChart = null, trading_st
       bear_signal: bear_signal,
       bear_zone: bear_zone,
       liquidity_tag: liquidity_tag,
+      data_quality: {
+        status: N < 60 ? 'warning' : 'good',
+        message_zh: N < 60 ? '历史数据不足 60 天。MA60 指标已降级为 MA20，部分趋势判断可能不够准确。' : null,
+        message_en: N < 60 ? 'Less than 60 days of historical data available. MA60 has degraded to MA20; trend diagnosis might be less accurate.' : null
+      },
       chart_history: history30
     };
   } catch (err) {

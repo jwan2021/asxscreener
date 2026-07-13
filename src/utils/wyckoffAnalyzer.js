@@ -29,6 +29,51 @@ function getATR(highs, lows, closes, period = 14) {
   return getRollingMean(tr, period);
 }
 
+// Helper to calculate RSI (Wilder's Exponential Smoothing)
+function getRSI(prices, period = 14) {
+  const rsi = new Array(prices.length).fill(null);
+  if (prices.length < period + 1) return rsi;
+
+  const deltas = [];
+  for (let i = 1; i < prices.length; i++) {
+    deltas.push(prices[i] - prices[i - 1]);
+  }
+
+  let avgGain = 0;
+  let avgLoss = 0;
+  for (let j = 0; j < period; j++) {
+    const d = deltas[j];
+    if (d > 0) avgGain += d;
+    else avgLoss -= d;
+  }
+  avgGain /= period;
+  avgLoss /= period;
+
+  if (avgLoss === 0) {
+    rsi[period] = 100;
+  } else {
+    const rs = avgGain / avgLoss;
+    rsi[period] = 100 - (100 / (1 + rs));
+  }
+
+  for (let i = period + 1; i < prices.length; i++) {
+    const d = deltas[i - 1];
+    const currentGain = d > 0 ? d : 0;
+    const currentLoss = d < 0 ? -d : 0;
+
+    avgGain = (avgGain * (period - 1) + currentGain) / period;
+    avgLoss = (avgLoss * (period - 1) + currentLoss) / period;
+
+    if (avgLoss === 0) {
+      rsi[i] = 100;
+    } else {
+      const rs = avgGain / avgLoss;
+      rsi[i] = 100 - (100 / (1 + rs));
+    }
+  }
+  return rsi;
+}
+
 /**
  * Analyzes the price and volume data using Richard Wyckoff's methodology.
  * @param {string} symbol - Stock symbol
@@ -86,6 +131,7 @@ export function analyzeWyckoff(symbol, stockChart, indexChart = null, sensitivit
     const ma120 = N >= 120 ? getRollingMean(dfCloses, 120) : ma60;
 
     const atr = getATR(dfHighs, dfLows, dfCloses, 14);
+    const rsi = getRSI(dfCloses, 14);
     const avgVol20 = getRollingMean(dfVolumes, 20);
 
     // Full-range price position: immune to MA convergence issues
@@ -334,7 +380,7 @@ export function analyzeWyckoff(symbol, stockChart, indexChart = null, sensitivit
           // Spring: price briefly breaks below TR support but closes back above it
           const brokeSupport = low < activeSupport;
           const penetrationDepth = activeSupport > 0 ? (activeSupport - low) / activeSupport : 0;
-          const maxPenetration = 0.03 * sensFactor; // max 3% below support (scaled by sensitivity)
+          const maxPenetration = 0.03 * (1.5 - sensFactor); // max 3% below support (scaled by sensitivity)
           const recoveredQuickly = close > activeSupport && penetrationDepth < maxPenetration;
           if (brokeSupport && recoveredQuickly && close > open && volRatio > 0.8) {
             const isNotMarkdown = ma20[i] > ma60[i] || close > ma20[i];
@@ -366,7 +412,7 @@ export function analyzeWyckoff(symbol, stockChart, indexChart = null, sensitivit
           // UTAD: price briefly breaks above TR resistance but closes back below it
           const brokeResistance = high > activeResistance;
           const penetrationDepth = activeResistance > 0 ? (high - activeResistance) / activeResistance : 0;
-          const maxPenetration = 0.03 * sensFactor;
+          const maxPenetration = 0.03 * (1.5 - sensFactor); // max 3% above resistance (scaled by sensitivity)
           const rejectedQuickly = close < activeResistance && penetrationDepth < maxPenetration;
           if (brokeResistance && rejectedQuickly && close < open) {
             // In a strong uptrend, minor rejections are normal and not UTAD.
@@ -687,9 +733,6 @@ export function analyzeWyckoff(symbol, stockChart, indexChart = null, sensitivit
       } else if (evrStatus === 'bullish_divergence') {
         insightZh += ` 盘口显示明显的量价背离（有量无跌），表明买盘在当前位置支撑力度极强，突破在即。`;
         insightEn += ` Volume-price divergence shows heavy institutional buying absorbing all available sell orders near the support.`;
-      } else if (hasFailedSOWRecovery) {
-        insightZh += ` 近期弱势信号(SOW)确认失败，表明当前处于底部夯实期，筹码交换充分。`;
-        insightEn += ` A recent Sign of Weakness (SOW) failed to sustain momentum, confirming deep bottom consolidation and supply exhaustion.`;
       } else {
         insightZh += ` 二次测试(ST)期间成交量萎缩，说明抛压逐渐枯竭，建议关注后期放量冲出区间的机会。`;
         insightEn += ` Shrinking volume during tests confirms that selling pressure is drying up. Watch for a breakout on expanding volume.`;
@@ -772,6 +815,7 @@ export function analyzeWyckoff(symbol, stockChart, indexChart = null, sensitivit
       chg_pct: parseFloat((((dfCloses[N - 1] - dfCloses[N - 2]) / dfCloses[N - 2]) * 100).toFixed(2)),
       volume: `${(dfVolumes[N - 1] / 1e6).toFixed(2)}M`,
       vol_ratio: parseFloat((dfVolumes[N - 1] / (avgVol20[N - 1] || 1)).toFixed(2)),
+      rsi: rsi[N - 1] !== null ? parseFloat(rsi[N - 1].toFixed(1)) : null,
       support_level: finalSupport,
       resistance_level: finalResistance,
       phase: phase,
@@ -790,6 +834,11 @@ export function analyzeWyckoff(symbol, stockChart, indexChart = null, sensitivit
       wyckoff_insight_zh: insightZh,
       wyckoff_insight_en: insightEn,
       chart_annotations: chartAnnotations,
+      data_quality: {
+        status: N < 60 ? 'warning' : 'good',
+        message_zh: N < 60 ? '历史数据不足 60 天。MA60 指标已降级为 MA20，部分趋势判断可能不够准确。' : null,
+        message_en: N < 60 ? 'Less than 60 days of historical data available. MA60 has degraded to MA20; trend diagnosis might be less accurate.' : null
+      },
       chart_history: fullHistory
     };
 

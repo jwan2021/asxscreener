@@ -19,7 +19,6 @@ export default function LiveAnalyzer({ globalData, lang, theme }) {
   const [loadingStep, setLoadingStep] = useState('');
   const [error, setError] = useState(null);
   const [result, setResult] = useState(null);
-  const [newsList, setNewsList] = useState([]);
 
   // Cached chart states for instant local recalculation
   const [cachedStockChart, setCachedStockChart] = useState(null);
@@ -68,7 +67,7 @@ export default function LiveAnalyzer({ globalData, lang, theme }) {
           if (globalData?.sectors && Array.isArray(globalData.sectors)) {
             for (const secData of globalData.sectors) {
               const cleanSym = currentCleanSymbol.replace('.AX', '');
-              const constituents = secData.constituents || [];
+              const constituents = secData.stocks || secData.constituents || [];
               if (constituents.some(c => c.symbol === cleanSym || c.symbol === currentCleanSymbol)) {
                 matchedSector = secData.name;
                 break;
@@ -141,7 +140,6 @@ export default function LiveAnalyzer({ globalData, lang, theme }) {
     setLoading(true);
     setError(null);
     setResult(null);
-    setNewsList([]);
 
     try {
       const fetchYahooChart = async (sym, per = '3mo', inter = '1d') => {
@@ -190,15 +188,7 @@ export default function LiveAnalyzer({ globalData, lang, theme }) {
       setLoadingStep(lang === 'zh' ? '正在连接 Yahoo Finance 实时数据源...' : 'Connecting to Yahoo Finance live data...');
       const chartResult = await fetchYahooChart(cleanSymbol, '1y', '1d');
 
-      // Step 2: Fetch stock news & sentiment (optional background step)
-      setLoadingStep(lang === 'zh' ? '正在检索最新财经舆情与新闻头条...' : 'Fetching latest financial news and headlines...');
-      try {
-        const newsProxyResponse = await fetch(`/api/yahoo?symbol=${cleanSymbol}`); 
-      } catch (newsErr) {
-        console.warn("Failed fetching news: ", newsErr);
-      }
-
-      // Step 3: Fetch index ^AORD or ^AXJO for Relative Strength calculation
+      // Step 2: Fetch index ^AORD or ^AXJO for Relative Strength calculation
       setLoadingStep(lang === 'zh' ? '正在获取大盘对照基准 (^AORD)...' : 'Fetching market index benchmark (^AORD)...');
       let indexChartResult = null;
       try {
@@ -246,8 +236,27 @@ export default function LiveAnalyzer({ globalData, lang, theme }) {
     }
     
     const closes = chartData.map(d => d.close);
-    const minPrice = Math.min(...closes) * 0.98;
-    const maxPrice = Math.max(...closes) * 1.02;
+    const pricesToBound = [...closes];
+    if (resultData.support_level !== null && resultData.support_level !== undefined) {
+      pricesToBound.push(resultData.support_level);
+    }
+    if (resultData.resistance_level !== null && resultData.resistance_level !== undefined) {
+      pricesToBound.push(resultData.resistance_level);
+    }
+
+    const zoomCount = chartZoomRange === '30d' ? 30 : chartZoomRange === '90d' ? 90 : chartZoomRange === '180d' ? 180 : resultData.chart_history.length;
+    const startIndex = Math.max(0, resultData.chart_history.length - zoomCount);
+
+    if (resultData.all_detected_events && Array.isArray(resultData.all_detected_events)) {
+      resultData.all_detected_events.forEach(evt => {
+        if (evt.index >= startIndex && evt.price !== null && evt.price !== undefined) {
+          pricesToBound.push(evt.price);
+        }
+      });
+    }
+
+    const minPrice = Math.min(...pricesToBound) * 0.97;
+    const maxPrice = Math.max(...pricesToBound) * 1.03;
     const priceDiff = maxPrice - minPrice || 1;
 
     const width = 600;
@@ -936,6 +945,25 @@ export default function LiveAnalyzer({ globalData, lang, theme }) {
           </div>
         )}
 
+        {/* Data Quality Warning */}
+        {result?.data_quality?.status === 'warning' && (
+          <div style={{
+            background: 'rgba(230, 126, 34, 0.1)',
+            border: '1px solid var(--orange)',
+            borderRadius: '6px',
+            color: 'var(--orange)',
+            padding: '0.8rem 1rem',
+            marginTop: '1rem',
+            fontSize: '0.82rem',
+            lineHeight: 1.5,
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px'
+          }}>
+            <span>⚠️ <strong>{lang === 'zh' ? '数据提示' : 'Data Alert'}:</strong> {lang === 'zh' ? result.data_quality.message_zh : result.data_quality.message_en}</span>
+          </div>
+        )}
+
         {/* Diagnostic Report Panel */}
         {result && (
           <div className="diagnostic-report" style={{ marginTop: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.2rem' }}>
@@ -1152,31 +1180,49 @@ export default function LiveAnalyzer({ globalData, lang, theme }) {
                         background: 'var(--border)'
                       }} />
 
-                      {result.detected_events.map((e, idx) => {
-                        const isBullEvent = ['SC', 'AR', 'ST', 'Spring', 'SOS'].includes(e.event);
-                        return (
-                          <div key={idx} style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            position: 'relative'
-                          }}>
-                            {/* Dot indicator */}
-                            <div style={{
-                              position: 'absolute',
-                              left: '-1.2rem',
-                              width: '10px',
-                              height: '10px',
-                              borderRadius: '50%',
-                              background: isBullEvent ? 'var(--green, #2ecc71)' : 'var(--red, #e74c3c)',
-                              border: '2px solid var(--bg-card)',
-                              transform: 'translateX(-3px)'
-                            }} />
+                      {(() => {
+                        const zoomCount = chartZoomRange === '30d' ? 30 : chartZoomRange === '90d' ? 90 : chartZoomRange === '180d' ? 180 : result.chart_history.length;
+                        const startIndex = Math.max(0, result.chart_history.length - zoomCount);
 
-                            <div style={{ display: 'flex', flexDirection: 'column' }}>
-                              <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-1)' }}>
-                                {lang === 'zh' ? e.label_zh : e.label_en}
-                              </span>
+                        return result.detected_events.map((e, idx) => {
+                          const isBullEvent = ['SC', 'AR', 'ST', 'Spring', 'SOS'].includes(e.event);
+                          const isOffChart = e.index < startIndex;
+                          return (
+                            <div key={idx} style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              position: 'relative'
+                            }}>
+                              {/* Dot indicator */}
+                              <div style={{
+                                position: 'absolute',
+                                left: '-1.2rem',
+                                width: '10px',
+                                height: '10px',
+                                borderRadius: '50%',
+                                background: isBullEvent ? 'var(--green, #2ecc71)' : 'var(--red, #e74c3c)',
+                                border: '2px solid var(--bg-card)',
+                                transform: 'translateX(-3px)'
+                              }} />
+
+                              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                                <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-1)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                  {lang === 'zh' ? e.label_zh : e.label_en}
+                                  {isOffChart && (
+                                    <span style={{
+                                      fontSize: '0.62rem',
+                                      background: 'rgba(230, 126, 34, 0.1)',
+                                      border: '1px solid rgba(230, 126, 34, 0.3)',
+                                      color: 'var(--orange)',
+                                      padding: '1px 4px',
+                                      borderRadius: '3px',
+                                      fontWeight: 'normal'
+                                    }}>
+                                      {lang === 'zh' ? '图表外' : 'Off-chart'}
+                                    </span>
+                                  )}
+                                </span>
                               <span style={{ fontSize: '0.7rem', color: 'var(--text-3)' }}>
                                 {lang === 'zh' ? '价格:' : 'Price:'} ${e.price}
                                 <span style={{ marginLeft: '8px', color: 'var(--orange)', fontSize: '0.68rem', opacity: 0.9 }}>
@@ -1204,8 +1250,9 @@ export default function LiveAnalyzer({ globalData, lang, theme }) {
                             </div>
                           </div>
                         );
-                      })}
-                    </div>
+                      });
+                    })()}
+                  </div>
                   ) : (
                     <div style={{ color: 'var(--text-3)', fontSize: '0.78rem', textAlign: 'center', padding: '1rem', fontStyle: 'italic' }}>
                       {lang === 'zh' ? '在此周期内暂无检测到的关键量价事件，当前处于均衡期。' : 'No key volume-price events detected in this period.'}
